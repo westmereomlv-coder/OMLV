@@ -1,0 +1,64 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "subCompanies",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "companyId", "order": "ASCENDING" },
+        { "fieldPath": "isActive", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "plants",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "companyId", "order": "ASCENDING" },
+        { "fieldPath": "subCompanyId", "order": "ASCENDING" },
+        { "fieldPath": "isActive", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "companyId", "order": "ASCENDING" },
+        { "fieldPath": "subCompanyId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ttHistory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ttId", "order": "ASCENDING" },
+        { "fieldPath": "actionDate", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "vendors",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "vendorType", "order": "ASCENDING" },
+        { "fieldPath": "isActive", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "freightRates",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "companyName", "order": "ASCENDING" },
+        { "fieldPath": "subCompanyName", "order": "ASCENDING" },
+        { "fieldPath": "capacityKL", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "tollTransactions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ttId", "order": "ASCENDING" },
+        { "fieldPath": "dateTime", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

@@ -1,0 +1,480 @@
+import { dbHelper, generateId } from './dbHelper.js';
+import { ttService } from './ttService.js';
+import { plantService } from './plantService.js';
+import { roService } from './roService.js';
+import { freightService } from './freightService.js';
+import { hsdBalanceService } from './hsdBalanceService.js';
+
+// Default initial loading dispatches for BPCL, KCCL, and Reliance
+const DEFAULT_SAMPLE_LOADINGS = [];
+
+// Default sample driver expenses
+const DEFAULT_SAMPLE_DRIVER_EXPENSES = [];
+
+// Default sample maintenance redirect workflows
+const DEFAULT_SAMPLE_MAINTENANCE = [];
+
+export const isRelianceLoadingRecord = (item) => {
+  if (!item) return false;
+  if (item.isRelianceLoading === true) return true;
+  const comp = String(item.company || item.companyName || '').toUpperCase();
+  const sub = String(item.subCompany || item.subCompanyName || '').toUpperCase();
+  return comp.includes('RELIANCE') || sub.includes('RELIANCE');
+};
+
+export const loadingService = {
+  // Ensure sample seed records exist
+  initSeeds: async () => {
+    try {
+      const existingLoadings = await dbHelper.list('ttLoadings');
+      if (existingLoadings.length === 0) {
+        for (const item of DEFAULT_SAMPLE_LOADINGS) {
+          await dbHelper.create('ttLoadings', item, item.id);
+        }
+      }
+
+      const existingExpenses = await dbHelper.list('driverExpenses');
+      if (existingExpenses.length === 0) {
+        for (const exp of DEFAULT_SAMPLE_DRIVER_EXPENSES) {
+          await dbHelper.create('driverExpenses', exp, exp.id);
+        }
+      }
+
+      const existingMaint = await dbHelper.list('maintenanceLogs');
+      if (existingMaint.length === 0) {
+        for (const m of DEFAULT_SAMPLE_MAINTENANCE) {
+          await dbHelper.create('maintenanceLogs', m, m.id);
+        }
+      }
+    } catch (e) {
+      console.warn('[loadingService] initSeeds note:', e);
+    }
+  },
+
+  // 1. TT LOADING OPERATIONS
+  listLoadings: async (filters = {}) => {
+    await loadingService.initSeeds();
+    let list = await dbHelper.list('ttLoadings');
+
+    if (filters.excludeReliance) {
+      list = list.filter(item => !isRelianceLoadingRecord(item));
+    }
+    if (filters.onlyReliance) {
+      list = list.filter(item => isRelianceLoadingRecord(item));
+    }
+    if (filters.company && filters.company !== 'ALL') {
+      const targetUpper = filters.company.toUpperCase();
+      const tokens = Array.isArray(filters.companyTokens) && filters.companyTokens.length > 0
+        ? filters.companyTokens.map(t => String(t).trim().toUpperCase())
+        : [targetUpper];
+      list = list.filter(item => {
+        const compVal = String(item.company || item.companyName || '').trim().toUpperCase();
+        const compIdVal = String(item.companyId || '').trim().toUpperCase();
+        return tokens.includes(compVal) || tokens.includes(compIdVal) || compVal.includes(targetUpper);
+      });
+    }
+    if (filters.subCompany && filters.subCompany !== 'ALL') {
+      const subUpper = filters.subCompany.toUpperCase();
+      list = list.filter(item => String(item.subCompany || item.subCompanyName || '').trim().toUpperCase() === subUpper);
+    }
+    if (filters.ttNumber) {
+      const q = filters.ttNumber.toLowerCase();
+      list = list.filter(item => (item.ttNumber || '').toLowerCase().includes(q));
+    }
+    if (filters.status && filters.status !== 'All') {
+      list = list.filter(item => item.status === filters.status);
+    }
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter(item =>
+        (item.invoiceNo || '').toLowerCase().includes(q) ||
+        (item.ttNumber || '').toLowerCase().includes(q) ||
+        (item.fromPlantName || '').toLowerCase().includes(q) ||
+        (item.toRoName || '').toLowerCase().includes(q) ||
+        (item.driverName || '').toLowerCase().includes(q)
+      );
+    }
+
+    return list.sort((a, b) => new Date(b.loadingDate || b.createdAt) - new Date(a.loadingDate || a.createdAt));
+  },
+
+  getLoading: async (id) => {
+    return dbHelper.get('ttLoadings', id);
+  },
+
+  createLoading: async (data) => {
+    if (!data.ttNumber || !data.ttNumber.trim()) throw new Error('Vehicle (TT No) is required');
+    if (!data.company) throw new Error('Operating Company (BPCL / KCCL / RELIANCE) is required');
+    if (!data.loadingDate) throw new Error('Loading Date is required');
+    if (!data.invoiceNo) throw new Error('Invoice Number is required');
+
+    // Auto-fetch TT specifications
+    const cleanTT = data.ttNumber.trim().toUpperCase();
+    const allTTs = await ttService.listTTs({}, true);
+    const matchedTT = allTTs.find(t => (t.ttNumber || t.id).toUpperCase() === cleanTT);
+
+    const mileage = Number(data.vehicleMileage || matchedTT?.mileage || 3.8);
+    const rtkm = Number(data.rtkm || 0);
+    const capacityKL = Number(data.capacityKL || matchedTT?.capacityKL || 20);
+
+    // Dynamic formula from doc: *HSD req = total RTKM/ mileage
+    const hsdReq = mileage > 0 && rtkm > 0 ? Number((rtkm / mileage).toFixed(1)) : Number(data.hsdReq || 0);
+    const hsdGiven =
+      data.hsdGiven !== undefined && data.hsdGiven !== '' && data.hsdGiven !== null
+        ? Number(data.hsdGiven)
+        : hsdReq;
+    const ppu = Number(data.ppu || 89.50);
+    const hsdAmt = Number((hsdGiven * ppu).toFixed(2));
+
+    const hsdLoadKL = Number(data.hsdLoadKL || 0);
+    const msLoadKL = Number(data.msLoadKL || 0);
+    const netLoadKL = Number((hsdLoadKL + msLoadKL).toFixed(1)) || capacityKL;
+
+    const rate = Number(data.freightRate || 0);
+    const estimatedFreight = data.estimatedFreight !== undefined && data.estimatedFreight !== ''
+      ? Number(data.estimatedFreight)
+      : Math.round(rtkm * capacityKL * rate);
+    const isReliance = isRelianceLoadingRecord(data);
+    const loadingId = `load_${Date.now()}`;
+
+    // Cycle TT Fuel Balance Master (prevBal + hsdGiven - hsdReq)
+    let balanceResult = { previousBalance: 0, netToGive: hsdReq, newBalance: 0 };
+    try {
+      balanceResult = await hsdBalanceService.applyDispatchFuelUpdate({
+        ttNumber: cleanTT,
+        ttId: matchedTT?.id || '',
+        companyName: data.company.toUpperCase(),
+        subCompanyName: data.subCompany || matchedTT?.subCompanyName || '',
+        driverName: data.driverName || matchedTT?.driverName || '',
+        loadingId,
+        invoiceNo: data.invoiceNo,
+        hsdReq,
+        hsdGiven
+      });
+    } catch (e) {
+      console.warn('[loadingService] Fuel balance update note:', e);
+    }
+
+    const newLoading = {
+      ...data,
+      id: loadingId,
+      ttNumber: cleanTT,
+      company: data.company.toUpperCase(),
+      subCompany: data.subCompany || matchedTT?.subCompanyName || '',
+      isRelianceLoading: isReliance,
+      driverName: data.driverName || matchedTT?.driverName || 'Assigned Driver',
+      vehicleMileage: mileage,
+      rtkm,
+      capacityKL,
+      hsdReq,
+      hsdGiven,
+      openingFuelBalanceUsed: balanceResult.previousBalance,
+      netHsdToGive: balanceResult.netToGive,
+      closingFuelBalance: balanceResult.newBalance,
+      ppu,
+      hsdAmt,
+      hsdLoadKL,
+      msLoadKL,
+      netLoadKL,
+      estimatedFreight,
+      status: data.status || 'In Transit',
+      shortageBooked: false,
+      fuelIndentStatus: data.fuelIndentStatus || 'Pending Fuel Fill',
+      createdAt: new Date().toISOString()
+    };
+
+    await dbHelper.create('ttLoadings', newLoading, newLoading.id);
+
+    // Direct Ledger Posting for TT Loading (No passing required)
+    if (hsdAmt > 0) {
+      try {
+        const creditBillId = `CRD-LOAD-${newLoading.id}`;
+        await dbHelper.create(
+          'creditBills',
+          {
+            id: creditBillId,
+            billNo: newLoading.invoiceNo || newLoading.id,
+            date: newLoading.loadingDate || new Date().toISOString().slice(0, 10),
+            description: `TT Loading Fuel: ${hsdGiven}L @ ₹${ppu}/L (${newLoading.company})`,
+            ttNo: newLoading.ttNumber,
+            manager: newLoading.driverName,
+            amount: hsdAmt,
+            vendor: data.pumpName || data.pumpVendor || 'Loading Fuel Dispatch',
+            category: 'TT Loading Fuel',
+            ledgerSync: 'Direct Posted',
+            createdAt: new Date().toISOString()
+          },
+          creditBillId,
+          { silent: true }
+        );
+      } catch (err) {
+        console.warn('[loadingService] Direct ledger sync note:', err);
+      }
+    }
+
+    return newLoading;
+  },
+
+  updateLoading: async (id, updates) => {
+    const existing = await dbHelper.get('ttLoadings', id);
+    const updated = await dbHelper.update('ttLoadings', id, {
+      ...updates,
+      updatedAt: new Date().toISOString()
+    });
+    if (existing && (updates.hsdGiven !== undefined || updates.hsdReq !== undefined)) {
+      try {
+        await hsdBalanceService.adjustBalanceOnDispatchEdit({
+          ttNumber: updates.ttNumber || existing.ttNumber,
+          invoiceNo: updates.invoiceNo || existing.invoiceNo,
+          loadingId: id,
+          oldHsdReq: Number(existing.hsdReq || 0),
+          oldHsdGiven: Number(existing.hsdGiven || 0),
+          newHsdReq: Number(updates.hsdReq !== undefined ? updates.hsdReq : existing.hsdReq || 0),
+          newHsdGiven: Number(updates.hsdGiven !== undefined ? updates.hsdGiven : existing.hsdGiven || 0)
+        });
+      } catch (e) {
+        console.warn('[loadingService] Edit fuel balance adjustment note:', e);
+      }
+    }
+    return updated;
+  },
+
+  deleteLoading: async (id) => {
+    return dbHelper.delete('ttLoadings', id);
+  },
+
+  // 2. RELIANCE TT SUPPLY (Special Extra Trip / Partload)
+  addRelianceSupply: async (loadingId, supplyData) => {
+    const parentLoading = await dbHelper.get('ttLoadings', loadingId);
+    if (!parentLoading) throw new Error('Parent TT Loading not found');
+
+    const previousFrom = parentLoading.fromPlantName || parentLoading.fromPlantCode;
+    const previousTo = parentLoading.toRoName || parentLoading.toRoCode;
+
+    const loadRtkm = Number(parentLoading.rtkm || 0);
+    const supplyRtkm = Number(supplyData.supplyRtkm || 0);
+
+    // PDF Rule: in which RTKM highest they consider the freight according to highest RTKM
+    const highestRtkm = Math.max(loadRtkm, supplyRtkm);
+    const rate = Number(supplyData.freightRate || 2.15);
+    const kl = Number(parentLoading.capacityKL || 20);
+    const supplyFreight = Number(supplyData.supplyEstimatedFreight || Math.round(highestRtkm * kl * rate));
+
+    const supplyPayload = {
+      isSupplyTripAdded: true,
+      supplyDate: supplyData.supplyDate || new Date().toISOString().slice(0, 10),
+      previousFrom,
+      previousTo,
+      supplyFrom: previousTo, // Locked: new entry from previous to
+      supplyTo: supplyData.supplyTo,
+      supplyRtkm,
+      isPartLoad: Boolean(supplyData.isPartLoad),
+      highestRtkmApplied: highestRtkm,
+      supplyHsdGiven: Number(supplyData.supplyHsdGiven || 0),
+      supplyEstimatedFreight: supplyFreight,
+      supplyTollsAllocated: Number(supplyData.supplyTollsAllocated || 0),
+      supplyTollAmount: Number(supplyData.supplyTollAmount || 0),
+      updatedAt: new Date().toISOString()
+    };
+
+    return dbHelper.update('ttLoadings', loadingId, {
+      supplyTrip: supplyPayload,
+      hasSupplyTrip: true
+    });
+  },
+
+  // 3. BOOK SHORTAGE & DECANTATION LOSS REPORT (Trip End -> Dashboard)
+  bookShortage: async (loadingId, shortageData) => {
+    const loading = await dbHelper.get('ttLoadings', loadingId);
+    if (!loading) throw new Error('TT Loading record not found');
+
+    const hsdLossLtr = Number(shortageData.hsdLossLtr || 0);
+    const hsdLossAmt = Number(shortageData.hsdLossAmt || 0);
+    const msLossLtr = Number(shortageData.msLossLtr || 0);
+    const msLossAmt = Number(shortageData.msLossAmt || 0);
+
+    // In Reliance: LOAD + SUPPLY = new trip shortage
+    const supplyHsdLossLtr = Number(shortageData.supplyHsdLossLtr || 0);
+    const supplyHsdLossAmt = Number(shortageData.supplyHsdLossAmt || 0);
+    const supplyMsLossLtr = Number(shortageData.supplyMsLossLtr || 0);
+    const supplyMsLossAmt = Number(shortageData.supplyMsLossAmt || 0);
+
+    const totalLossAmt = hsdLossAmt + msLossAmt + supplyHsdLossAmt + supplyMsLossAmt;
+
+    const payload = {
+      shortageBooked: true,
+      status: 'Completed / Shortage Booked',
+      unloadingDate: shortageData.unloadingDate || new Date().toISOString().slice(0, 10),
+      shortageDetails: {
+        hsdLossLtr,
+        hsdLossAmt,
+        msLossLtr,
+        msLossAmt,
+        supplyHsdLossLtr,
+        supplyHsdLossAmt,
+        supplyMsLossLtr,
+        supplyMsLossAmt,
+        totalLossAmt,
+        unloadingDate: shortageData.unloadingDate || new Date().toISOString().slice(0, 10),
+        tripEndedAt: new Date().toISOString()
+      }
+    };
+
+    return dbHelper.update('ttLoadings', loadingId, payload);
+  },
+
+  // 4. TOLL CHECK & INTERACTIVE TRIP ALLOCATION
+  listTollSummary: async (ttNumber, month) => {
+    await loadingService.initSeeds();
+    const allLoadings = await dbHelper.list('ttLoadings');
+    const matched = allLoadings.filter(l =>
+      (!ttNumber || (l.ttNumber || '').toUpperCase() === ttNumber.toUpperCase()) &&
+      (!month || (l.loadingDate || '').startsWith(month))
+    );
+
+    const totalTrips = matched.length;
+    const totalTolls = matched.reduce((sum, l) => {
+      const loadTolls = Number(l.tollsAllocated || 0);
+      const supplyTolls = Number(l.supplyTrip?.supplyTollsAllocated || 0);
+      return sum + loadTolls + supplyTolls;
+    }, 0);
+
+    const totalTollAmt = matched.reduce((sum, l) => {
+      const loadAmt = Number(l.totalTollAmount || 0);
+      const supplyAmt = Number(l.supplyTrip?.supplyTollAmount || 0);
+      return sum + loadAmt + supplyAmt;
+    }, 0);
+
+    return {
+      trips: matched,
+      totalTrips,
+      totalTolls,
+      totalTollAmt
+    };
+  },
+
+  // 5. FREIGHT CHECK & DEDUCTION REPORT
+  getFreightCheckReport: async (filters = {}) => {
+    await loadingService.initSeeds();
+    let loadings = await dbHelper.list('ttLoadings');
+
+    if (filters.ttNumber) {
+      loadings = loadings.filter(l => (l.ttNumber || '').toUpperCase() === filters.ttNumber.toUpperCase());
+    }
+    if (filters.company && filters.company !== 'ALL') {
+      loadings = loadings.filter(l => (l.company || '').toUpperCase() === filters.company.toUpperCase());
+    }
+
+    return loadings.map(l => {
+      const tripFreight = Number(l.estimatedFreight || 0);
+      const actualFreight = tripFreight;
+      // Received freight defaults to 95-100% of actual
+      const freightReceived = l.freightReceived !== undefined ? Number(l.freightReceived) : Math.round(actualFreight * 0.98);
+      const deductionFreight = Math.max(0, actualFreight - freightReceived);
+
+      return {
+        id: l.id,
+        ttNumber: l.ttNumber,
+        company: l.company,
+        loadingDate: l.loadingDate,
+        invoiceNo: l.invoiceNo,
+        from: l.fromPlantName || l.fromPlantCode,
+        to: l.toRoName || l.toRoCode,
+        tripDetailsFreight: tripFreight,
+        actualFreight,
+        freightReceived,
+        deductionFreight,
+        status: l.status
+      };
+    });
+  },
+
+  // 6. DRIVER EXPENSE & TRANSACTION MANAGEMENT
+  listDriverExpenses: async (filters = {}) => {
+    await loadingService.initSeeds();
+    let expenses = await dbHelper.list('driverExpenses');
+
+    if (filters.ttNumber) {
+      expenses = expenses.filter(e => (e.ttNumber || '').toUpperCase() === filters.ttNumber.toUpperCase());
+    }
+    if (filters.transactionType && filters.transactionType !== 'All') {
+      expenses = expenses.filter(e => e.transactionType === filters.transactionType);
+    }
+    if (filters.company && filters.company !== 'ALL') {
+      expenses = expenses.filter(e => (e.company || '').toUpperCase() === filters.company.toUpperCase());
+    }
+
+    return expenses.sort((a, b) => new Date(b.transactionDate || b.createdAt) - new Date(a.transactionDate || a.createdAt));
+  },
+
+  createDriverExpense: async (expenseData) => {
+    if (!expenseData.ttNumber) throw new Error('TT Number is required');
+    if (!expenseData.driverName) throw new Error('Driver Name is required');
+    if (!expenseData.amount || Number(expenseData.amount) <= 0) throw new Error('Valid Expense Amount is required');
+
+    const cleanTT = expenseData.ttNumber.trim().toUpperCase();
+    const newExpense = {
+      ...expenseData,
+      id: `dexp_${Date.now()}`,
+      ttNumber: cleanTT,
+      amount: Number(expenseData.amount),
+      transactionDate: expenseData.transactionDate || new Date().toISOString().slice(0, 10),
+      transactionMode: expenseData.transactionMode || 'UPI Bank Transfer',
+      transactionType: expenseData.transactionType || 'Advance',
+      status: 'Approved',
+      createdAt: new Date().toISOString()
+    };
+
+    await dbHelper.create('driverExpenses', newExpense, newExpense.id);
+    return newExpense;
+  },
+
+  // 7. MAINTENANCE & WORKSHOP REDIRECT WORKFLOW
+  listMaintenanceLogs: async (filters = {}) => {
+    await loadingService.initSeeds();
+    let logs = await dbHelper.list('maintenanceLogs');
+
+    if (filters.ttNumber) {
+      logs = logs.filter(m => (m.ttNumber || '').toUpperCase() === filters.ttNumber.toUpperCase());
+    }
+    if (filters.status && filters.status !== 'All') {
+      logs = logs.filter(m => m.status === filters.status);
+    }
+
+    return logs.sort((a, b) => new Date(b.inDate || b.createdAt) - new Date(a.inDate || a.createdAt));
+  },
+
+  createMaintenanceLog: async (data) => {
+    if (!data.ttNumber) throw new Error('Vehicle TT Number is required');
+    if (!data.description) throw new Error('Maintenance Description is required');
+
+    const amt = Number(data.amount || 0);
+    const gstSlab = Number(data.gstSlab || (data.gstApplicable ? 18 : 0));
+    const gstAmount = data.gstApplicable ? Number((amt * (gstSlab / 100)).toFixed(2)) : 0;
+    const totalWithGst = Math.round(amt + gstAmount);
+
+    const newLog = {
+      ...data,
+      id: `maint_${Date.now()}`,
+      ttNumber: data.ttNumber.trim().toUpperCase(),
+      inDate: data.inDate || new Date().toISOString().slice(0, 10),
+      amount: amt,
+      gstSlab,
+      gstAmount,
+      totalWithGst,
+      status: data.status || 'Garage Accepted',
+      actionType: data.actionType || 'Normal Service',
+      createdAt: new Date().toISOString()
+    };
+
+    await dbHelper.create('maintenanceLogs', newLog, newLog.id);
+    return newLog;
+  },
+
+  updateMaintenanceLog: async (id, updates) => {
+    return dbHelper.update('maintenanceLogs', id, {
+      ...updates,
+      updatedAt: new Date().toISOString()
+    });
+  }
+};

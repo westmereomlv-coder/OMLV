@@ -1,0 +1,28 @@
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection, getDocs, deleteDoc, doc } from 'firebase/firestore';
+
+const firebaseConfig = {
+  apiKey: process.env.VITE_FIREBASE_API_KEY,
+  authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.VITE_FIREBASE_APP_ID,
+  measurementId: process.env.VITE_FIREBASE_MEASUREMENT_ID
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+async function cleanRemaining() {
+  for (const col of ['petrolPumps', 'emis']) {
+    const snap = await getDocs(collection(db, col));
+    console.log(`Deleting ${snap.size} docs from ${col}...`);
+    for (const d of snap.docs) {
+      await deleteDoc(d.ref);
+    }
+    console.log(`✓ ${col} is now 0 docs.`);
+  }
+}
+
+cleanRemaining().then(() => process.exit(0)).catch(e => { console.error(e); process.exit(1); });

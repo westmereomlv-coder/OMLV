@@ -1,0 +1,38 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/.*')
+          && request.resource.size < 5 * 1024 * 1024; // 5MB image limit
+    }
+
+    function isExcel() {
+      return (request.resource.contentType.matches('.*excel.*')
+           || request.resource.contentType.matches('.*spreadsheet.*')
+           || request.resource.contentType.matches('text/csv'))
+          && request.resource.size < 15 * 1024 * 1024; // 15MB file limit
+    }
+
+    // Profile photos
+    match /employeePhotos/{photoId} {
+      allow read: if true; // public read for avatar display
+      allow write: if isAuthenticated() && isImage();
+    }
+
+    // Excel and document imports
+    match /uploads/{fileId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (isExcel() || isImage());
+    }
+
+    match /{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+  }
+}
