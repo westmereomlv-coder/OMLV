@@ -56,7 +56,8 @@ export const LandingPageView = ({
   onLoginSuccess,
   onEnterOwnDashboard,
   onSwitchUserDashboard,
-  onLogout
+  onLogout,
+  onNavigateLegal
 }) => {
   const effectiveOriginUser = primaryAdminUser || currentUser;
   const isSuperAdminOrigin = Boolean(
@@ -363,6 +364,35 @@ export const LandingPageView = ({
           </section>
         </div>
       </main>
+
+      <footer className={styles.landingFooter}>
+        <span>&copy; {new Date().getFullYear()} OMM MAA LOGIVENTURES PVT. LTD. (OMLV)</span>
+        {onNavigateLegal && (
+          <div className={styles.landingFooterLinks}>
+            <a
+              href="/privacy-policy"
+              className={styles.landingFooterLink}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateLegal('privacy');
+              }}
+            >
+              Privacy Policy
+            </a>
+            <span>&bull;</span>
+            <a
+              href="/terms-of-service"
+              className={styles.landingFooterLink}
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateLegal('terms');
+              }}
+            >
+              Terms of Service
+            </a>
+          </div>
+        )}
+      </footer>
     </div>
   );
 };

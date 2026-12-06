@@ -950,3 +950,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+.landingFooter {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px 36px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.pageShell[data-theme='dark'] .landingFooter {
+  color: #94a3b8;
+}
+
+.landingFooterLinks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.landingFooterLink {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.landingFooterLink:hover {
+  text-decoration: underline;
+}
+
+.pageShell[data-theme='dark'] .landingFooterLink {
+  color: #60a5fa;
+}

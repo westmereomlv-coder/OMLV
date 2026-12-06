@@ -38,6 +38,7 @@ import { VehicleKhataView } from './components/Accounts/VehicleKhataView';
 import { CentralPassingHubView } from './components/Passing/CentralPassingHubView';
 import { MenuAdjustmentView } from './components/Settings/MenuAdjustmentView';
 import { LandingPageView } from './components/Landing/LandingPageView';
+import { LegalPageView } from './components/Landing/LegalPageView';
 import { MonthlyReportView } from './components/Reports/MonthlyReportView';
 import { seedService } from './services/seedService';
 import { authService } from './services/authService';
@@ -432,6 +433,41 @@ export function App() {
     data: []
   };
 
+  const [legalRoute, setLegalRoute] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const p = window.location.pathname.toLowerCase();
+    const h = window.location.hash.toLowerCase();
+    if (p === '/privacy-policy' || h === '#/privacy-policy') return 'privacy';
+    if (p === '/terms-of-service' || h === '#/terms-of-service') return 'terms';
+    return null;
+  });
+
+  const navigateLegal = (type) => {
+    if (!type) {
+      setLegalRoute(null);
+      if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', '/');
+      }
+      return;
+    }
+    setLegalRoute(type);
+    if (typeof window !== 'undefined') {
+      window.history.pushState({}, '', type === 'privacy' ? '/privacy-policy' : '/terms-of-service');
+    }
+  };
+
+  if (legalRoute) {
+    return (
+      <LegalPageView
+        type={legalRoute}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onBackHome={() => navigateLegal(null)}
+        onNavigateLegal={navigateLegal}
+      />
+    );
+  }
+
   if (!currentUser || showLanding) {
     return (
       <>
@@ -444,6 +480,7 @@ export function App() {
           onEnterOwnDashboard={handleEnterOwnDashboard}
           onSwitchUserDashboard={handleSwitchUserDashboard}
           onLogout={handleLogout}
+          onNavigateLegal={navigateLegal}
         />
 
         <LoginModal
