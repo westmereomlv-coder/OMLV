@@ -32,7 +32,11 @@ import {
   Maximize2,
   Minimize2,
   SmilePlus,
-  IndianRupee
+  IndianRupee,
+  Settings,
+  FileText,
+  Image as ImageIcon,
+  UploadCloud
 } from 'lucide-react';
 import {
   TankerHeaderArt,
@@ -174,15 +178,15 @@ export const DailyMaintenanceChatView = ({
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [showChannelInfo, setShowChannelInfo] = useState(false);
   const [activeReactionMsgId, setActiveReactionMsgId] = useState(null);
-
-  // WhatsApp Payment Request Modal State
-  const [isPayReqOpen, setIsPayReqOpen] = useState(false);
-  const [payReqAmount, setPayReqAmount] = useState('');
-  const [payReqNote, setPayReqNote] = useState('');
-  const [payReqPayerPhone, setPayReqPayerPhone] = useState('');
-  const [payReqQrImage, setPayReqQrImage] = useState('');
-  const [isSendingPayReq, setIsSendingPayReq] = useState(false);
-  const [payReqFeedback, setPayReqFeedback] = useState('');
+  const [activeChannel, setActiveChannel] = useState('maint'); // 'maint' | 'whatsapp'
+  const [waMessages, setWaMessages] = useState([]);
+  const [waPayerPhone, setWaPayerPhone] = useState('');
+  const [isWaSettingsOpen, setIsWaSettingsOpen] = useState(false);
+  const [waPayerDraft, setWaPayerDraft] = useState('');
+  const [waAmount, setWaAmount] = useState('');
+  const [waStatusBanner, setWaStatusBanner] = useState('');
+  const [attachmentDocument, setAttachmentDocument] = useState('');
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState(''); // '' = All dates, or 'YYYY-MM-DD'
   const [senderFilter, setSenderFilter] = useState(''); // '' = All senders, or senderId
@@ -208,18 +212,24 @@ export const DailyMaintenanceChatView = ({
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
+  const docInputRef = useRef(null);
   const msgRefs = useRef({});
   const myId = currentUser?.id || currentUser?.uid || currentUser?.userId || '';
 
   const loadInitial = async () => {
     setIsLoading(true);
     try {
-      const [msgs, eligibleUsers, ttList] = await Promise.all([
+      const [msgs, waList, savedPayerPhone, eligibleUsers, ttList] = await Promise.all([
         maintenanceChatService.listMessages(),
+        whatsappService.listMessages().catch(() => []),
+        whatsappService.getPayerPhone().catch(() => ''),
         maintenanceChatService.listEligibleMembers(),
         ttService.listTTs({}, false).catch(() => [])
       ]);
       setMessages(msgs);
+      setWaMessages(waList);
+      setWaPayerPhone(savedPayerPhone);
+      setWaPayerDraft(savedPayerPhone);
       setMembers(eligibleUsers);
       setTts((ttList || []).filter(t => t.isActive !== false && t.status !== 'Sold' && t.status !== 'Scrap'));
     } catch (err) {
@@ -231,10 +241,16 @@ export const DailyMaintenanceChatView = ({
 
   useEffect(() => {
     loadInitial();
-    const unsub = maintenanceChatService.subscribeMessages((liveMsgs) => {
+    const unsubMaint = maintenanceChatService.subscribeMessages((liveMsgs) => {
       setMessages(liveMsgs);
     });
-    return () => unsub && unsub();
+    const unsubWa = whatsappService.subscribeMessages((liveWaMsgs) => {
+      setWaMessages(liveWaMsgs);
+    });
+    return () => {
+      if (unsubMaint) unsubMaint();
+      if (unsubWa) unsubWa();
+    };
   }, []);
 
   useEffect(() => {
@@ -273,23 +289,27 @@ export const DailyMaintenanceChatView = ({
     return d.toISOString().slice(0, 10);
   }, []);
 
+  const activeSourceMessages = activeChannel === 'whatsapp' ? waMessages : messages;
+
   const filteredMessages = useMemo(() => {
-    return messages.filter(m => {
+    return activeSourceMessages.filter(m => {
       if (dateFilter && m.dateKey !== dateFilter) return false;
-      if (senderFilter && m.senderId !== senderFilter && m.senderUserId !== senderFilter) return false;
-      if (tagFilter === 'PINNED' && !m.isPinned) return false;
-      if (tagFilter !== 'ALL' && tagFilter !== 'PINNED' && m.categoryTag !== tagFilter) return false;
+      if (activeChannel === 'maint') {
+        if (senderFilter && m.senderId !== senderFilter && m.senderUserId !== senderFilter) return false;
+        if (tagFilter === 'PINNED' && !m.isPinned) return false;
+        if (tagFilter !== 'ALL' && tagFilter !== 'PINNED' && m.categoryTag !== tagFilter) return false;
+      }
       if (ttFilter !== 'ALL' && m.ttNumber !== ttFilter) return false;
       if (searchTerm) {
         const q = searchTerm.toLowerCase();
-        const hay = `${m.text || ''} ${m.senderName || ''} ${m.senderRole || ''} ${m.ttNumber || ''} ${m.categoryTag || ''}`.toLowerCase();
+        const hay = `${m.text || ''} ${m.senderName || ''} ${m.senderRole || ''} ${m.ttNumber || ''} ${m.categoryTag || ''} ${m.attachmentName || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [messages, dateFilter, senderFilter, tagFilter, ttFilter, searchTerm]);
+  }, [activeSourceMessages, activeChannel, dateFilter, senderFilter, tagFilter, ttFilter, searchTerm]);
 
-  const pinnedMessages = useMemo(() => messages.filter(m => m.isPinned), [messages]);
+  const pinnedMessages = useMemo(() => (activeChannel === 'maint' ? messages.filter(m => m.isPinned) : []), [activeChannel, messages]);
   const latestPinned = pinnedMessages[pinnedMessages.length - 1] || null;
 
   const groupedByDate = useMemo(() => {
@@ -306,13 +326,34 @@ export const DailyMaintenanceChatView = ({
     return groups;
   }, [filteredMessages]);
 
+  const processAttachedFile = async (file) => {
+    if (!file) return;
+    if (file.type.startsWith('image/')) {
+      const dataUrl = await compressImageToDataUrl(file);
+      setAttachmentImage(dataUrl);
+      setAttachmentDocument('');
+      setAttachmentName(file.name);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAttachmentDocument(String(reader.result || ''));
+      setAttachmentImage('');
+      setAttachmentName(file.name);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleImagePick = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const dataUrl = await compressImageToDataUrl(file);
-    setAttachmentImage(dataUrl);
-    setAttachmentName(file.name);
+    await processAttachedFile(file);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleDocPick = async (e) => {
+    const file = e.target.files?.[0];
+    await processAttachedFile(file);
+    if (docInputRef.current) docInputRef.current.value = '';
   };
 
   const handleToggleRecording = async () => {
@@ -358,10 +399,73 @@ export const DailyMaintenanceChatView = ({
   const handleSend = async (e) => {
     if (e) e.preventDefault();
     if (isSending) return;
-    if (!text.trim() && !attachmentImage && !audioDraft) return;
+    if (!text.trim() && !attachmentImage && !attachmentDocument && !audioDraft && !waAmount) return;
 
     setIsSending(true);
+    setWaStatusBanner('');
     try {
+      if (activeChannel === 'whatsapp') {
+        const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+        const mediaBase64 = attachmentImage || attachmentDocument || audioDraft?.dataUrl || '';
+        const mediaKind = attachmentImage
+          ? 'image'
+          : attachmentDocument
+          ? 'document'
+          : audioDraft
+          ? 'audio'
+          : '';
+
+        const displayText = [
+          waAmount ? `💳 Payment Request (${requestId}) — ₹${waAmount}` : null,
+          text.trim() || null
+        ]
+          .filter(Boolean)
+          .join(' • ');
+
+        await whatsappService.saveOutgoingMessage({
+          senderId: myId,
+          senderUserId: currentUser?.userId || '',
+          senderName: currentUser?.name || currentUser?.userId || 'Staff',
+          senderRole: currentUser?.role || 'Staff',
+          text: displayText || (attachmentName ? `Sent ${attachmentName}` : 'Voice Note'),
+          amount: waAmount,
+          requestId: waAmount ? requestId : '',
+          ttNumber: selectedTT,
+          attachmentImage,
+          attachmentDocument,
+          attachmentName,
+          audioDataUrl: audioDraft?.dataUrl || '',
+          audioDuration: audioDraft?.duration || '0:00'
+        });
+
+        const waRes = await whatsappService.sendPaymentRequest({
+          to: waPayerPhone,
+          requestId,
+          amount: waAmount,
+          ttNumber: selectedTT,
+          note: text.trim(),
+          senderName: currentUser?.name || currentUser?.userId || 'OMLV Staff',
+          mediaBase64,
+          mediaName: attachmentName,
+          mediaKind
+        });
+
+        if (!waRes.ok) {
+          setWaStatusBanner(waRes.error || waRes.message || 'Saved locally, but WhatsApp delivery failed.');
+        }
+
+        setText('');
+        setWaAmount('');
+        setAttachmentImage('');
+        setAttachmentDocument('');
+        setAttachmentName('');
+        setAudioDraft(null);
+        const latestWa = await whatsappService.listMessages();
+        setWaMessages(latestWa);
+        scrollToBottom('smooth');
+        return;
+      }
+
       await maintenanceChatService.sendMessage({
         sender: currentUser,
         text,
@@ -376,6 +480,7 @@ export const DailyMaintenanceChatView = ({
       });
       setText('');
       setAttachmentImage('');
+      setAttachmentDocument('');
       setAttachmentName('');
       setAudioDraft(null);
       setReplyingTo(null);
@@ -402,7 +507,13 @@ export const DailyMaintenanceChatView = ({
   };
 
   const handleDeleteMsg = async (msg) => {
-    if (!window.confirm('Delete this message from team chat?')) return;
+    if (!window.confirm('Delete this message from chat?')) return;
+    if (activeChannel === 'whatsapp') {
+      await whatsappService.deleteMessage(msg.id);
+      const latestWa = await whatsappService.listMessages();
+      setWaMessages(latestWa);
+      return;
+    }
     await maintenanceChatService.deleteMessage(msg.id);
     const latest = await maintenanceChatService.listMessages();
     setMessages(latest);
@@ -476,6 +587,51 @@ export const DailyMaintenanceChatView = ({
                 Shared across Daily Maint Admin, Super Admin &amp; Fleet Staff. Excludes Garage, Spare &amp; Pump roles.
               </div>
             )}
+          </div>
+
+          {/* Channels Switcher */}
+          <div className={styles.filterSection}>
+            <div className={styles.sectionLabel}>
+              <span>Channels</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <button
+                type="button"
+                className={`${styles.memberRow} ${activeChannel === 'maint' ? styles.memberRowActive : ''}`}
+                onClick={() => {
+                  setActiveChannel('maint');
+                  setWaStatusBanner('');
+                }}
+              >
+                <div className={styles.avatar} style={{ background: '#059669' }}>
+                  <MessageSquare size={15} />
+                </div>
+                <div className={styles.memberMeta}>
+                  <div className={styles.memberName}>Maint Team Chat</div>
+                  <div className={styles.memberRole}>{messages.length} Internal Msg(s)</div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.memberRow} ${activeChannel === 'whatsapp' ? styles.memberRowActive : ''}`}
+                onClick={() => {
+                  setActiveChannel('whatsapp');
+                  setSenderFilter('');
+                  setTagFilter('ALL');
+                }}
+              >
+                <div className={styles.avatar} style={{ background: '#16a34a' }}>
+                  <IndianRupee size={15} />
+                </div>
+                <div className={styles.memberMeta}>
+                  <div className={styles.memberName}>WhatsApp Payer Desk</div>
+                  <div className={styles.memberRole}>
+                    {waPayerPhone ? `+${waPayerPhone}` : 'API Channel'} &bull; {waMessages.length} Msg(s)
+                  </div>
+                </div>
+              </button>
+            </div>
           </div>
 
           {/* Date Filter */}
@@ -576,8 +732,52 @@ export const DailyMaintenanceChatView = ({
         </aside>
       )}
 
-      {/* RIGHT PANEL: WHATSAPP-STYLE CHAT WINDOW */}
-      <section className={styles.chatStage}>
+      {/* RIGHT PANEL: ACTIVE CHAT WINDOW */}
+      <section
+        className={styles.chatStage}
+        onDragOver={(e) => {
+          if (activeChannel === 'whatsapp') {
+            e.preventDefault();
+            setIsDraggingFile(true);
+          }
+        }}
+        onDragLeave={() => {
+          if (isDraggingFile) setIsDraggingFile(false);
+        }}
+        onDrop={async (e) => {
+          if (activeChannel !== 'whatsapp') return;
+          e.preventDefault();
+          setIsDraggingFile(false);
+          const file = e.dataTransfer?.files?.[0];
+          if (file) await processAttachedFile(file);
+        }}
+      >
+        {isDraggingFile && activeChannel === 'whatsapp' && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: '12px',
+              zIndex: 50,
+              borderRadius: '18px',
+              border: '2.5px dashed #10b981',
+              background: 'rgba(16, 185, 129, 0.14)',
+              backdropFilter: 'blur(4px)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              color: '#047857',
+              fontWeight: '800',
+              fontSize: '15px',
+              pointerEvents: 'none'
+            }}
+          >
+            <UploadCloud size={36} />
+            <span>Drop Image / QR or PDF Document to send via WhatsApp</span>
+          </div>
+        )}
+
         {/* Top Chat Header */}
         <div className={styles.chatTopBar}>
           <div className={styles.chatTitleGroup}>
@@ -586,25 +786,41 @@ export const DailyMaintenanceChatView = ({
               className={styles.miniActionBtn}
               style={{ padding: '7px 9px' }}
               onClick={() => setShowSidebar(s => !s)}
-              title="Team Members & Date Filters"
+              title="Channels & Date Filters"
             >
               <PanelLeft size={16} />
               <span className={styles.membersToggleBadge}>{members.length}</span>
             </button>
             <div className={styles.chatGroupIcon}>
-              <MessageSquare size={19} />
+              {activeChannel === 'whatsapp' ? <IndianRupee size={19} /> : <MessageSquare size={19} />}
             </div>
             <div className={styles.chatTitleTextWrap}>
               <div className={styles.chatTitleHeading}>
-                Daily Maintenance Live Chat
+                {activeChannel === 'whatsapp' ? 'WhatsApp Payer Desk (API)' : 'Daily Maintenance Live Chat'}
               </div>
               <div className={styles.chatTitleSub}>
-                {members.length} Team Members &bull; {filteredMessages.length} Msg(s)
+                {activeChannel === 'whatsapp'
+                  ? `Payer: ${waPayerPhone ? `+${waPayerPhone}` : 'Default (.env)'} • ${filteredMessages.length} Msg(s)`
+                  : `${members.length} Team Members • ${filteredMessages.length} Msg(s)`}
               </div>
             </div>
           </div>
 
           <div className={styles.chatTopBarActions}>
+            {activeChannel === 'whatsapp' && (
+              <button
+                type="button"
+                className={styles.miniActionBtn}
+                style={{ padding: '7px 9px' }}
+                onClick={() => {
+                  setWaPayerDraft(waPayerPhone);
+                  setIsWaSettingsOpen(true);
+                }}
+                title="Change Payer WhatsApp Number"
+              >
+                <Settings size={14} />
+              </button>
+            )}
             {hasActiveFilters && (
               <button
                 type="button"
@@ -809,6 +1025,32 @@ export const DailyMaintenanceChatView = ({
                       />
                     )}
 
+                    {/* Attached PDF / Document */}
+                    {msg.attachmentDocument && (
+                      <a
+                        href={msg.attachmentDocument}
+                        download={msg.attachmentName || 'document.pdf'}
+                        style={{
+                          marginTop: '6px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '7px',
+                          padding: '7px 11px',
+                          borderRadius: '10px',
+                          background: 'rgba(15, 23, 42, 0.06)',
+                          color: 'var(--text-primary)',
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          textDecoration: 'none',
+                          border: '1px solid var(--border-color)'
+                        }}
+                      >
+                        <FileText size={15} color="#dc2626" />
+                        <span>{msg.attachmentName || 'Document.pdf'}</span>
+                        <Download size={13} />
+                      </a>
+                    )}
+
                     {/* Voice Note */}
                     {msg.hasAudioMemo && (
                       <div style={{ marginTop: '6px' }}>
@@ -900,6 +1142,15 @@ export const DailyMaintenanceChatView = ({
 
         {/* Bottom Rich Composer */}
         <form className={styles.composerWrapper} onSubmit={handleSend}>
+          {activeChannel === 'whatsapp' && waStatusBanner && (
+            <div style={{ padding: '7px 11px', borderRadius: '9px', background: '#fef3c7', color: '#92400e', fontSize: '12px', fontWeight: '700', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>{waStatusBanner}</span>
+              <button type="button" onClick={() => setWaStatusBanner('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#92400e' }}>
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
           {/* Reply Banner */}
           {replyingTo && (
             <div className={styles.replyPreviewBanner}>
@@ -917,8 +1168,21 @@ export const DailyMaintenanceChatView = ({
             </div>
           )}
 
-          {/* Meta Chips Row: TT Selector, Tag Selector, Draft Attachment */}
+          {/* Meta Chips Row */}
           <div className={styles.composerMetaRow}>
+            {activeChannel === 'whatsapp' && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-app)' }}>
+                <IndianRupee size={13} color="#047857" />
+                <input
+                  type="number"
+                  placeholder="Amount (₹)"
+                  value={waAmount}
+                  onChange={(e) => setWaAmount(e.target.value)}
+                  style={{ width: '92px', border: 'none', background: 'transparent', fontSize: '12px', fontWeight: '700', outline: 'none', color: 'var(--text-primary)' }}
+                />
+              </div>
+            )}
+
             <select className={styles.composerSelect} value={selectedTT} onChange={(e) => setSelectedTT(e.target.value)} title="Tag Vehicle TT No. (Optional)">
               <option value="">🚛 Tag TT No. (Optional)</option>
               {tts.map(t => (
@@ -928,42 +1192,23 @@ export const DailyMaintenanceChatView = ({
               ))}
             </select>
 
-            <select className={styles.composerSelect} value={categoryTag} onChange={(e) => setCategoryTag(e.target.value)} title="Message Status Tag">
-              {CHAT_MESSAGE_TAGS.map(t => <option key={t} value={t}>🏷️ {t}</option>)}
-            </select>
-
-            <button
-              type="button"
-              onClick={() => {
-                setPayReqFeedback('');
-                if (attachmentImage && !payReqQrImage) {
-                  setPayReqQrImage(attachmentImage);
-                }
-                setIsPayReqOpen(true);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '4px 10px',
-                borderRadius: '8px',
-                border: '1px solid #10b981',
-                background: 'rgba(16, 185, 129, 0.1)',
-                color: '#047857',
-                fontSize: '11.5px',
-                fontWeight: '700',
-                cursor: 'pointer'
-              }}
-              title="Trigger WhatsApp Payment Request to Payer"
-            >
-              <IndianRupee size={13} />
-              <span>Pay Request (WhatsApp)</span>
-            </button>
+            {activeChannel === 'maint' && (
+              <select className={styles.composerSelect} value={categoryTag} onChange={(e) => setCategoryTag(e.target.value)} title="Message Status Tag">
+                {CHAT_MESSAGE_TAGS.map(t => <option key={t} value={t}>🏷️ {t}</option>)}
+              </select>
+            )}
 
             {attachmentImage && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#e0f2fe', color: '#0369a1', padding: '3px 9px', borderRadius: '8px', fontSize: '11.5px', fontWeight: '700' }}>
-                📷 {attachmentName || 'Photo Ready'}
+                📷 {attachmentName || 'Image Ready'}
                 <X size={12} style={{ cursor: 'pointer' }} onClick={() => { setAttachmentImage(''); setAttachmentName(''); }} />
+              </span>
+            )}
+
+            {attachmentDocument && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#fee2e2', color: '#b91c1c', padding: '3px 9px', borderRadius: '8px', fontSize: '11.5px', fontWeight: '700' }}>
+                📄 {attachmentName || 'Document Ready'}
+                <X size={12} style={{ cursor: 'pointer' }} onClick={() => { setAttachmentDocument(''); setAttachmentName(''); }} />
               </span>
             )}
 
@@ -978,9 +1223,17 @@ export const DailyMaintenanceChatView = ({
           {/* Input & Send Row */}
           <div className={styles.composerInputRow}>
             <input type="file" ref={fileInputRef} accept="image/*" style={{ display: 'none' }} onChange={handleImagePick} />
-            <button type="button" className={styles.iconCircleBtn} onClick={() => fileInputRef.current?.click()} title="Attach Photo / Receipt">
-              <Paperclip size={17} />
+            <input type="file" ref={docInputRef} accept="application/pdf,.pdf,.doc,.docx,.xls,.xlsx" style={{ display: 'none' }} onChange={handleDocPick} />
+
+            <button type="button" className={styles.iconCircleBtn} onClick={() => fileInputRef.current?.click()} title={activeChannel === 'whatsapp' ? 'Attach Image / QR (or drag & drop)' : 'Attach Photo / Receipt'}>
+              {activeChannel === 'whatsapp' ? <ImageIcon size={17} /> : <Paperclip size={17} />}
             </button>
+
+            {activeChannel === 'whatsapp' && (
+              <button type="button" className={styles.iconCircleBtn} onClick={() => docInputRef.current?.click()} title="Attach PDF / Document (or drag & drop)">
+                <FileText size={16} />
+              </button>
+            )}
 
             <button
               type="button"
@@ -994,7 +1247,13 @@ export const DailyMaintenanceChatView = ({
             <textarea
               rows={1}
               className={styles.chatTextarea}
-              placeholder={isRecording ? `Recording voice note... ${recordingSec}s` : 'Type message for Daily Maintenance team... (Enter to send)'}
+              placeholder={
+                isRecording
+                  ? `Recording voice note... ${recordingSec}s`
+                  : activeChannel === 'whatsapp'
+                  ? 'Type note or drag & drop Image / PDF to send on WhatsApp...'
+                  : 'Type message for Daily Maintenance team... (Enter to send)'
+              }
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -1008,10 +1267,12 @@ export const DailyMaintenanceChatView = ({
             <button
               type="submit"
               className={styles.sendBtn}
-              disabled={isSending || (!text.trim() && !attachmentImage && !audioDraft)}
+              disabled={isSending || (!text.trim() && !attachmentImage && !attachmentDocument && !audioDraft && !waAmount)}
             >
               <Send size={15} />
-              <span className={styles.sendBtnText}>{isSending ? 'Sending...' : 'Send'}</span>
+              <span className={styles.sendBtnText}>
+                {isSending ? 'Sending...' : activeChannel === 'whatsapp' ? 'Send WhatsApp' : 'Send'}
+              </span>
             </button>
           </div>
         </form>
@@ -1041,126 +1302,43 @@ export const DailyMaintenanceChatView = ({
         </div>
       )}
 
-      {/* WhatsApp Payment Request Modal */}
-      {isPayReqOpen && (
-        <div className={styles.lightboxOverlay} onClick={() => setIsPayReqOpen(false)}>
+      {/* Payer Phone Settings Modal */}
+      {isWaSettingsOpen && (
+        <div className={styles.lightboxOverlay} onClick={() => setIsWaSettingsOpen(false)}>
           <form
-            style={{ maxWidth: '430px', width: '94%', background: 'var(--bg-surface)', borderRadius: '18px', padding: '22px', border: '1px solid var(--border-color)', boxShadow: '0 20px 50px rgba(15,23,42,0.25)', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            style={{ maxWidth: '380px', width: '92%', background: 'var(--bg-surface)', borderRadius: '16px', padding: '20px', border: '1px solid var(--border-color)', boxShadow: '0 20px 50px rgba(15,23,42,0.25)', display: 'flex', flexDirection: 'column', gap: '12px' }}
             onClick={(e) => e.stopPropagation()}
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!payReqAmount) return;
-              setIsSendingPayReq(true);
-              setPayReqFeedback('');
-              const requestId = `REQ-${Date.now().toString().slice(-6)}`;
-              try {
-                await maintenanceChatService.sendMessage({
-                  senderId: myId,
-                  senderUserId: currentUser?.userId || '',
-                  senderName: currentUser?.name || currentUser?.userId || 'Staff',
-                  senderRole: currentUser?.role || 'Staff',
-                  text: `💳 Payment Request (${requestId}) — ₹${payReqAmount}${selectedTT ? ` • TT: ${selectedTT}` : ''}${payReqNote ? ` • ${payReqNote}` : ''}`,
-                  categoryTag: 'Approval Request',
-                  ttNumber: selectedTT,
-                  attachmentImage: payReqQrImage,
-                  attachmentName: payReqQrImage ? `${requestId}-qr.jpg` : ''
-                });
-
-                const waRes = await whatsappService.sendPaymentRequest({
-                  to: payReqPayerPhone,
-                  requestId,
-                  amount: payReqAmount,
-                  ttNumber: selectedTT,
-                  note: payReqNote,
-                  senderName: currentUser?.name || currentUser?.userId || 'OMLV Staff',
-                  qrImageBase64: payReqQrImage
-                });
-
-                if (waRes.ok) {
-                  setIsPayReqOpen(false);
-                  setPayReqAmount('');
-                  setPayReqNote('');
-                  setPayReqQrImage('');
-                } else if (waRes.configured === false) {
-                  setPayReqFeedback(`Logged in chat (${requestId}). Add real Meta WhatsApp credentials in Vercel Env Vars to deliver to WhatsApp.`);
-                } else {
-                  setPayReqFeedback(waRes.error || 'Logged in chat, but WhatsApp delivery failed.');
-                }
-              } finally {
-                setIsSendingPayReq(false);
-              }
+              const saved = await whatsappService.setPayerPhone(waPayerDraft);
+              setWaPayerPhone(saved);
+              setIsWaSettingsOpen(false);
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '15.5px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                Send WhatsApp Payment Request
-              </div>
-              <button type="button" onClick={() => setIsPayReqOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
-                <X size={18} />
+              <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>Payer WhatsApp Settings</span>
+              <button type="button" onClick={() => setIsWaSettingsOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                <X size={17} />
               </button>
             </div>
-
-            {payReqFeedback && (
-              <div style={{ padding: '9px 12px', borderRadius: '10px', background: '#fef3c7', color: '#92400e', fontSize: '12px', fontWeight: '600' }}>
-                {payReqFeedback}
-              </div>
-            )}
-
             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Amount (₹) *</label>
-              <input
-                type="number"
-                required
-                placeholder="e.g. 2500"
-                className={styles.smallInput}
-                value={payReqAmount}
-                onChange={(e) => setPayReqAmount(e.target.value)}
-              />
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Payer WhatsApp No. (Optional — defaults to .env)</label>
+              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>
+                Payer WhatsApp Number (with country code, e.g. 919876543210)
+              </label>
               <input
                 type="text"
-                placeholder="e.g. 919876543210"
                 className={styles.smallInput}
-                value={payReqPayerPhone}
-                onChange={(e) => setPayReqPayerPhone(e.target.value)}
+                placeholder="Leave blank to use .env default"
+                value={waPayerDraft}
+                onChange={(e) => setWaPayerDraft(e.target.value)}
               />
             </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Purpose / Note</label>
-              <input
-                type="text"
-                placeholder="e.g. Brake pad & spare parts bill"
-                className={styles.smallInput}
-                value={payReqNote}
-                onChange={(e) => setPayReqNote(e.target.value)}
-              />
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Attach UPI / Payment QR Image (Optional)</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const dataUrl = await compressImageToDataUrl(file);
-                  setPayReqQrImage(dataUrl);
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-              <button type="button" className={styles.miniActionBtn} style={{ padding: '8px 14px' }} onClick={() => setIsPayReqOpen(false)}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className={styles.miniActionBtn} style={{ padding: '7px 12px' }} onClick={() => setIsWaSettingsOpen(false)}>
                 Cancel
               </button>
-              <button type="submit" className={styles.sendBtn} disabled={isSendingPayReq}>
-                <Send size={14} />
-                <span>{isSendingPayReq ? 'Sending...' : 'Send Request'}</span>
+              <button type="submit" className={styles.sendBtn}>
+                Save Number
               </button>
             </div>
           </form>

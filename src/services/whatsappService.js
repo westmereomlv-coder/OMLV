@@ -1,15 +1,125 @@
+import { dbHelper } from './dbHelper';
+import { db } from '../config/firebase';
+import { collection, onSnapshot, query, doc, getDoc, setDoc } from 'firebase/firestore';
+
+export const WA_CHAT_COLLECTION = 'whatsappPaymentMessages';
+const PAYER_PHONE_LS_KEY = 'omlv_wa_payer_phone';
+
 export const whatsappService = {
-  /**
-   * Triggers a WhatsApp Cloud API payment request via /api/whatsapp-send.
-   * Falls back gracefully if Meta credentials are still dummy/not configured.
-   */
+  getPayerPhone: async () => {
+    try {
+      if (db) {
+        const snap = await getDoc(doc(db, 'appSettings', 'whatsappConfig'));
+        if (snap.exists() && snap.data()?.payerPhone) {
+          return String(snap.data().payerPhone);
+        }
+      }
+    } catch {
+      // Fallback to localStorage
+    }
+    return localStorage.getItem(PAYER_PHONE_LS_KEY) || '';
+  },
+
+  setPayerPhone: async (phone) => {
+    const clean = String(phone || '').replace(/[^\d]/g, '');
+    localStorage.setItem(PAYER_PHONE_LS_KEY, clean);
+    try {
+      if (db) {
+        await setDoc(
+          doc(db, 'appSettings', 'whatsappConfig'),
+          { payerPhone: clean, updatedAt: new Date().toISOString() },
+          { merge: true }
+        );
+      }
+    } catch (err) {
+      console.warn('[whatsappService] Could not save payer phone to Firestore:', err);
+    }
+    return clean;
+  },
+
+  listMessages: async () => {
+    const list = (await dbHelper.list(WA_CHAT_COLLECTION)) || [];
+    return list.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+  },
+
+  subscribeMessages: (onUpdate) => {
+    if (db) {
+      try {
+        const q = query(collection(db, WA_CHAT_COLLECTION));
+        return onSnapshot(
+          q,
+          (snapshot) => {
+            const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+            list.sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+            onUpdate(list);
+          },
+          () => {
+            whatsappService.listMessages().then(onUpdate).catch(() => {});
+          }
+        );
+      } catch {
+        // Fallback to polling
+      }
+    }
+
+    let active = true;
+    whatsappService.listMessages().then((list) => {
+      if (active) onUpdate(list);
+    });
+    const timer = setInterval(() => {
+      whatsappService.listMessages().then((list) => {
+        if (active) onUpdate(list);
+      });
+    }, 3000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  },
+
+  saveOutgoingMessage: async (msgData) => {
+    const nowIso = new Date().toISOString();
+    const docId = `wa_out_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const record = {
+      id: docId,
+      direction: 'outgoing',
+      senderId: msgData.senderId || 'staff',
+      senderUserId: msgData.senderUserId || '',
+      senderName: msgData.senderName || 'Staff',
+      senderRole: msgData.senderRole || 'Staff',
+      text: msgData.text || '',
+      amount: msgData.amount || '',
+      requestId: msgData.requestId || '',
+      ttNumber: msgData.ttNumber || '',
+      categoryTag: msgData.amount ? 'Payment Request' : 'WhatsApp',
+      attachmentImage: msgData.attachmentImage || '',
+      attachmentDocument: msgData.attachmentDocument || '',
+      attachmentName: msgData.attachmentName || '',
+      hasAudioMemo: Boolean(msgData.audioDataUrl),
+      audioDataUrl: msgData.audioDataUrl || '',
+      audioDuration: msgData.audioDuration || '',
+      createdAt: nowIso,
+      dateKey: nowIso.slice(0, 10),
+      source: 'whatsapp_outgoing'
+    };
+    await dbHelper.create(WA_CHAT_COLLECTION, record);
+    return record;
+  },
+
+  deleteMessage: async (id) => {
+    return dbHelper.delete(WA_CHAT_COLLECTION, id);
+  },
+
   sendPaymentRequest: async ({
     to = '',
     requestId,
-    amount,
+    amount = '',
     ttNumber = '',
     note = '',
     senderName = 'OMLV Staff',
+    mediaBase64 = '',
+    mediaName = '',
+    mediaKind = '',
     qrImageBase64 = ''
   }) => {
     try {
@@ -23,7 +133,9 @@ export const whatsappService = {
           ttNumber,
           note,
           senderName,
-          qrImageBase64
+          mediaBase64: mediaBase64 || qrImageBase64,
+          mediaName,
+          mediaKind
         })
       });
 
@@ -32,7 +144,7 @@ export const whatsappService = {
         return {
           ok: false,
           configured: data?.configured ?? true,
-          error: data?.error || 'Failed to send WhatsApp payment request.'
+          error: data?.error || 'Failed to send WhatsApp message.'
         };
       }
       return data;

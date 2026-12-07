@@ -1,5 +1,5 @@
 /* global process */
-// Vercel Serverless Function: Outgoing WhatsApp Cloud API Payment Request
+// Vercel Serverless Function: Outgoing WhatsApp Cloud API (Text, Image, Document/PDF, Voice Audio)
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -17,7 +17,10 @@ export default async function handler(req, res) {
     ttNumber = '',
     note = '',
     senderName = 'OMLV Staff',
-    qrImageBase64 = ''
+    mediaBase64 = '',
+    mediaName = '',
+    mediaKind = '', // 'image' | 'document' | 'audio'
+    qrImageBase64 = '' // backwards compatibility
   } = req.body || {};
 
   const recipient = String(to || defaultPayerPhone).replace(/[^\d]/g, '');
@@ -33,7 +36,7 @@ export default async function handler(req, res) {
       ok: false,
       configured: false,
       requestId,
-      message: 'WhatsApp Cloud API credentials are still dummy/not configured in Vercel Environment Variables.'
+      message: 'WhatsApp Cloud API credentials are not configured in Vercel Environment Variables.'
     });
   }
 
@@ -42,33 +45,55 @@ export default async function handler(req, res) {
   }
 
   const captionLines = [
-    `*OMLV Payment Request*`,
-    `Request ID: *${requestId}*`,
+    amount ? `*OMLV Payment Request (${requestId})*` : null,
     amount ? `Amount: *₹${amount}*` : null,
     ttNumber ? `TT No: *${ttNumber}*` : null,
-    note ? `Note: ${note}` : null,
-    `Requested by: ${senderName}`,
-    ``,
-    `Please reply to this message with the payment receipt screenshot.`
+    note ? note : null,
+    `— ${senderName}`
   ].filter(Boolean);
 
-  const caption = captionLines.join('\n');
+  const caption = captionLines.join('\n') || `Message from ${senderName}`;
   const graphBase = `https://graph.facebook.com/${apiVersion}/${phoneNumberId}`;
+
+  const effectiveMedia = mediaBase64 || qrImageBase64;
 
   try {
     let mediaId = null;
+    let resolvedKind = mediaKind || '';
 
-    if (qrImageBase64 && qrImageBase64.startsWith('data:image/')) {
-      const [metaPart, base64Data] = qrImageBase64.split(',');
-      const mimeMatch = metaPart.match(/data:(image\/[a-zA-Z0-9+.-]+);base64/);
-      const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-      const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg';
+    if (effectiveMedia && effectiveMedia.startsWith('data:')) {
+      const [metaPart, base64Data] = effectiveMedia.split(',');
+      const mimeMatch = metaPart.match(/data:([^;]+);base64/);
+      let mimeType = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+
+      if (!resolvedKind) {
+        if (mimeType.startsWith('image/')) resolvedKind = 'image';
+        else if (mimeType.startsWith('audio/')) resolvedKind = 'audio';
+        else resolvedKind = 'document';
+      }
+
+      // Meta WhatsApp audio supports audio/ogg, audio/mpeg, audio/aac, audio/mp4, audio/amr
+      if (resolvedKind === 'audio' && mimeType.includes('webm')) {
+        mimeType = 'audio/ogg';
+      }
+
+      const extMap = {
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/jpeg': 'jpg',
+        'application/pdf': 'pdf',
+        'audio/ogg': 'ogg',
+        'audio/mpeg': 'mp3',
+        'audio/mp4': 'm4a'
+      };
+      const ext = extMap[mimeType] || (resolvedKind === 'image' ? 'jpg' : resolvedKind === 'audio' ? 'ogg' : 'pdf');
+      const fileName = mediaName || `${requestId}.${ext}`;
       const buffer = Buffer.from(base64Data, 'base64');
 
       const formData = new FormData();
       formData.append('messaging_product', 'whatsapp');
       formData.append('type', mimeType);
-      formData.append('file', new Blob([buffer], { type: mimeType }), `${requestId}.${ext}`);
+      formData.append('file', new Blob([buffer], { type: mimeType }), fileName);
 
       const mediaRes = await fetch(`${graphBase}/media`, {
         method: 'POST',
@@ -78,25 +103,41 @@ export default async function handler(req, res) {
       const mediaJson = await mediaRes.json();
       if (mediaRes.ok && mediaJson?.id) {
         mediaId = mediaJson.id;
-        console.log('[whatsapp-send] Uploaded mediaId:', mediaId);
       } else {
         console.error('[whatsapp-send] Media upload failed:', mediaRes.status, JSON.stringify(mediaJson));
       }
     }
 
-    const messagePayload = mediaId
-      ? {
-          messaging_product: 'whatsapp',
-          to: recipient,
-          type: 'image',
-          image: { id: mediaId, caption }
-        }
-      : {
-          messaging_product: 'whatsapp',
-          to: recipient,
-          type: 'text',
-          text: { body: caption }
-        };
+    let messagePayload;
+    if (mediaId && resolvedKind === 'image') {
+      messagePayload = {
+        messaging_product: 'whatsapp',
+        to: recipient,
+        type: 'image',
+        image: { id: mediaId, caption }
+      };
+    } else if (mediaId && resolvedKind === 'document') {
+      messagePayload = {
+        messaging_product: 'whatsapp',
+        to: recipient,
+        type: 'document',
+        document: { id: mediaId, caption, filename: mediaName || `${requestId}.pdf` }
+      };
+    } else if (mediaId && resolvedKind === 'audio') {
+      messagePayload = {
+        messaging_product: 'whatsapp',
+        to: recipient,
+        type: 'audio',
+        audio: { id: mediaId }
+      };
+    } else {
+      messagePayload = {
+        messaging_product: 'whatsapp',
+        to: recipient,
+        type: 'text',
+        text: { body: caption }
+      };
+    }
 
     const sendRes = await fetch(`${graphBase}/messages`, {
       method: 'POST',
@@ -115,6 +156,23 @@ export default async function handler(req, res) {
         error: sendJson?.error?.message || 'Meta WhatsApp API error',
         details: sendJson
       });
+    }
+
+    // If audio was sent with text/note, follow up with the text note so nothing is lost
+    if (mediaId && resolvedKind === 'audio' && (amount || note)) {
+      await fetch(`${graphBase}/messages`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: recipient,
+          type: 'text',
+          text: { body: caption }
+        })
+      }).catch(() => {});
     }
 
     return res.status(200).json({

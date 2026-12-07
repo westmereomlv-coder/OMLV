@@ -1,13 +1,12 @@
 /* global process */
-// Vercel Serverless Function: Incoming WhatsApp Cloud API Webhook (Receipts -> Daily Maintenance Chat)
+// Vercel Serverless Function: Incoming WhatsApp Cloud API Webhook -> whatsappPaymentMessages
 export default async function handler(req, res) {
   const verifyToken = process.env.WHATSAPP_VERIFY_TOKEN || 'omlv_whatsapp_verify_2026';
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN || '';
   const apiVersion = process.env.WHATSAPP_API_VERSION || 'v21.0';
   const firebaseProjectId =
-    process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'omlv-eb837';
+    process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'omlv-366e0';
 
-  // 1. Meta Webhook Verification (GET)
   if (req.method === 'GET') {
     const mode = req.query['hub.mode'];
     const token = req.query['hub.verify_token'];
@@ -19,7 +18,25 @@ export default async function handler(req, res) {
     return res.status(403).send('Forbidden');
   }
 
-  // 2. Incoming WhatsApp Messages & Receipt Screenshots (POST)
+  const downloadMetaMedia = async (mediaId) => {
+    if (!mediaId || !accessToken || accessToken.includes('your_meta_whatsapp')) return null;
+    const metaRes = await fetch(`https://graph.facebook.com/${apiVersion}/${mediaId}`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    const metaJson = await metaRes.json();
+    if (!metaRes.ok || !metaJson?.url) return null;
+    const fileRes = await fetch(metaJson.url, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (!fileRes.ok) return null;
+    const arrayBuf = await fileRes.arrayBuffer();
+    const mime = fileRes.headers.get('content-type') || 'application/octet-stream';
+    return {
+      dataUrl: `data:${mime};base64,${Buffer.from(arrayBuf).toString('base64')}`,
+      mime
+    };
+  };
+
   if (req.method === 'POST') {
     try {
       const entry = req.body?.entry?.[0];
@@ -44,37 +61,43 @@ export default async function handler(req, res) {
       const senderPhone = incomingMsg.from || 'Payer';
       const contactName = value?.contacts?.[0]?.profile?.name || `WhatsApp (${senderPhone})`;
       const msgType = incomingMsg.type;
+
       let textBody = '';
       let attachmentImage = '';
+      let attachmentDocument = '';
+      let attachmentName = '';
+      let audioDataUrl = '';
+      let hasAudioMemo = false;
 
       if (msgType === 'text') {
         textBody = incomingMsg.text?.body || '';
       } else if (msgType === 'image') {
         textBody = incomingMsg.image?.caption || `Payment Receipt from ${contactName}`;
-        const mediaId = incomingMsg.image?.id;
-
-        if (mediaId && accessToken && !accessToken.includes('your_meta_whatsapp')) {
-          const metaRes = await fetch(`https://graph.facebook.com/${apiVersion}/${mediaId}`, {
-            headers: { Authorization: `Bearer ${accessToken}` }
-          });
-          const metaJson = await metaRes.json();
-          if (metaRes.ok && metaJson?.url) {
-            const imgRes = await fetch(metaJson.url, {
-              headers: { Authorization: `Bearer ${accessToken}` }
-            });
-            if (imgRes.ok) {
-              const arrayBuf = await imgRes.arrayBuffer();
-              const mime = imgRes.headers.get('content-type') || 'image/jpeg';
-              attachmentImage = `data:${mime};base64,${Buffer.from(arrayBuf).toString('base64')}`;
-            }
-          }
+        const media = await downloadMetaMedia(incomingMsg.image?.id);
+        if (media) {
+          attachmentImage = media.dataUrl;
+          attachmentName = 'whatsapp-receipt.jpg';
+        }
+      } else if (msgType === 'document') {
+        attachmentName = incomingMsg.document?.filename || 'document.pdf';
+        textBody = incomingMsg.document?.caption || `Document: ${attachmentName}`;
+        const media = await downloadMetaMedia(incomingMsg.document?.id);
+        if (media) {
+          attachmentDocument = media.dataUrl;
+        }
+      } else if (msgType === 'audio') {
+        textBody = `Voice Note from ${contactName}`;
+        const media = await downloadMetaMedia(incomingMsg.audio?.id);
+        if (media) {
+          audioDataUrl = media.dataUrl;
+          hasAudioMemo = true;
         }
       }
 
-      if (textBody || attachmentImage) {
+      if (textBody || attachmentImage || attachmentDocument || audioDataUrl) {
         const nowIso = new Date().toISOString();
         const docId = `wa_${incomingMsg.id || Date.now()}`;
-        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/maintenanceChatMessages/${docId}`;
+        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/whatsappPaymentMessages/${docId}`;
 
         const fsRes = await fetch(firestoreUrl, {
           method: 'PATCH',
@@ -82,6 +105,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             fields: {
               id: { stringValue: docId },
+              direction: { stringValue: 'incoming' },
               senderId: { stringValue: `wa_${senderPhone}` },
               senderUserId: { stringValue: senderPhone },
               senderName: { stringValue: `${contactName} (WhatsApp)` },
@@ -89,17 +113,21 @@ export default async function handler(req, res) {
               text: { stringValue: textBody },
               categoryTag: { stringValue: 'Payment Receipt' },
               attachmentImage: { stringValue: attachmentImage },
-              attachmentName: { stringValue: attachmentImage ? 'whatsapp-receipt.jpg' : '' },
+              attachmentDocument: { stringValue: attachmentDocument },
+              attachmentName: { stringValue: attachmentName },
+              audioDataUrl: { stringValue: audioDataUrl },
+              hasAudioMemo: { booleanValue: hasAudioMemo },
               createdAt: { stringValue: nowIso },
               dateKey: { stringValue: nowIso.slice(0, 10) },
               source: { stringValue: 'whatsapp_webhook' }
             }
           })
         });
+
         if (!fsRes.ok) {
           console.error('[whatsapp-webhook] Firestore write failed:', fsRes.status, await fsRes.text());
         } else {
-          console.log('[whatsapp-webhook] Saved incoming message to Firestore:', docId);
+          console.log('[whatsapp-webhook] Saved to whatsappPaymentMessages:', docId);
         }
       }
 
