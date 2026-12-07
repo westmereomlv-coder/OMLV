@@ -6,7 +6,7 @@ import {
 } from '../../services/maintenanceChatService';
 import { ttService } from '../../services/ttService';
 import { whatsappService } from '../../services/whatsappService';
-import * as lamejs from 'lamejs';
+import * as lamejs from '@breezystack/lamejs';
 import {
   MessageSquare,
   Users,
