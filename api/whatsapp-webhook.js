@@ -52,6 +52,23 @@ export default async function handler(req, res) {
           recipient_id: statusUpdate.recipient_id,
           errors: statusUpdate.errors || null
         }));
+        if (statusUpdate.status === 'failed' && statusUpdate.errors?.[0]) {
+          const errInfo = statusUpdate.errors[0];
+          const errText = `${errInfo.code || ''}: ${errInfo.title || ''} - ${errInfo.message || errInfo.error_data?.details || ''}`;
+          await fetch(
+            `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/appSettings/whatsappConfig?updateMask.fieldPaths=lastError&updateMask.fieldPaths=lastErrorAt`,
+            {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fields: {
+                  lastError: { stringValue: errText },
+                  lastErrorAt: { stringValue: new Date().toISOString() }
+                }
+              })
+            }
+          ).catch(() => {});
+        }
       }
 
       if (!incomingMsg) {
