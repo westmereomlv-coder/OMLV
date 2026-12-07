@@ -74,7 +74,7 @@ export default async function handler(req, res) {
       if (textBody || attachmentImage) {
         const nowIso = new Date().toISOString();
         const docId = `wa_${incomingMsg.id || Date.now()}`;
-        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/maintenanceChat/${docId}`;
+        const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/maintenanceChatMessages/${docId}`;
 
         const fsRes = await fetch(firestoreUrl, {
           method: 'PATCH',
