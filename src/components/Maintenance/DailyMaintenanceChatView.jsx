@@ -1148,7 +1148,7 @@ export const DailyMaintenanceChatView = ({
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  const dataUrl = await compressChatImage(file);
+                  const dataUrl = await compressImageToDataUrl(file);
                   setPayReqQrImage(dataUrl);
                 }}
               />
