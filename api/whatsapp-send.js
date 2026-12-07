@@ -105,6 +105,11 @@ export default async function handler(req, res) {
         mediaId = mediaJson.id;
       } else {
         console.error('[whatsapp-send] Media upload failed:', mediaRes.status, JSON.stringify(mediaJson));
+        return res.status(400).json({
+          ok: false,
+          configured: true,
+          error: mediaJson?.error?.message || `Media upload failed (${mediaRes.status}) for ${mimeType}`
+        });
       }
     }
 

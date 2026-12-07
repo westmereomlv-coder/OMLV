@@ -56,7 +56,8 @@ const encodeBlobToMp3DataUrl = async (blob) => {
       const s = Math.max(-1, Math.min(1, channelData[i]));
       samples[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
     }
-    const encoder = new lamejs.Mp3Encoder(1, audioBuffer.sampleRate, 64);
+    const Mp3EncoderCtor = lamejs.Mp3Encoder || lamejs.default?.Mp3Encoder;
+    const encoder = new Mp3EncoderCtor(1, audioBuffer.sampleRate, 64);
     const mp3Chunks = [];
     const blockSize = 1152;
     for (let i = 0; i < samples.length; i += blockSize) {
