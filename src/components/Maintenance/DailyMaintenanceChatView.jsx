@@ -6,6 +6,8 @@ import {
 } from '../../services/maintenanceChatService';
 import { ttService } from '../../services/ttService';
 import { whatsappService } from '../../services/whatsappService';
+import { db } from '../../config/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import * as lamejs from '@breezystack/lamejs';
 import {
   MessageSquare,
@@ -515,6 +517,19 @@ export const DailyMaintenanceChatView = ({
 
         if (!waRes.ok) {
           setWaStatusBanner(waRes.error || waRes.message || 'Saved locally, but WhatsApp delivery failed.');
+        } else if (mediaKind === 'audio' && db) {
+          setTimeout(async () => {
+            try {
+              const snap = await getDoc(doc(db, 'appSettings', 'whatsappConfig'));
+              const data = snap.exists() ? snap.data() : null;
+              if (data?.lastError) {
+                console.error('[WhatsApp Delivery Error]', data.lastError);
+                setWaStatusBanner(`WhatsApp Delivery Error: ${data.lastError}`);
+              }
+            } catch {
+              // ignore
+            }
+          }, 4000);
         }
 
         setText('');
