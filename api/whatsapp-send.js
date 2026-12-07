@@ -62,11 +62,13 @@ export default async function handler(req, res) {
       const [metaPart, base64Data] = qrImageBase64.split(',');
       const mimeMatch = metaPart.match(/data:(image\/[a-zA-Z0-9+.-]+);base64/);
       const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg';
       const buffer = Buffer.from(base64Data, 'base64');
 
       const formData = new FormData();
       formData.append('messaging_product', 'whatsapp');
-      formData.append('file', new Blob([buffer], { type: mimeType }), `${requestId}.jpg`);
+      formData.append('type', mimeType);
+      formData.append('file', new Blob([buffer], { type: mimeType }), `${requestId}.${ext}`);
 
       const mediaRes = await fetch(`${graphBase}/media`, {
         method: 'POST',
@@ -76,6 +78,9 @@ export default async function handler(req, res) {
       const mediaJson = await mediaRes.json();
       if (mediaRes.ok && mediaJson?.id) {
         mediaId = mediaJson.id;
+        console.log('[whatsapp-send] Uploaded mediaId:', mediaId);
+      } else {
+        console.error('[whatsapp-send] Media upload failed:', mediaRes.status, JSON.stringify(mediaJson));
       }
     }
 

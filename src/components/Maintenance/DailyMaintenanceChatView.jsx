@@ -936,6 +936,9 @@ export const DailyMaintenanceChatView = ({
               type="button"
               onClick={() => {
                 setPayReqFeedback('');
+                if (attachmentImage && !payReqQrImage) {
+                  setPayReqQrImage(attachmentImage);
+                }
                 setIsPayReqOpen(true);
               }}
               style={{
