@@ -26,6 +26,16 @@ export default async function handler(req, res) {
       const changes = entry?.changes?.[0];
       const value = changes?.value;
       const incomingMsg = value?.messages?.[0];
+      const statusUpdate = value?.statuses?.[0];
+
+      if (statusUpdate) {
+        console.log('[whatsapp-webhook] Status:', JSON.stringify({
+          id: statusUpdate.id,
+          status: statusUpdate.status,
+          recipient_id: statusUpdate.recipient_id,
+          errors: statusUpdate.errors || null
+        }));
+      }
 
       if (!incomingMsg) {
         return res.status(200).json({ ok: true, ignored: true });
@@ -66,7 +76,7 @@ export default async function handler(req, res) {
         const docId = `wa_${incomingMsg.id || Date.now()}`;
         const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/maintenanceChat/${docId}`;
 
-        await fetch(firestoreUrl, {
+        const fsRes = await fetch(firestoreUrl, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -86,6 +96,11 @@ export default async function handler(req, res) {
             }
           })
         });
+        if (!fsRes.ok) {
+          console.error('[whatsapp-webhook] Firestore write failed:', fsRes.status, await fsRes.text());
+        } else {
+          console.log('[whatsapp-webhook] Saved incoming message to Firestore:', docId);
+        }
       }
 
       return res.status(200).json({ ok: true });
