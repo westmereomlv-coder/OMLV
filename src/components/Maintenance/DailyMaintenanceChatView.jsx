@@ -271,7 +271,13 @@ export const DailyMaintenanceChatView = ({
 
   useEffect(() => {
     if (!isLoading) scrollToBottom('auto');
-  }, [isLoading]);
+  }, [isLoading, activeChannel]);
+
+  useEffect(() => {
+    if (waMessages.length > 0 && activeChannel === 'whatsapp') {
+      scrollToBottom('smooth');
+    }
+  }, [waMessages.length, activeChannel]);
 
   const jumpToMessage = (msgId) => {
     const el = msgRefs.current[msgId];
@@ -373,13 +379,19 @@ export const DailyMaintenanceChatView = ({
     try {
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const recorder = new MediaRecorder(stream);
+        const preferredMime =
+          typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+            ? 'audio/ogg;codecs=opus'
+            : typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4')
+            ? 'audio/mp4'
+            : 'audio/webm';
+        const recorder = new MediaRecorder(stream, { mimeType: preferredMime });
         audioChunksRef.current = [];
         recorder.ondataavailable = (ev) => {
           if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
         };
         recorder.onstop = () => {
-          const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const blob = new Blob(audioChunksRef.current, { type: preferredMime });
           const reader = new FileReader();
           reader.onloadend = () => {
             const dur = `0:${recordingSec < 10 ? '0' : ''}${Math.max(recordingSec, 1)}`;
@@ -1169,21 +1181,61 @@ export const DailyMaintenanceChatView = ({
           )}
 
           {/* Meta Chips Row */}
-          <div className={styles.composerMetaRow}>
+          <div className={styles.composerMetaRow} style={{ gap: '10px', marginBottom: '2px' }}>
             {activeChannel === 'whatsapp' && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 8px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-app)' }}>
-                <IndianRupee size={13} color="#047857" />
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  height: '38px',
+                  padding: '0 12px',
+                  borderRadius: '10px',
+                  border: '1.5px solid #a7f3d0',
+                  background: 'var(--bg-app)',
+                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.08)'
+                }}
+              >
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: '6px',
+                    background: '#d1fae5',
+                    color: '#047857',
+                    fontWeight: '800'
+                  }}
+                >
+                  <IndianRupee size={13} />
+                </span>
                 <input
                   type="number"
-                  placeholder="Amount (₹)"
+                  placeholder="Enter Amount (₹)"
                   value={waAmount}
                   onChange={(e) => setWaAmount(e.target.value)}
-                  style={{ width: '92px', border: 'none', background: 'transparent', fontSize: '12px', fontWeight: '700', outline: 'none', color: 'var(--text-primary)' }}
+                  style={{
+                    width: '145px',
+                    border: 'none',
+                    background: 'transparent',
+                    fontSize: '14px',
+                    fontWeight: '800',
+                    outline: 'none',
+                    color: 'var(--text-primary)'
+                  }}
                 />
               </div>
             )}
 
-            <select className={styles.composerSelect} value={selectedTT} onChange={(e) => setSelectedTT(e.target.value)} title="Tag Vehicle TT No. (Optional)">
+            <select
+              className={styles.composerSelect}
+              value={selectedTT}
+              onChange={(e) => setSelectedTT(e.target.value)}
+              title="Tag Vehicle TT No. (Optional)"
+              style={{ height: '38px', padding: '0 12px', borderRadius: '10px', fontSize: '13px' }}
+            >
               <option value="">🚛 Tag TT No. (Optional)</option>
               {tts.map(t => (
                 <option key={t.id} value={t.ttNumber}>

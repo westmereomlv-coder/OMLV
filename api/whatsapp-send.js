@@ -72,9 +72,9 @@ export default async function handler(req, res) {
         else resolvedKind = 'document';
       }
 
-      // Meta WhatsApp audio supports audio/ogg, audio/mpeg, audio/aac, audio/mp4, audio/amr
+      // Meta WhatsApp audio supports audio/ogg, audio/mpeg, audio/aac, audio/mp4, audio/amr (NOT audio/webm)
       if (resolvedKind === 'audio' && mimeType.includes('webm')) {
-        mimeType = 'audio/ogg';
+        resolvedKind = 'document';
       }
 
       const extMap = {
