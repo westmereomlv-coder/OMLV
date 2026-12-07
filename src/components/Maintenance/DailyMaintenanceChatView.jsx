@@ -6,6 +6,7 @@ import {
 } from '../../services/maintenanceChatService';
 import { ttService } from '../../services/ttService';
 import { whatsappService } from '../../services/whatsappService';
+import * as lamejs from 'lamejs';
 import {
   MessageSquare,
   Users,
@@ -42,6 +43,39 @@ import {
   TankerHeaderArt,
   DailyMaintAnimatedArt
 } from './ChatIllustrations';
+
+const encodeBlobToMp3DataUrl = async (blob) => {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AudioCtx();
+  try {
+    const arrayBuffer = await blob.arrayBuffer();
+    const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
+    const channelData = audioBuffer.getChannelData(0);
+    const samples = new Int16Array(channelData.length);
+    for (let i = 0; i < channelData.length; i += 1) {
+      const s = Math.max(-1, Math.min(1, channelData[i]));
+      samples[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    const encoder = new lamejs.Mp3Encoder(1, audioBuffer.sampleRate, 64);
+    const mp3Chunks = [];
+    const blockSize = 1152;
+    for (let i = 0; i < samples.length; i += blockSize) {
+      const chunk = samples.subarray(i, i + blockSize);
+      const mp3buf = encoder.encodeBuffer(chunk);
+      if (mp3buf.length > 0) mp3Chunks.push(mp3buf);
+    }
+    const endBuf = encoder.flush();
+    if (endBuf.length > 0) mp3Chunks.push(endBuf);
+    const mp3Blob = new Blob(mp3Chunks, { type: 'audio/mpeg' });
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result || ''));
+      reader.readAsDataURL(mp3Blob);
+    });
+  } finally {
+    ctx.close().catch(() => {});
+  }
+};
 
 const WAVEFORM_BARS = [35, 65, 45, 85, 60, 95, 50, 75, 40, 88, 70, 45, 92, 55, 78, 42, 68, 84, 48, 62, 38, 74, 52, 40];
 
@@ -392,18 +426,29 @@ export const DailyMaintenanceChatView = ({
         recorder.ondataavailable = (ev) => {
           if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
         };
-        recorder.onstop = () => {
+        recorder.onstop = async () => {
           const elapsedSec = Math.max(1, Math.round((Date.now() - recordingStartRef.current) / 1000));
           const mins = Math.floor(elapsedSec / 60);
           const secs = elapsedSec % 60;
           const dur = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
           const blob = new Blob(audioChunksRef.current, { type: preferredMime });
+          stream.getTracks().forEach(t => t.stop());
+
+          if (preferredMime.includes('webm')) {
+            try {
+              const mp3DataUrl = await encodeBlobToMp3DataUrl(blob);
+              setAudioDraft({ dataUrl: mp3DataUrl, duration: dur });
+              return;
+            } catch (err) {
+              console.warn('[VoiceNote] MP3 encode fallback to raw blob:', err);
+            }
+          }
+
           const reader = new FileReader();
           reader.onloadend = () => {
             setAudioDraft({ dataUrl: String(reader.result || ''), duration: dur });
           };
           reader.readAsDataURL(blob);
-          stream.getTracks().forEach(t => t.stop());
         };
         mediaRecorderRef.current = recorder;
         recorder.start();
