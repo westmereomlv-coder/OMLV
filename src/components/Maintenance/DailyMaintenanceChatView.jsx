@@ -5,6 +5,7 @@ import {
   CHAT_MESSAGE_TAGS
 } from '../../services/maintenanceChatService';
 import { ttService } from '../../services/ttService';
+import { whatsappService } from '../../services/whatsappService';
 import {
   MessageSquare,
   Users,
@@ -30,7 +31,8 @@ import {
   Info,
   Maximize2,
   Minimize2,
-  SmilePlus
+  SmilePlus,
+  IndianRupee
 } from 'lucide-react';
 import {
   TankerHeaderArt,
@@ -172,6 +174,15 @@ export const DailyMaintenanceChatView = ({
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [showChannelInfo, setShowChannelInfo] = useState(false);
   const [activeReactionMsgId, setActiveReactionMsgId] = useState(null);
+
+  // WhatsApp Payment Request Modal State
+  const [isPayReqOpen, setIsPayReqOpen] = useState(false);
+  const [payReqAmount, setPayReqAmount] = useState('');
+  const [payReqNote, setPayReqNote] = useState('');
+  const [payReqPayerPhone, setPayReqPayerPhone] = useState('');
+  const [payReqQrImage, setPayReqQrImage] = useState('');
+  const [isSendingPayReq, setIsSendingPayReq] = useState(false);
+  const [payReqFeedback, setPayReqFeedback] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState(''); // '' = All dates, or 'YYYY-MM-DD'
   const [senderFilter, setSenderFilter] = useState(''); // '' = All senders, or senderId
@@ -921,6 +932,31 @@ export const DailyMaintenanceChatView = ({
               {CHAT_MESSAGE_TAGS.map(t => <option key={t} value={t}>🏷️ {t}</option>)}
             </select>
 
+            <button
+              type="button"
+              onClick={() => {
+                setPayReqFeedback('');
+                setIsPayReqOpen(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '4px 10px',
+                borderRadius: '8px',
+                border: '1px solid #10b981',
+                background: 'rgba(16, 185, 129, 0.1)',
+                color: '#047857',
+                fontSize: '11.5px',
+                fontWeight: '700',
+                cursor: 'pointer'
+              }}
+              title="Trigger WhatsApp Payment Request to Payer"
+            >
+              <IndianRupee size={13} />
+              <span>Pay Request (WhatsApp)</span>
+            </button>
+
             {attachmentImage && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#e0f2fe', color: '#0369a1', padding: '3px 9px', borderRadius: '8px', fontSize: '11.5px', fontWeight: '700' }}>
                 📷 {attachmentName || 'Photo Ready'}
@@ -999,6 +1035,132 @@ export const DailyMaintenanceChatView = ({
               </a>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* WhatsApp Payment Request Modal */}
+      {isPayReqOpen && (
+        <div className={styles.lightboxOverlay} onClick={() => setIsPayReqOpen(false)}>
+          <form
+            style={{ maxWidth: '430px', width: '94%', background: 'var(--bg-surface)', borderRadius: '18px', padding: '22px', border: '1px solid var(--border-color)', boxShadow: '0 20px 50px rgba(15,23,42,0.25)', display: 'flex', flexDirection: 'column', gap: '14px' }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!payReqAmount) return;
+              setIsSendingPayReq(true);
+              setPayReqFeedback('');
+              const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+              try {
+                await maintenanceChatService.sendMessage({
+                  senderId: myId,
+                  senderUserId: currentUser?.userId || '',
+                  senderName: currentUser?.name || currentUser?.userId || 'Staff',
+                  senderRole: currentUser?.role || 'Staff',
+                  text: `💳 Payment Request (${requestId}) — ₹${payReqAmount}${selectedTT ? ` • TT: ${selectedTT}` : ''}${payReqNote ? ` • ${payReqNote}` : ''}`,
+                  categoryTag: 'Approval Request',
+                  ttNumber: selectedTT,
+                  attachmentImage: payReqQrImage,
+                  attachmentName: payReqQrImage ? `${requestId}-qr.jpg` : ''
+                });
+
+                const waRes = await whatsappService.sendPaymentRequest({
+                  to: payReqPayerPhone,
+                  requestId,
+                  amount: payReqAmount,
+                  ttNumber: selectedTT,
+                  note: payReqNote,
+                  senderName: currentUser?.name || currentUser?.userId || 'OMLV Staff',
+                  qrImageBase64: payReqQrImage
+                });
+
+                if (waRes.ok) {
+                  setIsPayReqOpen(false);
+                  setPayReqAmount('');
+                  setPayReqNote('');
+                  setPayReqQrImage('');
+                } else if (waRes.configured === false) {
+                  setPayReqFeedback(`Logged in chat (${requestId}). Add real Meta WhatsApp credentials in Vercel Env Vars to deliver to WhatsApp.`);
+                } else {
+                  setPayReqFeedback(waRes.error || 'Logged in chat, but WhatsApp delivery failed.');
+                }
+              } finally {
+                setIsSendingPayReq(false);
+              }
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: '15.5px', fontWeight: '800', color: 'var(--text-primary)' }}>
+                Send WhatsApp Payment Request
+              </div>
+              <button type="button" onClick={() => setIsPayReqOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                <X size={18} />
+              </button>
+            </div>
+
+            {payReqFeedback && (
+              <div style={{ padding: '9px 12px', borderRadius: '10px', background: '#fef3c7', color: '#92400e', fontSize: '12px', fontWeight: '600' }}>
+                {payReqFeedback}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Amount (₹) *</label>
+              <input
+                type="number"
+                required
+                placeholder="e.g. 2500"
+                className={styles.smallInput}
+                value={payReqAmount}
+                onChange={(e) => setPayReqAmount(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Payer WhatsApp No. (Optional — defaults to .env)</label>
+              <input
+                type="text"
+                placeholder="e.g. 919876543210"
+                className={styles.smallInput}
+                value={payReqPayerPhone}
+                onChange={(e) => setPayReqPayerPhone(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Purpose / Note</label>
+              <input
+                type="text"
+                placeholder="e.g. Brake pad & spare parts bill"
+                className={styles.smallInput}
+                value={payReqNote}
+                onChange={(e) => setPayReqNote(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>Attach UPI / Payment QR Image (Optional)</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const dataUrl = await compressChatImage(file);
+                  setPayReqQrImage(dataUrl);
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
+              <button type="button" className={styles.miniActionBtn} style={{ padding: '8px 14px' }} onClick={() => setIsPayReqOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className={styles.sendBtn} disabled={isSendingPayReq}>
+                <Send size={14} />
+                <span>{isSendingPayReq ? 'Sending...' : 'Send Request'}</span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
