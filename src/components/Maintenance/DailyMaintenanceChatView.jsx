@@ -209,6 +209,7 @@ export const DailyMaintenanceChatView = ({
   const [audioDraft, setAudioDraft] = useState(null); // { dataUrl, duration }
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
+  const recordingStartRef = useRef(0);
 
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -380,21 +381,25 @@ export const DailyMaintenanceChatView = ({
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const preferredMime =
-          typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
-            ? 'audio/ogg;codecs=opus'
-            : typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4')
+          typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/mp4')
             ? 'audio/mp4'
+            : typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+            ? 'audio/ogg;codecs=opus'
             : 'audio/webm';
         const recorder = new MediaRecorder(stream, { mimeType: preferredMime });
         audioChunksRef.current = [];
+        recordingStartRef.current = Date.now();
         recorder.ondataavailable = (ev) => {
           if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
         };
         recorder.onstop = () => {
+          const elapsedSec = Math.max(1, Math.round((Date.now() - recordingStartRef.current) / 1000));
+          const mins = Math.floor(elapsedSec / 60);
+          const secs = elapsedSec % 60;
+          const dur = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
           const blob = new Blob(audioChunksRef.current, { type: preferredMime });
           const reader = new FileReader();
           reader.onloadend = () => {
-            const dur = `0:${recordingSec < 10 ? '0' : ''}${Math.max(recordingSec, 1)}`;
             setAudioDraft({ dataUrl: String(reader.result || ''), duration: dur });
           };
           reader.readAsDataURL(blob);
@@ -1088,7 +1093,10 @@ export const DailyMaintenanceChatView = ({
                         </div>
                       )}
                       <span className={styles.msgTime}>
-                        {msg.timeLabel || new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {msg.timeLabel || (() => {
+                          const d = new Date(msg.createdAt);
+                          return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        })()}
                         {isMine && <CheckCheck size={12} color="#059669" />}
                       </span>
                     </div>
