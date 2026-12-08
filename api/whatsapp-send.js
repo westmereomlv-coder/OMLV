@@ -15,6 +15,7 @@ export default async function handler(req, res) {
     requestId = `REQ-${Date.now().toString().slice(-6)}`,
     amount = '',
     ttNumber = '',
+    companyName = '',
     note = '',
     senderName = 'OMLV Staff',
     mediaBase64 = '',
@@ -45,9 +46,9 @@ export default async function handler(req, res) {
   }
 
   const captionLines = [
-    amount ? `*OMLV Payment Request (${requestId})*` : null,
+    amount ? `*${companyName ? `${companyName} ` : ''}Payment Request*` : null,
     amount ? `Amount: *₹${amount}*` : null,
-    ttNumber ? `TT No: *${ttNumber}*` : null,
+    ttNumber ? `TT No: *${ttNumber}${companyName ? ` (${companyName})` : ''}*` : null,
     note ? note : null,
     `— ${senderName}`
   ].filter(Boolean);

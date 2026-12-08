@@ -215,7 +215,7 @@ export const DailyMaintenanceChatView = ({
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [showChannelInfo, setShowChannelInfo] = useState(false);
   const [activeReactionMsgId, setActiveReactionMsgId] = useState(null);
-  const [activeChannel, setActiveChannel] = useState('maint'); // 'maint' | 'whatsapp'
+  const [activeChannel, setActiveChannel] = useState('whatsapp'); // 'whatsapp' (Daily Maintenance) | 'maint' (Team Chat)
   const [waMessages, setWaMessages] = useState([]);
   const [waPayerPhone, setWaPayerPhone] = useState('');
   const [isWaSettingsOpen, setIsWaSettingsOpen] = useState(false);
@@ -471,6 +471,8 @@ export const DailyMaintenanceChatView = ({
     try {
       if (activeChannel === 'whatsapp') {
         const requestId = `REQ-${Date.now().toString().slice(-6)}`;
+        const selectedTTObj = tts.find((t) => t.ttNumber === selectedTT);
+        const companyName = selectedTTObj?.companyName || selectedTTObj?.company || '';
         const mediaBase64 = attachmentImage || attachmentDocument || audioDraft?.dataUrl || '';
         const mediaKind = attachmentImage
           ? 'image'
@@ -481,7 +483,7 @@ export const DailyMaintenanceChatView = ({
           : '';
 
         const displayText = [
-          waAmount ? `💳 Payment Request (${requestId}) — ₹${waAmount}` : null,
+          waAmount ? `💳 ${companyName ? `${companyName} ` : ''}Payment Request — ₹${waAmount}` : null,
           text.trim() || null
         ]
           .filter(Boolean)
@@ -496,6 +498,7 @@ export const DailyMaintenanceChatView = ({
           amount: waAmount,
           requestId: waAmount ? requestId : '',
           ttNumber: selectedTT,
+          companyName,
           attachmentImage,
           attachmentDocument,
           attachmentName,
@@ -508,6 +511,7 @@ export const DailyMaintenanceChatView = ({
           requestId,
           amount: waAmount,
           ttNumber: selectedTT,
+          companyName,
           note: text.trim(),
           senderName: currentUser?.name || currentUser?.userId || 'OMLV Staff',
           mediaBase64,
@@ -670,46 +674,27 @@ export const DailyMaintenanceChatView = ({
           {/* Channels Switcher */}
           <div className={styles.filterSection}>
             <div className={styles.sectionLabel}>
-              <span>Channels</span>
+              <span>Channel</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <button
-                type="button"
-                className={`${styles.memberRow} ${activeChannel === 'maint' ? styles.memberRowActive : ''}`}
-                onClick={() => {
-                  setActiveChannel('maint');
-                  setWaStatusBanner('');
-                }}
-              >
-                <div className={styles.avatar} style={{ background: '#059669' }}>
-                  <MessageSquare size={15} />
+            <button
+              type="button"
+              className={`${styles.memberRow} ${activeChannel === 'whatsapp' ? styles.memberRowActive : ''}`}
+              onClick={() => {
+                setActiveChannel('whatsapp');
+                setSenderFilter('');
+                setTagFilter('ALL');
+              }}
+            >
+              <div className={styles.avatar} style={{ background: '#16a34a' }}>
+                <IndianRupee size={15} />
+              </div>
+              <div className={styles.memberMeta}>
+                <div className={styles.memberName}>Daily Maintenance</div>
+                <div className={styles.memberRole}>
+                  {waPayerPhone ? `+${waPayerPhone}` : 'API Channel'} &bull; {waMessages.length} Msg(s)
                 </div>
-                <div className={styles.memberMeta}>
-                  <div className={styles.memberName}>Maint Team Chat</div>
-                  <div className={styles.memberRole}>{messages.length} Internal Msg(s)</div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.memberRow} ${activeChannel === 'whatsapp' ? styles.memberRowActive : ''}`}
-                onClick={() => {
-                  setActiveChannel('whatsapp');
-                  setSenderFilter('');
-                  setTagFilter('ALL');
-                }}
-              >
-                <div className={styles.avatar} style={{ background: '#16a34a' }}>
-                  <IndianRupee size={15} />
-                </div>
-                <div className={styles.memberMeta}>
-                  <div className={styles.memberName}>WhatsApp Payer Desk</div>
-                  <div className={styles.memberRole}>
-                    {waPayerPhone ? `+${waPayerPhone}` : 'API Channel'} &bull; {waMessages.length} Msg(s)
-                  </div>
-                </div>
-              </button>
-            </div>
+              </div>
+            </button>
           </div>
 
           {/* Date Filter */}
@@ -768,6 +753,26 @@ export const DailyMaintenanceChatView = ({
             </div>
           </div>
           <div className={styles.membersScroll}>
+            <button
+              type="button"
+              className={`${styles.memberRow} ${activeChannel === 'maint' && !senderFilter ? styles.memberRowActive : ''}`}
+              onClick={() => {
+                setActiveChannel('maint');
+                setSenderFilter('');
+                setWaStatusBanner('');
+                if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+                  setShowSidebar(false);
+                }
+              }}
+            >
+              <div className={styles.avatar} style={{ background: '#059669' }}>
+                <MessageSquare size={15} />
+              </div>
+              <div className={styles.memberMeta}>
+                <div className={styles.memberName}>Maint Team Chat</div>
+                <div className={styles.memberRole}>{messages.length} Internal Msg(s)</div>
+              </div>
+            </button>
             {members.map(m => {
               const rs = getRoleStyle(m.role);
               const isSelected = senderFilter === m.id || senderFilter === m.userId;
@@ -874,7 +879,7 @@ export const DailyMaintenanceChatView = ({
             </div>
             <div className={styles.chatTitleTextWrap}>
               <div className={styles.chatTitleHeading}>
-                {activeChannel === 'whatsapp' ? 'WhatsApp Payer Desk (API)' : 'Daily Maintenance Live Chat'}
+                {activeChannel === 'whatsapp' ? 'Daily Maintenance' : 'Maint Team Live Chat'}
               </div>
               <div className={styles.chatTitleSub}>
                 {activeChannel === 'whatsapp'
