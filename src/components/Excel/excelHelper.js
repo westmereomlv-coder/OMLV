@@ -9,10 +9,10 @@ export const excelHelper = {
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true, dateNF: 'dd-mm-yyyy' });
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
-          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false, dateNF: 'dd-mm-yyyy' });
           resolve({
             sheetName: firstSheetName,
             headers: jsonRows.length > 0 ? Object.keys(jsonRows[0]) : [],
