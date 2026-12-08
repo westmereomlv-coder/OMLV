@@ -2159,7 +2159,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
               driverId: matchedDriver ? matchedDriver.id : '',
               driverName,
               managerName,
-              status
+              status: String(status || '').trim() || 'Active'
             });
             existingNos.add(ttNumber.toUpperCase());
             summary.imported++;
