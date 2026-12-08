@@ -12,7 +12,7 @@ export const excelHelper = {
           const workbook = XLSX.read(data, { type: 'array' });
           const firstSheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[firstSheetName];
-          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
           resolve({
             sheetName: firstSheetName,
             headers: jsonRows.length > 0 ? Object.keys(jsonRows[0]) : [],
