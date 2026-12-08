@@ -335,22 +335,32 @@ export const DailyMaintenanceChatView = ({
 
   const activeSourceMessages = activeChannel === 'whatsapp' ? waMessages : messages;
 
+  const getMsgTimeMs = (m) => {
+    const c = m?.createdAt;
+    if (!c) return 0;
+    if (typeof c === 'object' && typeof c.seconds === 'number') return c.seconds * 1000;
+    const t = new Date(c).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
+
   const filteredMessages = useMemo(() => {
-    return activeSourceMessages.filter(m => {
-      if (dateFilter && m.dateKey !== dateFilter) return false;
-      if (activeChannel === 'maint') {
-        if (senderFilter && m.senderId !== senderFilter && m.senderUserId !== senderFilter) return false;
-        if (tagFilter === 'PINNED' && !m.isPinned) return false;
-        if (tagFilter !== 'ALL' && tagFilter !== 'PINNED' && m.categoryTag !== tagFilter) return false;
-      }
-      if (ttFilter !== 'ALL' && m.ttNumber !== ttFilter) return false;
-      if (searchTerm) {
-        const q = searchTerm.toLowerCase();
-        const hay = `${m.text || ''} ${m.senderName || ''} ${m.senderRole || ''} ${m.ttNumber || ''} ${m.categoryTag || ''} ${m.attachmentName || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    return activeSourceMessages
+      .filter(m => {
+        if (dateFilter && m.dateKey !== dateFilter) return false;
+        if (activeChannel === 'maint') {
+          if (senderFilter && m.senderId !== senderFilter && m.senderUserId !== senderFilter) return false;
+          if (tagFilter === 'PINNED' && !m.isPinned) return false;
+          if (tagFilter !== 'ALL' && tagFilter !== 'PINNED' && m.categoryTag !== tagFilter) return false;
+        }
+        if (ttFilter !== 'ALL' && m.ttNumber !== ttFilter) return false;
+        if (searchTerm) {
+          const q = searchTerm.toLowerCase();
+          const hay = `${m.text || ''} ${m.senderName || ''} ${m.senderRole || ''} ${m.ttNumber || ''} ${m.categoryTag || ''} ${m.attachmentName || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => getMsgTimeMs(a) - getMsgTimeMs(b));
   }, [activeSourceMessages, activeChannel, dateFilter, senderFilter, tagFilter, ttFilter, searchTerm]);
 
   const pinnedMessages = useMemo(() => (activeChannel === 'maint' ? messages.filter(m => m.isPinned) : []), [activeChannel, messages]);
