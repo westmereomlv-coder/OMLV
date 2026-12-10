@@ -159,7 +159,8 @@ export const NAVIGATION_ITEMS = [
       { id: 'vehicle-khata', label: '4. Vehicle Ledger', icon: BookOpen, path: '/Account/VehicleKhata' },
       { id: 'emi-payment-index', label: '5. EMI Payment', icon: CreditCard, path: '/Emipayment/Index', badge: 'Active' },
       { id: 'account-ledger', label: '6. Ledger Master', icon: BookOpen, path: '/AccountLedger/Index' },
-      { id: 'monthly-report', label: '7. Monthly Report', icon: FileText, path: '/Reports/Monthly', badge: 'Verify' }
+      { id: 'monthly-report', label: '7. Monthly Report', icon: FileText, path: '/Reports/Monthly', badge: 'Verify' },
+      { id: 'bank-reconciliation', label: '8. Bank Reconciliation', icon: Scale, path: '/Accounts/BankReconciliation', badge: '2-Excel' }
     ]
   },
   {

@@ -706,6 +706,13 @@ export const PAGES_CONFIG = {
     data: []
   },
 
+  'bank-reconciliation': {
+    title: 'Two-Excel Bank Reconciliation',
+    category: 'Accounts',
+    columns: [],
+    data: []
+  },
+
   // 4. EMI PAYMENTS (Image 1 Specification)
   'emi-payment-index': {
     title: 'EMI Management & Vehicle Loans',

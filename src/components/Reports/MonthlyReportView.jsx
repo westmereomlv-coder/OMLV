@@ -64,6 +64,7 @@ const buildSnapshotMetrics = ({
 export const MonthlyReportView = ({ currentUser, onNavigate }) => {
   const isSuperAdmin = currentUser?.role === 'Super Administrator' || currentUser?.isSuperAdmin;
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [selectedStaff, setSelectedStaff] = useState('ALL');
   const [isLoading, setIsLoading] = useState(true);
   const [isVerifying, setIsVerifying] = useState(false);
   const [verificationRecord, setVerificationRecord] = useState(null);
@@ -275,6 +276,31 @@ export const MonthlyReportView = ({ currentUser, onNavigate }) => {
           />
         </div>
 
+        <div className={styles.monthControl}>
+          <label htmlFor="staff-filter-picker" style={{ fontSize: '13px', fontWeight: 700 }}>
+            Filter by People / Staff:
+          </label>
+          <select
+            id="staff-filter-picker"
+            className={styles.monthInput}
+            value={selectedStaff}
+            onChange={(e) => setSelectedStaff(e.target.value)}
+          >
+            <option value="ALL">All Staff / People</option>
+            {Array.from(
+              new Set([
+                ...(rawData.employees || []).map((e) => e.name).filter(Boolean),
+                ...(rawData.vouchers || []).map((v) => v.driverName || v.staffName || v.createdBy).filter(Boolean),
+                ...(rawData.loadings || []).map((l) => l.driverName).filter(Boolean)
+              ])
+            ).map((person) => (
+              <option key={person} value={person}>
+                {person}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {verificationRecord && (
           <div className={styles.verifiedStamp}>
             <CheckCircle2 size={16} />
@@ -285,6 +311,83 @@ export const MonthlyReportView = ({ currentUser, onNavigate }) => {
           </div>
         )}
       </div>
+
+      {selectedStaff !== 'ALL' && (() => {
+        const staffKey = selectedStaff.toLowerCase();
+        const inSelMonth = (d) => String(d || '').slice(0, 7) === selectedMonth;
+        const staffTxns = [
+          ...(rawData.vouchers || [])
+            .filter((v) => v.status !== 'Rejected' && inSelMonth(v.date || v.createdAt))
+            .filter((v) => [v.driverName, v.staffName, v.createdBy].some((n) => String(n || '').toLowerCase() === staffKey))
+            .map((v, i) => ({
+              id: `v_${v.id || i}`,
+              date: String(v.date || v.createdAt || '').slice(0, 10),
+              tt: v.ttNumber || '-',
+              work: v.description || v.category || 'Expense / Voucher',
+              amount: Number(v.amount || 0)
+            })),
+          ...(rawData.loadings || [])
+            .filter((l) => inSelMonth(l.loadingDate || l.createdAt))
+            .filter((l) => String(l.driverName || '').toLowerCase() === staffKey)
+            .map((l, i) => ({
+              id: `l_${l.id || i}`,
+              date: String(l.loadingDate || l.createdAt || '').slice(0, 10),
+              tt: l.ttNumber || '-',
+              work: `TT Loading (${l.fromPlantName || ''} → ${l.toRoName || ''})`,
+              amount: Number(l.driverAllowance || l.cashAdvance || l.freightAmount || 0)
+            }))
+        ].sort((a, b) => a.date.localeCompare(b.date));
+
+        const lumpSum = staffTxns.reduce((s, t) => s + t.amount, 0);
+        const vehicles = Array.from(new Set(staffTxns.map((t) => t.tt).filter((t) => t && t !== '-')));
+
+        return (
+          <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-color)', borderRadius: '14px', padding: '16px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800' }}>
+                  Staff / People Ledger: {selectedStaff} ({selectedMonth})
+                </h3>
+                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                  Vehicles: {vehicles.length > 0 ? vehicles.join(', ') : 'None'} &bull; {staffTxns.length} Transaction(s)
+                </div>
+              </div>
+              <div style={{ fontSize: '16px', fontWeight: '900', color: '#059669' }}>
+                Total Lump Sum: ₹ {lumpSum.toLocaleString('en-IN')}
+              </div>
+            </div>
+
+            {staffTxns.length === 0 ? (
+              <div style={{ fontSize: '13px', color: 'var(--text-muted)', padding: '10px 0' }}>
+                No transactions found for {selectedStaff} in {selectedMonth}.
+              </div>
+            ) : (
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-secondary)' }}>
+                    <th style={{ padding: '7px 8px' }}>Date</th>
+                    <th style={{ padding: '7px 8px' }}>TT Number</th>
+                    <th style={{ padding: '7px 8px' }}>Work / Description</th>
+                    <th style={{ padding: '7px 8px', textAlign: 'right' }}>Amount (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {staffTxns.map((t) => (
+                    <tr key={t.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                      <td style={{ padding: '7px 8px' }}>{t.date}</td>
+                      <td style={{ padding: '7px 8px', fontWeight: '700' }}>{t.tt}</td>
+                      <td style={{ padding: '7px 8px' }}>{t.work}</td>
+                      <td style={{ padding: '7px 8px', textAlign: 'right', fontWeight: '800' }}>
+                        ₹ {t.amount.toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        );
+      })()}
 
       {verificationRecord && postVerifyChanges.length > 0 && (
         <div className={styles.dirtyBanner}>

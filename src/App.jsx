@@ -40,6 +40,7 @@ import { MenuAdjustmentView } from './components/Settings/MenuAdjustmentView';
 import { LandingPageView } from './components/Landing/LandingPageView';
 import { LegalPageView } from './components/Landing/LegalPageView';
 import { MonthlyReportView } from './components/Reports/MonthlyReportView';
+import { BankReconciliationView } from './components/Accounts/BankReconciliationView';
 import { seedService } from './services/seedService';
 import { authService } from './services/authService';
 import { userService } from './services/userService';
@@ -711,6 +712,8 @@ export function App() {
               currentUser={currentUser}
               onNavigate={handleSelectPage}
             />
+          ) : activePage === 'bank-reconciliation' ? (
+            <BankReconciliationView />
           ) : activePage === 'account-admin-suite' || activePage === 'payment-received' || activePage === 'credit-ledger' || activePage === 'vendor-payments' || activePage === 'emi-payment-index' ? (
             <AccountAdminSuiteView
               pageId={activePage}
