@@ -357,6 +357,32 @@ export const ledgerService = {
     if (disb.fromAccount) {
       await ledgerService.adjustBankAccountBalance(disb.fromAccount, -disb.amount);
     }
+
+    // Sync payment & closingBalance to Ledger Master ('ledgers' collection)
+    try {
+      const ledgers = await dbHelper.list('ledgers').catch(() => []);
+      const targetName = String(disb.vendorName || '').trim().toLowerCase();
+      const matchedLedger = (ledgers || []).find((l) => {
+        const lName = String(l.vendorName || l.ledgerName || l.name || '').trim().toLowerCase();
+        return (disb.vendorId && l.vendorId === disb.vendorId) || (lName && lName === targetName);
+      });
+      if (matchedLedger) {
+        const opening = Number(matchedLedger.openingBalance || 0);
+        const purchase = Number(matchedLedger.purchase || 0);
+        const nextPayment = Number(matchedLedger.payment || 0) + disb.amount;
+        const nextDebit = Number(matchedLedger.debit || 0) + disb.amount;
+        const nextClosing = opening + purchase - nextPayment;
+        await dbHelper.update('ledgers', matchedLedger.id, {
+          payment: nextPayment,
+          debit: nextDebit,
+          closingBalance: nextClosing,
+          updatedAt: new Date().toISOString()
+        });
+      }
+    } catch (err) {
+      console.warn('Ledger Master sync failed on disbursement:', err);
+    }
+
     return created;
   },
 
