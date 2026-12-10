@@ -425,7 +425,6 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
         subCompanyId: sub.id,
         subCompanyName: sub.name
       });
-      setIsChooseTTModalOpen(false);
       await loadDropdowns();
       await loadData();
       alert(`Tanker Truck ${tt.ttNumber || tt.id} successfully assigned to ${comp.name} / ${sub.name}!`);
@@ -5574,7 +5573,20 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                                   <td>{row.mobile || '-'}</td>
                                   <td>{bankInfo}</td>
                                   <td>{addrInfo}</td>
-                                  <td>{row.scannerUPI || '-'}</td>
+                                  <td>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                      {row.upiScannerPhoto && (
+                                        <a href={row.upiScannerPhoto} target="_blank" rel="noreferrer" title="View UPI Scanner QR">
+                                          <img
+                                            src={row.upiScannerPhoto}
+                                            alt="UPI QR"
+                                            style={{ width: '28px', height: '28px', borderRadius: '4px', objectFit: 'cover', border: '1px solid var(--border-color)' }}
+                                          />
+                                        </a>
+                                      )}
+                                      <span>{row.scannerUPI || (row.upiScannerPhoto ? 'QR Uploaded' : '-')}</span>
+                                    </div>
+                                  </td>
                                   <td style={{ fontWeight: '700', color: outstandingVal > 0 ? '#dc2626' : 'var(--text-secondary)' }}>
                                     ₹ {outstandingVal.toLocaleString('en-IN')}
                                   </td>
@@ -7084,6 +7096,41 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                         <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <img src={photoPreview} alt="" style={{ width: '45px', height: '45px', borderRadius: '50%', objectFit: 'cover' }} />
                           <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Ready to upload with record</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className={styles.formGroup}>
+                      <label className={styles.formLabel}>Upload UPI Scanner / QR Photo</label>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className={styles.formInput}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            setFormData((prev) => ({ ...prev, upiScannerPhoto: reader.result }));
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                      {formData.upiScannerPhoto && (
+                        <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <img
+                            src={formData.upiScannerPhoto}
+                            alt="UPI Scanner QR"
+                            style={{ width: '56px', height: '56px', borderRadius: '6px', objectFit: 'cover', border: '1px solid var(--border-color)' }}
+                          />
+                          <button
+                            type="button"
+                            className={styles.btnSecondary}
+                            style={{ fontSize: '11px', padding: '4px 8px' }}
+                            onClick={() => setFormData((prev) => ({ ...prev, upiScannerPhoto: '' }))}
+                          >
+                            Remove QR
+                          </button>
                         </div>
                       )}
                     </div>

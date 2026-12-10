@@ -227,10 +227,20 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
     }
   };
 
-  const handleDeletePaper = async (paper) => {
-    if (!window.confirm(`Remove "${paper.docTypeLabel}" (${paper.fileName}) from ${paper.ttNumber}'s file?`)) return;
-    await ttDocumentService.deleteVaultPaper(paper.id);
-    await loadData();
+  const handleDeletePaper = async (paper, e) => {
+    if (e) e.stopPropagation();
+    if (!paper?.id) {
+      alert('Cannot delete: document record ID is missing.');
+      return;
+    }
+    if (!window.confirm(`Remove "${paper.docTypeLabel || paper.fileName}" (${paper.fileName}) from ${paper.ttNumber}'s file?`)) return;
+    try {
+      await ttDocumentService.deleteVaultPaper(paper.id);
+      await loadData();
+    } catch (err) {
+      console.error('Failed to delete vault paper:', err);
+      alert(err?.message || 'Failed to delete file from TT Vault.');
+    }
   };
 
   const totalPapersUploaded = papers.length;
@@ -559,7 +569,7 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
                           type="button"
                           className={styles.ghostBtn}
                           style={{ color: '#dc2626' }}
-                          onClick={() => handleDeletePaper(uploaded)}
+                          onClick={(e) => handleDeletePaper(uploaded, e)}
                           title="Delete File"
                         >
                           <Trash2 size={13} />
@@ -609,7 +619,7 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
                       type="button"
                       className={styles.ghostBtn}
                       style={{ color: '#dc2626' }}
-                      onClick={() => handleDeletePaper(customPaper)}
+                      onClick={(e) => handleDeletePaper(customPaper, e)}
                     >
                       <Trash2 size={13} />
                     </button>
