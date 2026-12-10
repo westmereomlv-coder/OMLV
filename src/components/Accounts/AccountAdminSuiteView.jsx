@@ -3187,7 +3187,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                 (() => {
                   const v = activeLedgerFolder.vendor || {};
                   const stmt = activeLedgerFolder.statement || {};
-                  const txList = stmt.transactions || stmt.entries || [];
+                  const txList = Array.isArray(stmt) ? stmt : (stmt.transactions || stmt.entries || []);
                   const openBal = Number(v.openingBalance || stmt.openingBalance || 0);
                   const totalDeb = Number(stmt.totalDebit !== undefined ? stmt.totalDebit : (v.debit || v.purchase || 0));
                   const totalCred = Number(stmt.totalCredit !== undefined ? stmt.totalCredit : (v.credit || v.payment || 0));
