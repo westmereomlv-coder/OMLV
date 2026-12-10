@@ -4174,18 +4174,13 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     onChange={(e) => setPaymentForm({ ...paymentForm, customer: e.target.value })}
                     required
                   >
+                    <option value="">-- Select Customer --</option>
                     {customerOptions.length > 0 ? (
                       customerOptions.map(c => (
                         <option key={c.id} value={c.name}>{c.name}</option>
                       ))
                     ) : (
-                      <>
-                        <option value="Bharat Petroleum Corporation Ltd (BPCL)">Bharat Petroleum Corporation Ltd (BPCL)</option>
-                        <option value="Kashvi Consortium / Mining (KCCL)">Kashvi Consortium / Mining (KCCL)</option>
-                        <option value="Reliance Petroleum Ltd">Reliance Petroleum Ltd</option>
-                        <option value="Indian Oil Corporation Ltd (IOCL)">Indian Oil Corporation Ltd (IOCL)</option>
-                        <option value="Hindustan Petroleum Corporation Ltd (HPCL)">Hindustan Petroleum Corporation Ltd (HPCL)</option>
-                      </>
+                      <option value="" disabled>No customers found in Customer Master</option>
                     )}
                   </select>
                 </div>
