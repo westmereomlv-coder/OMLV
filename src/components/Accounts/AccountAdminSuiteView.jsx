@@ -4345,10 +4345,15 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                       value={creditBillForm.manager}
                       onChange={(e) => setCreditBillForm({ ...creditBillForm, manager: e.target.value })}
                     >
-                      <option value="Lata Behera (mgr_lata)">Lata Behera (mgr_lata)</option>
-                      <option value="Rajesh Sharma (mgr_rajesh)">Rajesh Sharma (mgr_rajesh)</option>
-                      <option value="Sunil Behera (mgr_sunil)">Sunil Behera (mgr_sunil)</option>
-                      <option value="Pradeep Nayak (Fleet Supervisor)">Pradeep Nayak (Fleet Supervisor)</option>
+                      <option value="">-- Select Manager / Staff --</option>
+                      {employeesList.length > 0 ? (
+                        employeesList.map(emp => {
+                          const label = `${emp.name || emp.fullName || 'Staff'}${emp.designation ? ` (${emp.designation})` : ''}`;
+                          return <option key={emp.id} value={label}>{label}</option>;
+                        })
+                      ) : (
+                        <option value="" disabled>No staff found in Employee Master</option>
+                      )}
                     </select>
                   </div>
                 </div>
@@ -4571,10 +4576,15 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     value={pumpForm.manager}
                     onChange={(e) => setPumpForm({ ...pumpForm, manager: e.target.value })}
                   >
-                    <option value="Lata Behera (mgr_lata)">Lata Behera (mgr_lata)</option>
-                    <option value="Rajesh Sharma (mgr_rajesh)">Rajesh Sharma (mgr_rajesh)</option>
-                    <option value="Sunil Behera (mgr_sunil)">Sunil Behera (mgr_sunil)</option>
-                    <option value="Pradeep Nayak (Fleet Supervisor)">Pradeep Nayak (Fleet Supervisor)</option>
+                    <option value="">-- Select Manager / Staff --</option>
+                    {employeesList.length > 0 ? (
+                      employeesList.map(emp => {
+                        const label = `${emp.name || emp.fullName || 'Staff'}${emp.designation ? ` (${emp.designation})` : ''}`;
+                        return <option key={emp.id} value={label}>{label}</option>;
+                      })
+                    ) : (
+                      <option value="" disabled>No staff found in Employee Master</option>
+                    )}
                   </select>
                 </div>
 
