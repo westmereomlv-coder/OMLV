@@ -1063,7 +1063,39 @@ export const ledgerService = {
       }
       list = await dbHelper.list('ledgers', filters);
     }
-    return list;
+    const [allBills, allDisbs] = await Promise.all([
+      dbHelper.list('creditBills').catch(() => []),
+      dbHelper.list('vendorDisbursements').catch(() => [])
+    ]);
+
+    return list.map((l) => {
+      const lName = String(l.vendorName || l.ledgerName || l.name || '').trim().toLowerCase();
+      const lVendorId = l.vendorId || '';
+      const matchedBills = (allBills || []).filter((b) => {
+        const bVendor = String(b.vendor || '').trim().toLowerCase();
+        return (lVendorId && b.vendorId === lVendorId) || (lName && bVendor === lName);
+      });
+      const matchedDisbs = (allDisbs || []).filter((d) => {
+        const dVendor = String(d.vendorName || '').trim().toLowerCase();
+        return (lVendorId && d.vendorId === lVendorId) || (lName && dVendor === lName);
+      });
+
+      const livePurchase = matchedBills.reduce((s, b) => s + Number(b.amount || 0), 0);
+      const livePayment = matchedDisbs.reduce((s, d) => s + Number(d.amount || 0), 0);
+      const opening = Number(l.openingBalance || 0);
+      const purchase = livePurchase > 0 ? livePurchase : Number(l.purchase || 0);
+      const payment = livePayment > 0 ? livePayment : Number(l.payment || 0);
+      const closingBalance = opening + purchase - payment;
+
+      return {
+        ...l,
+        purchase,
+        payment,
+        debit: payment,
+        credit: purchase,
+        closingBalance
+      };
+    });
   },
 
   getLedger: async (id) => {
