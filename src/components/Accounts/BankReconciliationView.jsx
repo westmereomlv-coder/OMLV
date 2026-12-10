@@ -51,30 +51,55 @@ export const BankReconciliationView = () => {
   const swInputRef = useRef(null);
 
   const loadSoftwareData = async () => {
-    const [maintList, khataList, ttList] = await Promise.all([
+    const [maintList, khataList, paymentsList, disbList, ttList] = await Promise.all([
       dbHelper.list('dailyMaintenance').catch(() => []),
       dbHelper.list('khataTransactions').catch(() => []),
+      dbHelper.list('paymentsReceived').catch(() => []),
+      dbHelper.list('vendorDisbursements').catch(() => []),
       ttService.listTTs({}, false).catch(() => [])
     ]);
 
-    const debits = (maintList || []).map((m, idx) => ({
-      id: m.id || `sw_d_${idx}`,
-      ttNumber: m.ttNumber || m.vehicleNo || '',
-      date: normalizeDateKey(m.date || m.createdAt),
-      description: m.description || m.workDescription || m.category || 'Daily Maintenance',
-      amount: toNum(m.amount || m.cost || m.totalAmount)
-    })).filter((d) => d.amount > 0);
+    const debits = [
+      ...(maintList || []).map((m, idx) => ({
+        id: m.id || `sw_d_${idx}`,
+        ttNumber: m.ttNumber || m.vehicleNo || '',
+        date: normalizeDateKey(m.date || m.createdAt),
+        description: m.description || m.workDescription || m.category || 'Daily Maintenance',
+        amount: toNum(m.amount || m.cost || m.totalAmount)
+      })),
+      ...(disbList || []).map((d, idx) => ({
+        id: d.id || `sw_disb_${idx}`,
+        ttNumber: '',
+        date: normalizeDateKey(d.date || d.createdAt),
+        description: `Vendor Payment: ${d.vendorName || 'Vendor'} (${d.utr || d.paymentMode || 'NEFT'})`,
+        amount: toNum(d.amount)
+      }))
+    ].filter((d) => d.amount > 0);
 
-    const credits = (khataList || [])
+    const khataCredits = (khataList || [])
       .filter((k) => String(k.type || '').toLowerCase().includes('credit') || String(k.type || '').toLowerCase().includes('receive'))
       .map((k, idx) => ({
         id: k.id || `sw_c_${idx}`,
         ttNumber: k.ttNumber || '',
         date: normalizeDateKey(k.date || k.createdAt),
-        description: k.description || k.partyName || 'Payment Received',
+        description: k.description || k.particulars || k.partyName || 'Payment Received',
         amount: toNum(k.amount)
       }))
       .filter((c) => c.amount > 0);
+
+    const khataIds = new Set(khataCredits.map((c) => c.id));
+    const paymentCredits = (paymentsList || [])
+      .filter((p) => !khataIds.has(`KH-${p.id}`))
+      .map((p, idx) => ({
+        id: p.id || `sw_p_${idx}`,
+        ttNumber: '',
+        date: normalizeDateKey(p.date || p.createdAt),
+        description: `Payment Received: ${p.customer || 'Customer'} (${p.utr || ''})`,
+        amount: toNum(p.amount)
+      }))
+      .filter((c) => c.amount > 0);
+
+    const credits = [...khataCredits, ...paymentCredits];
 
     setSoftwareDebits(debits);
     setSoftwareCredits(credits);
@@ -206,6 +231,16 @@ export const BankReconciliationView = () => {
   }, [bankRows, softwareDebits, softwareCredits, fromDate, toDate]);
 
   const totals = useMemo(() => {
+    if (reconciledRows.length === 0) {
+      return {
+        bankDebit: 0,
+        swDebit: softwareDebits.reduce((s, d) => s + d.amount, 0),
+        bankCredit: 0,
+        swCredit: softwareCredits.reduce((s, c) => s + c.amount, 0),
+        matched: 0,
+        mismatched: 0
+      };
+    }
     return reconciledRows.reduce(
       (acc, r) => ({
         bankDebit: acc.bankDebit + r.bankDebit,
@@ -217,7 +252,7 @@ export const BankReconciliationView = () => {
       }),
       { bankDebit: 0, swDebit: 0, bankCredit: 0, swCredit: 0, matched: 0, mismatched: 0 }
     );
-  }, [reconciledRows]);
+  }, [reconciledRows, softwareDebits, softwareCredits]);
 
   const handleSaveInlineFix = async (row) => {
     const draft = inlineDrafts[row.id] || {};
