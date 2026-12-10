@@ -127,7 +127,25 @@ export const ledgerService = {
       createdAt: new Date().toISOString()
     };
 
-    return dbHelper.create('paymentsReceived', newPayment, newPayment.id);
+    const created = await dbHelper.create('paymentsReceived', newPayment, newPayment.id);
+
+    // Sync to khataTransactions ledger & credit the receiving bank account balance
+    await dbHelper.create('khataTransactions', {
+      id: `KH-${newPayment.id}`,
+      date: newPayment.date,
+      type: 'CREDIT',
+      amount: newPayment.amount,
+      particulars: `Payment Received from ${newPayment.customer} (UTR: ${newPayment.utr})`,
+      customer: newPayment.customer,
+      bankAccount: newPayment.bankAccount,
+      utr: newPayment.utr,
+      invoiceNo: newPayment.invoiceNo,
+      source: 'Payment Received',
+      createdAt: new Date().toISOString()
+    }, `KH-${newPayment.id}`).catch(() => {});
+
+    await ledgerService.adjustBankAccountBalance(newPayment.bankAccount, newPayment.amount);
+    return created;
   },
 
   // ----------------------------------------------------
@@ -252,6 +270,36 @@ export const ledgerService = {
   // ----------------------------------------------------
   // SECTION 4.3: COMPANY ACCOUNTS & VENDOR DISBURSEMENTS
   // ----------------------------------------------------
+  adjustBankAccountBalance: async (accountIdentifier, deltaAmount) => {
+    if (!accountIdentifier || !deltaAmount) return;
+    const target = String(accountIdentifier).trim().toLowerCase();
+    const updateInCollection = async (collectionName) => {
+      const list = await dbHelper.list(collectionName).catch(() => []);
+      const match = (list || []).find((acc) => {
+        const acNo = String(acc.accountNumber || acc.accountNo || '').trim().toLowerCase();
+        const label = `${acc.bankName || acc.name || ''} (a/c: ${acNo})`.toLowerCase();
+        return (
+          String(acc.id || '').toLowerCase() === target ||
+          (acNo && target.includes(acNo)) ||
+          label === target
+        );
+      });
+      if (!match) return false;
+      const current = Number(match.currentBalance !== undefined ? match.currentBalance : (match.balance || 0));
+      const next = current + Number(deltaAmount);
+      await dbHelper.update(collectionName, match.id, {
+        currentBalance: next,
+        balance: next,
+        updatedAt: new Date().toISOString()
+      });
+      return true;
+    };
+    const updatedBankMaster = await updateInCollection('companyBankAccounts');
+    if (!updatedBankMaster) {
+      await updateInCollection('companyAccounts');
+    }
+  },
+
   listCompanyAccounts: async () => {
     await ledgerService.initSeeds();
     const [bankMasterList, acctList] = await Promise.all([
@@ -305,7 +353,11 @@ export const ledgerService = {
       createdAt: new Date().toISOString()
     };
 
-    return dbHelper.create('vendorDisbursements', disb, disb.id);
+    const created = await dbHelper.create('vendorDisbursements', disb, disb.id);
+    if (disb.fromAccount) {
+      await ledgerService.adjustBankAccountBalance(disb.fromAccount, -disb.amount);
+    }
+    return created;
   },
 
   // ----------------------------------------------------
