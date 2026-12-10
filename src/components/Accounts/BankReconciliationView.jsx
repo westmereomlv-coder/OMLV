@@ -111,13 +111,36 @@ export const BankReconciliationView = () => {
   }, []);
 
   const handleDownloadSoftwareExcel = () => {
-    const rows = softwareDebits.map((d) => ({
-      'TT Number': d.ttNumber || '-',
-      Date: d.date,
-      Description: d.description,
-      Amount: d.amount
-    }));
-    excelHelper.exportToExcel(rows, `OMLV_Software_Daily_Maintenance_${Date.now()}.xlsx`, 'Software_Data');
+    const combined = [
+      ...softwareDebits.map((d) => ({
+        date: d.date,
+        details: d.description,
+        ref: d.ttNumber || '-',
+        debit: d.amount,
+        credit: 0
+      })),
+      ...softwareCredits.map((c) => ({
+        date: c.date,
+        details: c.description,
+        ref: c.ttNumber || '-',
+        debit: 0,
+        credit: c.amount
+      }))
+    ].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+    let running = 0;
+    const rows = combined.map((item) => {
+      running = running + item.credit - item.debit;
+      return {
+        Date: item.date,
+        Details: item.details,
+        'Cheque/Ref No.': item.ref,
+        Debit: item.debit,
+        Credit: item.credit,
+        Balance: running
+      };
+    });
+    excelHelper.exportToExcel(rows, `OMLV_Software_Statement_${Date.now()}.xlsx`, 'Software_Data');
   };
 
   const handleDownloadSampleBank = () => {
