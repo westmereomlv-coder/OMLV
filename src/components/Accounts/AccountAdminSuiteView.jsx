@@ -56,6 +56,7 @@ import { PageLoader } from '../Common/PageLoader';
 import { sanitizeNumericInput } from '../../utils/numberInput.js';
 import { DateRangeFilter } from '../Common/DateRangeFilter';
 import { isDateInRange } from '../../utils/dateFilter.js';
+import { SystemFlowChart } from './SystemFlowChart';
 
 export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialTab = 'payment-received' }) => {
   // Tab Navigation: 'payment-received' | 'credit-ledger' | 'multi-vendor' | 'petrol-pump' | 'emi-management' | 'ledger-master'
@@ -190,6 +191,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   const [emiActionReason, setEmiActionReason] = useState('Clearing balance settled');
   const [emiBouncePenalty, setEmiBouncePenalty] = useState('');
   const [emiActionBankAccount, setEmiActionBankAccount] = useState('');
+  const [emiMonthsCount, setEmiMonthsCount] = useState(1);
   const [emiReminderPreferences, setEmiReminderPreferences] = useState([15, 7, 3, 1]);
   const [isEmiModalOpen, setIsEmiModalOpen] = useState(false);
   const [emiForm, setEmiForm] = useState({
@@ -941,14 +943,16 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
         refNo: emiActionRef || (emiActionType === 'Debit' ? `NEFT-AUTO-${Date.now().toString().slice(-6)}` : ''),
         reason: emiActionReason,
         penalty: Number(emiBouncePenalty || 0),
-        bankAccountLabel: emiActionBankAccount || selectedEmiForAction.bankAccount || ''
+        bankAccountLabel: emiActionBankAccount || selectedEmiForAction.bankAccount || '',
+        monthsCount: Number(emiMonthsCount || 1)
       });
       alert(
         emiActionType === 'Debit'
-          ? `EMI of ₹ ${Number(selectedEmiForAction.emiAmount).toLocaleString('en-IN')} marked as DEBITED and bank ledger updated!`
+          ? `EMI of ₹ ${(Number(selectedEmiForAction.emiAmount) * Number(emiMonthsCount || 1)).toLocaleString('en-IN')} (${emiMonthsCount || 1} month(s)) marked as DEBITED and bank ledger updated!`
           : `EMI marked as BOUNCED! Penalty ₹ ${Number(emiBouncePenalty || 0)} added. Alert raised in Admin and Accounts dashboards.`
       );
       setSelectedEmiForAction(null);
+      setEmiMonthsCount(1);
       await loadAllAccountData();
     } catch (err) {
       alert(`EMI processing failed: ${err.message}`);
@@ -5310,18 +5314,34 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                 </div>
 
                 {emiActionType === 'Debit' ? (
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '4px' }}>
-                      Bank Transaction Reference / UTR Number *
-                    </label>
-                    <input
-                      type="text"
-                      style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-app)', color: 'var(--text-primary)' }}
-                      value={emiActionRef}
-                      onChange={(e) => setEmiActionRef(e.target.value)}
-                      placeholder="e.g. UTR-SBI-8921092"
-                      required
-                    />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '10px' }}>
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '4px' }}>
+                        Months to Pay *
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="24"
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-app)', color: 'var(--text-primary)' }}
+                        value={emiMonthsCount}
+                        onChange={(e) => setEmiMonthsCount(Math.max(1, Number(e.target.value || 1)))}
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '4px' }}>
+                        Bank Transaction Reference / UTR *
+                      </label>
+                      <input
+                        type="text"
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-color)', background: 'var(--bg-app)', color: 'var(--text-primary)' }}
+                        value={emiActionRef}
+                        onChange={(e) => setEmiActionRef(e.target.value)}
+                        placeholder="e.g. UTR-SBI-8921092"
+                        required
+                      />
+                    </div>
                   </div>
                 ) : (
                   <div>
@@ -6077,6 +6097,8 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           </div>
         </div>
       )}
+
+      <SystemFlowChart isSuperAdmin={true} />
     </div>
   );
 };

@@ -63,7 +63,7 @@ export const emiService = {
   // Process EMI Debit or Bounce action with Bank Account & Fine tracking
   processEmiApproval: async (
     id,
-    { action, date, refNo, reason, penalty = 590, bankAccountId = '', bankAccountLabel = '' }
+    { action, date, refNo, reason, penalty = 590, bankAccountId = '', bankAccountLabel = '', monthsCount = 1 }
   ) => {
     const emi = await emiService.getEmi(id);
     if (!emi) throw new Error('EMI record not found');
@@ -102,8 +102,9 @@ export const emiService = {
     };
 
     if (action === 'Debit') {
-      const newPaidCount = (emi.emisPaid || 0) + 1;
-      const amt = Number(emi.emiAmount || 0);
+      const mCount = Math.max(1, Number(monthsCount || 1));
+      const newPaidCount = (emi.emisPaid || 0) + mCount;
+      const amt = Number(emi.emiAmount || 0) * mCount;
       await deductFromBankAccount(amt);
 
       const historyItem = {

@@ -335,6 +335,17 @@ export const BankReconciliationView = () => {
           isActive: true,
           createdAt: new Date().toISOString()
         });
+      } else if (category === 'Vendor Payment') {
+        await dbHelper.create('vendorDisbursements', {
+          date: row.date,
+          vendorName: draft.description || justification || 'Vendor (Bank Recon)',
+          vendorCategory: 'Vendor',
+          amount: amt,
+          paymentMode: 'NEFT',
+          utr: row.rawRef || `RECON-${Date.now().toString().slice(-5)}`,
+          remarks: `Synced from Bank Reconciliation (${row.date})`,
+          createdAt: new Date().toISOString()
+        });
       }
 
       await loadSoftwareData();
@@ -513,6 +524,7 @@ export const BankReconciliationView = () => {
                             >
                               <option value="Maintenance">Maintenance</option>
                               <option value="HSD">HSD</option>
+                              <option value="Vendor Payment">Vendor Payment</option>
                               <option value="Others">Others</option>
                             </select>
                             <select
