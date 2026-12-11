@@ -713,6 +713,13 @@ export const PAGES_CONFIG = {
     data: []
   },
 
+  'bank-flow-diagram': {
+    title: 'Bank Flow & ER Diagram Builder',
+    category: 'Accounts',
+    columns: [],
+    data: []
+  },
+
   'minaki-agro': {
     title: 'Minaki Agro Agency',
     category: 'Separate Module',

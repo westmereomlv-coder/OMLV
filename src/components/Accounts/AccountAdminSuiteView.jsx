@@ -56,7 +56,6 @@ import { PageLoader } from '../Common/PageLoader';
 import { sanitizeNumericInput } from '../../utils/numberInput.js';
 import { DateRangeFilter } from '../Common/DateRangeFilter';
 import { isDateInRange } from '../../utils/dateFilter.js';
-import { SystemFlowChart } from './SystemFlowChart';
 
 export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialTab = 'payment-received' }) => {
   // Tab Navigation: 'payment-received' | 'credit-ledger' | 'multi-vendor' | 'petrol-pump' | 'emi-management' | 'ledger-master'
@@ -6097,8 +6096,6 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           </div>
         </div>
       )}
-
-      <SystemFlowChart isSuperAdmin={true} />
     </div>
   );
 };

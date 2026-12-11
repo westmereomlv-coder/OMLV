@@ -41,6 +41,7 @@ import { LandingPageView } from './components/Landing/LandingPageView';
 import { LegalPageView } from './components/Landing/LegalPageView';
 import { MonthlyReportView } from './components/Reports/MonthlyReportView';
 import { BankReconciliationView } from './components/Accounts/BankReconciliationView';
+import { BankFlowDiagramView } from './components/Accounts/BankFlowDiagramView';
 import { MinakiAgroView } from './components/Agro/MinakiAgroView';
 import { seedService } from './services/seedService';
 import { authService } from './services/authService';
@@ -715,6 +716,8 @@ export function App() {
             />
           ) : activePage === 'bank-reconciliation' ? (
             <BankReconciliationView />
+          ) : activePage === 'bank-flow-diagram' ? (
+            <BankFlowDiagramView />
           ) : activePage === 'minaki-agro' ? (
             <MinakiAgroView />
           ) : activePage === 'account-admin-suite' || activePage === 'payment-received' || activePage === 'credit-ledger' || activePage === 'vendor-payments' || activePage === 'emi-payment-index' ? (

@@ -26,7 +26,8 @@ import {
   BatteryCharging,
   MessageSquare,
   KeyRound,
-  FolderOpen
+  FolderOpen,
+  GitBranch
 } from 'lucide-react';
 
 export const NAVIGATION_ITEMS = [
@@ -161,7 +162,8 @@ export const NAVIGATION_ITEMS = [
       { id: 'account-ledger', label: '6. Ledger Master', icon: BookOpen, path: '/AccountLedger/Index' },
       { id: 'monthly-report', label: '7. Monthly Report', icon: FileText, path: '/Reports/Monthly', badge: 'Verify' },
       { id: 'bank-reconciliation', label: '8. Bank Reconciliation', icon: Scale, path: '/Accounts/BankReconciliation', badge: '2-Excel' },
-      { id: 'minaki-agro', label: '9. Minaki Agro Agency', icon: Store, path: '/Agro/Minaki', badge: 'Separate' }
+      { id: 'bank-flow-diagram', label: '9. Bank Flow (ER Diagram)', icon: GitBranch, path: '/Accounts/BankFlow', badge: 'Flow' },
+      { id: 'minaki-agro', label: '10. Minaki Agro Agency', icon: Store, path: '/Agro/Minaki', badge: 'Separate' }
     ]
   },
   {
