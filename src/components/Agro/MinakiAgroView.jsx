@@ -14,9 +14,7 @@ export const MinakiAgroView = () => {
   const [purchaseForm, setPurchaseForm] = useState({
     date: new Date().toISOString().slice(0, 10),
     category: 'Feed',
-    bagName: '',
-    noOfBags: '',
-    pricePerBag: '',
+    bags: [{ bagName: '', noOfBags: '', pricePerBag: '' }],
     description: '',
     amount: '',
     notes: ''
@@ -71,16 +69,41 @@ export const MinakiAgroView = () => {
   const saleDifference = totalSaleAmount - receivedNum;
   const needsDiscountReason = totalSaleAmount > 0 && saleForm.amountReceived !== '' && Math.abs(saleDifference) > 0.01;
 
-  const feedBagsNum = Number(purchaseForm.noOfBags || 0);
-  const feedPriceNum = Number(purchaseForm.pricePerBag || 0);
-  const feedTotalAmount = feedBagsNum * feedPriceNum;
+  const feedTotalAmount = (purchaseForm.bags || []).reduce(
+    (sum, b) => sum + Number(b.noOfBags || 0) * Number(b.pricePerBag || 0),
+    0
+  );
+
+  const handleBagChange = (idx, field, val) => {
+    setPurchaseForm((prev) => ({
+      ...prev,
+      bags: prev.bags.map((b, i) => (i === idx ? { ...b, [field]: val } : b))
+    }));
+  };
+
+  const handleAddBagRow = () => {
+    setPurchaseForm((prev) => ({
+      ...prev,
+      bags: [...prev.bags, { bagName: '', noOfBags: '', pricePerBag: '' }]
+    }));
+  };
+
+  const handleRemoveBagRow = (idx) => {
+    setPurchaseForm((prev) => ({
+      ...prev,
+      bags: prev.bags.filter((_, i) => i !== idx)
+    }));
+  };
 
   const handleAddPurchase = async (e) => {
     e.preventDefault();
     const isFeed = purchaseForm.category === 'Feed';
+    const validBags = (purchaseForm.bags || []).filter(
+      (b) => b.bagName.trim() && Number(b.noOfBags) > 0 && Number(b.pricePerBag) > 0
+    );
     const finalAmt = isFeed ? feedTotalAmount : Number(purchaseForm.amount || 0);
     const finalDesc = isFeed
-      ? `${purchaseForm.bagName.trim()} (${feedBagsNum} Bags × ₹${feedPriceNum})`
+      ? validBags.map((b) => `${b.bagName.trim()} (${b.noOfBags} × ₹${b.pricePerBag})`).join(', ')
       : purchaseForm.description.trim();
 
     if (!finalDesc || finalAmt <= 0) return;
@@ -88,9 +111,7 @@ export const MinakiAgroView = () => {
     await dbHelper.create('agroPurchases', {
       date: purchaseForm.date,
       category: purchaseForm.category,
-      bagName: isFeed ? purchaseForm.bagName.trim() : '',
-      noOfBags: isFeed ? feedBagsNum : 0,
-      pricePerBag: isFeed ? feedPriceNum : 0,
+      bags: isFeed ? validBags : [],
       description: finalDesc,
       amount: finalAmt,
       notes: purchaseForm.notes.trim(),
@@ -99,9 +120,7 @@ export const MinakiAgroView = () => {
     setPurchaseForm({
       date: new Date().toISOString().slice(0, 10),
       category: purchaseForm.category,
-      bagName: '',
-      noOfBags: '',
-      pricePerBag: '',
+      bags: [{ bagName: '', noOfBags: '', pricePerBag: '' }],
       description: '',
       amount: '',
       notes: ''
@@ -251,24 +270,10 @@ export const MinakiAgroView = () => {
                 </select>
               </div>
               {purchaseForm.category === 'Feed' ? (
-                <>
-                  <div className={styles.field}>
-                    <label className={styles.label}>Bag Name *</label>
-                    <input type="text" className={styles.input} placeholder="e.g. Starter / Grower Feed" value={purchaseForm.bagName} onChange={(e) => setPurchaseForm({ ...purchaseForm, bagName: e.target.value })} required />
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label}>No. of Bags *</label>
-                    <input type="number" className={styles.input} placeholder="e.g. 50" value={purchaseForm.noOfBags} onChange={(e) => setPurchaseForm({ ...purchaseForm, noOfBags: e.target.value })} required />
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label}>Price per Bag (₹) *</label>
-                    <input type="number" step="0.01" className={styles.input} placeholder="e.g. 1500" value={purchaseForm.pricePerBag} onChange={(e) => setPurchaseForm({ ...purchaseForm, pricePerBag: e.target.value })} required />
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label}>Total Purchase Amount (₹)</label>
-                    <input type="text" className={styles.input} value={formatINR(feedTotalAmount)} readOnly />
-                  </div>
-                </>
+                <div className={styles.field}>
+                  <label className={styles.label}>Total Purchase Amount (₹)</label>
+                  <input type="text" className={styles.input} value={formatINR(feedTotalAmount)} readOnly />
+                </div>
               ) : (
                 <>
                   <div className={styles.field}>
@@ -286,6 +291,67 @@ export const MinakiAgroView = () => {
                 <input type="text" className={styles.input} placeholder="Optional" value={purchaseForm.notes} onChange={(e) => setPurchaseForm({ ...purchaseForm, notes: e.target.value })} />
               </div>
             </div>
+
+            {purchaseForm.category === 'Feed' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
+                {purchaseForm.bags.map((bag, bIdx) => {
+                  const rowTotal = Number(bag.noOfBags || 0) * Number(bag.pricePerBag || 0);
+                  return (
+                    <div key={bIdx} className={styles.formGrid} style={{ marginBottom: 0, alignItems: 'end' }}>
+                      <div className={styles.field}>
+                        <label className={styles.label}>Bag Name *</label>
+                        <input
+                          type="text"
+                          className={styles.input}
+                          placeholder="e.g. Starter / Grower Feed"
+                          value={bag.bagName}
+                          onChange={(e) => handleBagChange(bIdx, 'bagName', e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label className={styles.label}>No. of Bags *</label>
+                        <input
+                          type="number"
+                          className={styles.input}
+                          placeholder="e.g. 50"
+                          value={bag.noOfBags}
+                          onChange={(e) => handleBagChange(bIdx, 'noOfBags', e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className={styles.field}>
+                        <label className={styles.label}>Price per Bag (₹) *</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          className={styles.input}
+                          placeholder="e.g. 1500"
+                          value={bag.pricePerBag}
+                          onChange={(e) => handleBagChange(bIdx, 'pricePerBag', e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#15803d' }}>
+                          {formatINR(rowTotal)}
+                        </span>
+                        {bIdx === purchaseForm.bags.length - 1 && (
+                          <button type="button" className={styles.btnSecondary} onClick={handleAddBagRow} title="Add another bag">
+                            + Add Bag
+                          </button>
+                        )}
+                        {purchaseForm.bags.length > 1 && (
+                          <button type="button" className={styles.btnSecondary} style={{ color: '#dc2626' }} onClick={() => handleRemoveBagRow(bIdx)}>
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <button type="submit" className={styles.btnPrimary}>+ Add Purchase</button>
           </form>
 
