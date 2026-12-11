@@ -19,6 +19,7 @@ import {
   Search,
   Filter,
   Eye,
+  EyeOff,
   Check,
   X,
   Printer,
@@ -52,6 +53,7 @@ import { vendorService } from '../../services/vendorService.js';
 import { loadingService } from '../../services/loadingService.js';
 import { companyService } from '../../services/companyService.js';
 import { employeeService } from '../../services/employeeService.js';
+import { userService } from '../../services/userService.js';
 import { PageLoader } from '../Common/PageLoader';
 import { sanitizeNumericInput } from '../../utils/numberInput.js';
 import { DateRangeFilter } from '../Common/DateRangeFilter';
@@ -71,6 +73,30 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   const [paymentToDate, setPaymentToDate] = useState('');
   const [paymentBankFilter, setPaymentBankFilter] = useState('ALL');
   const [disbBankFilter, setDisbBankFilter] = useState('ALL');
+  const [showBankBalances, setShowBankBalances] = useState(false);
+
+  const handleToggleBankBalances = async () => {
+    if (showBankBalances) {
+      setShowBankBalances(false);
+      return;
+    }
+    const pwd = window.prompt('Enter Super Admin Password to view Bank Balances:');
+    if (pwd === null) return;
+    try {
+      const users = await userService.listUsers(true);
+      const superAdmins = (users || []).filter(
+        (u) => u.role === 'Super Administrator' || u.isSuperAdmin === true || String(u.userId || '').toUpperCase() === 'PUPU'
+      );
+      const isValid = superAdmins.some((u) => String(u.password || '') === String(pwd));
+      if (isValid) {
+        setShowBankBalances(true);
+      } else {
+        alert('Incorrect Super Admin password! Access denied.');
+      }
+    } catch {
+      alert('Unable to verify password right now.');
+    }
+  };
   const [creditFromDate, setCreditFromDate] = useState('');
   const [creditToDate, setCreditToDate] = useState('');
   const [disbFromDate, setDisbFromDate] = useState('');
@@ -1764,15 +1790,27 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                       From Account to all Vendors (Ledger Master Settlement) &bull; Primary & Secondary Funds
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className={styles.btnPrimary}
-                    style={{ background: '#059669' }}
-                    onClick={() => setIsDisburseModalOpen(true)}
-                  >
-                    <Send size={15} />
-                    <span>+ Disburse Payment to Vendor</span>
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className={styles.btnSecondary}
+                      onClick={handleToggleBankBalances}
+                      title={showBankBalances ? 'Hide Bank Balances' : 'Show Bank Balances (Super Admin Password Required)'}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      {showBankBalances ? <EyeOff size={15} /> : <Eye size={15} />}
+                      <span>{showBankBalances ? 'Hide Balance' : 'Show Balance'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.btnPrimary}
+                      style={{ background: '#059669' }}
+                      onClick={() => setIsDisburseModalOpen(true)}
+                    >
+                      <Send size={15} />
+                      <span>+ Disburse Payment to Vendor</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
@@ -1790,7 +1828,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                         A/C: {acc.accountNumber} &bull; IFSC: {acc.ifscCode}
                       </div>
                       <div style={{ fontSize: '14px', fontWeight: '800', color: '#059669', marginTop: '6px' }}>
-                        Balance: ₹ {Number(acc.balance).toLocaleString('en-IN')}
+                        Balance: {showBankBalances ? `₹ ${Number(acc.balance).toLocaleString('en-IN')}` : '₹ XXXXX'}
                       </div>
                     </div>
                   ))}
