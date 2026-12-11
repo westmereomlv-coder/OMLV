@@ -69,6 +69,8 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   // Date range filter states across tabs
   const [paymentFromDate, setPaymentFromDate] = useState('');
   const [paymentToDate, setPaymentToDate] = useState('');
+  const [paymentBankFilter, setPaymentBankFilter] = useState('ALL');
+  const [disbBankFilter, setDisbBankFilter] = useState('ALL');
   const [creditFromDate, setCreditFromDate] = useState('');
   const [creditToDate, setCreditToDate] = useState('');
   const [disbFromDate, setDisbFromDate] = useState('');
@@ -1218,6 +1220,10 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
 
   // Filtered lists
   const filteredPayments = receivedPayments.filter(p => {
+    if (paymentBankFilter !== 'ALL') {
+      const bankStr = String(p.bankAccount || '').toLowerCase();
+      if (!bankStr.includes(paymentBankFilter.toLowerCase())) return false;
+    }
     if (paymentFromDate || paymentToDate) {
       if (!isDateInRange(p.date || p.createdAt, paymentFromDate, paymentToDate)) return false;
     }
@@ -1245,6 +1251,10 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   });
 
   const filteredDisbursements = vendorDisbursements.filter(d => {
+    if (disbBankFilter !== 'ALL') {
+      const bankStr = String(d.fromAccount || '').toLowerCase();
+      if (!bankStr.includes(disbBankFilter.toLowerCase())) return false;
+    }
     if (disbFromDate || disbToDate) {
       if (!isDateInRange(d.date || d.createdAt, disbFromDate, disbToDate)) return false;
     }
@@ -1530,6 +1540,18 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
                 </div>
+                <select
+                  value={paymentBankFilter}
+                  onChange={(e) => setPaymentBankFilter(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-app)', color: 'var(--text-primary)', fontSize: '12.5px', fontWeight: '600' }}
+                >
+                  <option value="ALL">All Bank Accounts</option>
+                  {companyAccounts.map((acc) => {
+                    const acNo = acc.accountNumber || acc.accountNo || '';
+                    const label = `${acc.bankName || acc.name} (A/C: ${acNo})`;
+                    return <option key={acc.id} value={acNo || label}>{label}</option>;
+                  })}
+                </select>
                 <DateRangeFilter
                   fromDate={paymentFromDate}
                   toDate={paymentToDate}
@@ -1791,16 +1813,30 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     <Send size={18} style={{ color: '#059669' }} />
                     <span>Recent Vendor Disbursements Log (From Account to Vendor Ledger)</span>
                   </h2>
-                  <DateRangeFilter
-                    fromDate={disbFromDate}
-                    toDate={disbToDate}
-                    onFromChange={setDisbFromDate}
-                    onToChange={setDisbToDate}
-                    onClear={() => {
-                      setDisbFromDate('');
-                      setDisbToDate('');
-                    }}
-                  />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <select
+                      value={disbBankFilter}
+                      onChange={(e) => setDisbBankFilter(e.target.value)}
+                      style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-app)', color: 'var(--text-primary)', fontSize: '12px', fontWeight: '600' }}
+                    >
+                      <option value="ALL">All Bank Accounts</option>
+                      {companyAccounts.map((acc) => {
+                        const acNo = acc.accountNumber || acc.accountNo || '';
+                        const label = `${acc.bankName || acc.name} (A/C: ${acNo})`;
+                        return <option key={acc.id} value={acNo || label}>{label}</option>;
+                      })}
+                    </select>
+                    <DateRangeFilter
+                      fromDate={disbFromDate}
+                      toDate={disbToDate}
+                      onFromChange={setDisbFromDate}
+                      onToChange={setDisbToDate}
+                      onClear={() => {
+                        setDisbFromDate('');
+                        setDisbToDate('');
+                      }}
+                    />
+                  </div>
                 </div>
                 <div className={styles.tableWrapper}>
                   <table className={styles.table}>
@@ -1892,8 +1928,28 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                       <div style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
                         {batchPaymentHeader.paymentId} &bull; Date: {batchPaymentHeader.paymentDate}
                       </div>
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                        Company: {batchPaymentHeader.company} &bull; Paying Bank: {batchPaymentHeader.paidFromAccount}
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px', alignItems: 'center' }}>
+                        <select
+                          value={batchPaymentHeader.company || ''}
+                          onChange={(e) => setBatchPaymentHeader((prev) => ({ ...prev, company: e.target.value }))}
+                          style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '12px', fontWeight: '600' }}
+                        >
+                          <option value="">-- Select Company --</option>
+                          {companiesList.map((c) => (
+                            <option key={c.id} value={c.name}>{c.name}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={batchPaymentHeader.paidFromAccount || ''}
+                          onChange={(e) => setBatchPaymentHeader((prev) => ({ ...prev, paidFromAccount: e.target.value }))}
+                          style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '12px', fontWeight: '600' }}
+                        >
+                          <option value="">-- Select Paying Bank Account --</option>
+                          {companyAccounts.map((acc) => {
+                            const label = `${acc.bankName || acc.name} (A/C: ${acc.accountNumber || acc.accountNo || ''})`;
+                            return <option key={acc.id} value={label}>{label}</option>;
+                          })}
+                        </select>
                       </div>
                     </div>
 
@@ -1934,16 +1990,85 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                               {row.category}
                             </span>
                           </td>
-                          <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{row.vendorName}</td>
+                          <td style={{ fontWeight: '700', color: 'var(--primary)' }}>
+                            <select
+                              value={row.vendorName || ''}
+                              onChange={(e) => {
+                                const vName = e.target.value;
+                                const matchedV = vendorLedgers.find((v) => v.name === vName);
+                                setBatchVendorRows((prev) =>
+                                  prev.map((r) =>
+                                    r.id === row.id
+                                      ? {
+                                          ...r,
+                                          vendorName: vName,
+                                          vendorId: matchedV?.id || r.vendorId,
+                                          category: matchedV?.category || r.category,
+                                          outstandingBalance: matchedV?.outstandingBalance ?? r.outstandingBalance
+                                        }
+                                      : r
+                                  )
+                                );
+                              }}
+                              style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '12px', fontWeight: '700', minWidth: '130px' }}
+                            >
+                              <option value="">-- Select Vendor --</option>
+                              {vendorLedgers.map((v) => (
+                                <option key={v.id} value={v.name}>{v.name}</option>
+                              ))}
+                            </select>
+                          </td>
                           <td style={{ fontWeight: '700', color: '#ef4444' }}>
                             ₹ {Number(row.outstandingBalance).toLocaleString('en-IN')}
                           </td>
-                          <td style={{ fontSize: '12px' }}>{row.selectedBill}</td>
-                          <td style={{ fontWeight: '800', color: '#059669' }}>
-                            ₹ {Number(row.amount).toLocaleString('en-IN')}
+                          <td style={{ fontSize: '12px' }}>
+                            <input
+                              type="text"
+                              value={row.selectedBill || ''}
+                              onChange={(e) =>
+                                setBatchVendorRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, selectedBill: e.target.value } : r)))
+                              }
+                              placeholder="Bill No."
+                              style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '12px', width: '95px' }}
+                            />
                           </td>
-                          <td><strong>{row.paymentMode}</strong></td>
-                          <td><code>{row.utr}</code></td>
+                          <td>
+                            <input
+                              type="number"
+                              value={row.amount ?? ''}
+                              onChange={(e) =>
+                                setBatchVendorRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, amount: Number(e.target.value || 0) } : r)))
+                              }
+                              placeholder="Amount"
+                              style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '12px', fontWeight: '800', color: '#059669', width: '95px' }}
+                            />
+                          </td>
+                          <td>
+                            <select
+                              value={row.paymentMode || 'NEFT'}
+                              onChange={(e) =>
+                                setBatchVendorRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, paymentMode: e.target.value } : r)))
+                              }
+                              style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '12px', fontWeight: '700' }}
+                            >
+                              <option value="NEFT">NEFT</option>
+                              <option value="RTGS">RTGS</option>
+                              <option value="IMPS">IMPS</option>
+                              <option value="UPI">UPI</option>
+                              <option value="Cheque">Cheque</option>
+                            </select>
+                          </td>
+                          <td>
+                            <input
+                              type="text"
+                              value={row.utr || ''}
+                              onChange={(e) =>
+                                setBatchVendorRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, utr: e.target.value } : r)))
+                              }
+                              placeholder="UTR / Ref"
+                              style={{ padding: '5px 7px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '12px', width: '120px' }}
+                            />
+                          </td>
                           <td>
                             <button
                               type="button"
