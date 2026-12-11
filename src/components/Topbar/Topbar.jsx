@@ -102,24 +102,27 @@ export const Topbar = ({
               <>
                 <button
                   type="button"
-                  className={`${styles.navShortcutBtn} ${activePage === 'create-user' ? styles.navShortcutActive : ''}`}
-                  onClick={() => onNavigate && onNavigate('create-user')}
-                  title="User Setting (Create & Manage Users)"
+                  className={`${styles.navShortcutBtn} ${activePage === 'account-admin-suite' ? styles.navShortcutActive : ''}`}
+                  onClick={() => {
+                    sessionStorage.setItem('omlv_tab_acct_hub', 'petrol-pump');
+                    if (onNavigate) onNavigate('account-admin-suite');
+                  }}
+                  title="Log Fuel Request & Petrol Pump Management"
                 >
                   <Users size={12} className={styles.navShortcutIcon} />
-                  <span className={styles.navShortcutFull}>User Setting</span>
-                  <span className={styles.navShortcutShort}>Users</span>
+                  <span className={styles.navShortcutFull}>Log Fuel Request</span>
+                  <span className={styles.navShortcutShort}>Fuel</span>
                 </button>
 
                 <button
                   type="button"
-                  className={`${styles.navShortcutBtn} ${activePage === 'user-screen-access' ? styles.navShortcutActive : ''}`}
-                  onClick={() => onNavigate && onNavigate('user-screen-access')}
-                  title="Manage Software Screen Access & Permissions"
+                  className={`${styles.navShortcutBtn} ${activePage === 'otp-verification' ? styles.navShortcutActive : ''}`}
+                  onClick={() => onNavigate && onNavigate('otp-verification')}
+                  title="OTP Verification & Passwords"
                 >
                   <ShieldCheck size={12} className={styles.navShortcutIcon} />
-                  <span className={styles.navShortcutFull}>Manage Software</span>
-                  <span className={styles.navShortcutShort}>Access</span>
+                  <span className={styles.navShortcutFull}>OTP</span>
+                  <span className={styles.navShortcutShort}>OTP</span>
                 </button>
               </>
             )}

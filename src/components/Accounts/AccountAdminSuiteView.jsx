@@ -74,6 +74,9 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   const [paymentBankFilter, setPaymentBankFilter] = useState('ALL');
   const [disbBankFilter, setDisbBankFilter] = useState('ALL');
   const [showBankBalances, setShowBankBalances] = useState(false);
+  const [selectedFuelDateFolder, setSelectedFuelDateFolder] = useState(null);
+  const [selectedPumpFolder, setSelectedPumpFolder] = useState(null);
+  const [selectedPumpMonthFolder, setSelectedPumpMonthFolder] = useState(null);
 
   const handleToggleBankBalances = async () => {
     if (showBankBalances) {
