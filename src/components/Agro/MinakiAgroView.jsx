@@ -13,6 +13,10 @@ export const MinakiAgroView = () => {
 
   const [purchaseForm, setPurchaseForm] = useState({
     date: new Date().toISOString().slice(0, 10),
+    category: 'Feed',
+    bagName: '',
+    noOfBags: '',
+    pricePerBag: '',
     description: '',
     amount: '',
     notes: ''
@@ -67,15 +71,41 @@ export const MinakiAgroView = () => {
   const saleDifference = totalSaleAmount - receivedNum;
   const needsDiscountReason = totalSaleAmount > 0 && saleForm.amountReceived !== '' && Math.abs(saleDifference) > 0.01;
 
+  const feedBagsNum = Number(purchaseForm.noOfBags || 0);
+  const feedPriceNum = Number(purchaseForm.pricePerBag || 0);
+  const feedTotalAmount = feedBagsNum * feedPriceNum;
+
   const handleAddPurchase = async (e) => {
     e.preventDefault();
-    if (!purchaseForm.description.trim() || Number(purchaseForm.amount) <= 0) return;
+    const isFeed = purchaseForm.category === 'Feed';
+    const finalAmt = isFeed ? feedTotalAmount : Number(purchaseForm.amount || 0);
+    const finalDesc = isFeed
+      ? `${purchaseForm.bagName.trim()} (${feedBagsNum} Bags × ₹${feedPriceNum})`
+      : purchaseForm.description.trim();
+
+    if (!finalDesc || finalAmt <= 0) return;
+
     await dbHelper.create('agroPurchases', {
-      ...purchaseForm,
-      amount: Number(purchaseForm.amount),
+      date: purchaseForm.date,
+      category: purchaseForm.category,
+      bagName: isFeed ? purchaseForm.bagName.trim() : '',
+      noOfBags: isFeed ? feedBagsNum : 0,
+      pricePerBag: isFeed ? feedPriceNum : 0,
+      description: finalDesc,
+      amount: finalAmt,
+      notes: purchaseForm.notes.trim(),
       createdAt: new Date().toISOString()
     });
-    setPurchaseForm({ date: new Date().toISOString().slice(0, 10), description: '', amount: '', notes: '' });
+    setPurchaseForm({
+      date: new Date().toISOString().slice(0, 10),
+      category: purchaseForm.category,
+      bagName: '',
+      noOfBags: '',
+      pricePerBag: '',
+      description: '',
+      amount: '',
+      notes: ''
+    });
     await loadAll();
   };
 
@@ -214,13 +244,43 @@ export const MinakiAgroView = () => {
                 <input type="date" className={styles.input} value={purchaseForm.date} onChange={(e) => setPurchaseForm({ ...purchaseForm, date: e.target.value })} required />
               </div>
               <div className={styles.field}>
-                <label className={styles.label}>Item / Work Description *</label>
-                <input type="text" className={styles.input} placeholder="e.g. Feed / Agro Stock" value={purchaseForm.description} onChange={(e) => setPurchaseForm({ ...purchaseForm, description: e.target.value })} required />
+                <label className={styles.label}>Category *</label>
+                <select className={styles.input} value={purchaseForm.category} onChange={(e) => setPurchaseForm({ ...purchaseForm, category: e.target.value })}>
+                  <option value="Feed">Feed</option>
+                  <option value="Others">Others</option>
+                </select>
               </div>
-              <div className={styles.field}>
-                <label className={styles.label}>Amount (₹) *</label>
-                <input type="number" className={styles.input} placeholder="e.g. 25000" value={purchaseForm.amount} onChange={(e) => setPurchaseForm({ ...purchaseForm, amount: e.target.value })} required />
-              </div>
+              {purchaseForm.category === 'Feed' ? (
+                <>
+                  <div className={styles.field}>
+                    <label className={styles.label}>Bag Name *</label>
+                    <input type="text" className={styles.input} placeholder="e.g. Starter / Grower Feed" value={purchaseForm.bagName} onChange={(e) => setPurchaseForm({ ...purchaseForm, bagName: e.target.value })} required />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label}>No. of Bags *</label>
+                    <input type="number" className={styles.input} placeholder="e.g. 50" value={purchaseForm.noOfBags} onChange={(e) => setPurchaseForm({ ...purchaseForm, noOfBags: e.target.value })} required />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label}>Price per Bag (₹) *</label>
+                    <input type="number" step="0.01" className={styles.input} placeholder="e.g. 1500" value={purchaseForm.pricePerBag} onChange={(e) => setPurchaseForm({ ...purchaseForm, pricePerBag: e.target.value })} required />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label}>Total Purchase Amount (₹)</label>
+                    <input type="text" className={styles.input} value={formatINR(feedTotalAmount)} readOnly />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className={styles.field}>
+                    <label className={styles.label}>Item / Work Description *</label>
+                    <input type="text" className={styles.input} placeholder="e.g. Agro Stock / Maintenance" value={purchaseForm.description} onChange={(e) => setPurchaseForm({ ...purchaseForm, description: e.target.value })} required />
+                  </div>
+                  <div className={styles.field}>
+                    <label className={styles.label}>Amount (₹) *</label>
+                    <input type="number" className={styles.input} placeholder="e.g. 25000" value={purchaseForm.amount} onChange={(e) => setPurchaseForm({ ...purchaseForm, amount: e.target.value })} required />
+                  </div>
+                </>
+              )}
               <div className={styles.field}>
                 <label className={styles.label}>Notes</label>
                 <input type="text" className={styles.input} placeholder="Optional" value={purchaseForm.notes} onChange={(e) => setPurchaseForm({ ...purchaseForm, notes: e.target.value })} />
