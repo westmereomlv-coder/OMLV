@@ -1395,6 +1395,12 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
     if (initialData.dateTime && !initialData.date) initialData.date = initialData.dateTime;
     if (initialData.accountNo && !initialData.accountNumber) initialData.accountNumber = initialData.accountNo;
     if (initialData.accountNumber && !initialData.accountNo) initialData.accountNo = initialData.accountNumber;
+    if (initialData.balance !== undefined && initialData.currentBalance === undefined) initialData.currentBalance = initialData.balance;
+    if (initialData.currentBalance !== undefined && initialData.balance === undefined) initialData.balance = initialData.currentBalance;
+    if (initialData.ifsc && !initialData.ifscCode) initialData.ifscCode = initialData.ifsc;
+    if (initialData.ifscCode && !initialData.ifsc) initialData.ifsc = initialData.ifscCode;
+    if (initialData.accountCode && !initialData.code) initialData.code = initialData.accountCode;
+    if (pageId === 'bank-master' && initialData.name && !initialData.bankName) initialData.bankName = initialData.name;
     if (initialData.kl && !initialData.capacityKL) initialData.capacityKL = initialData.kl;
     if (initialData.capacityKL && !initialData.kl) initialData.kl = initialData.capacityKL;
     if (initialData.noOfWheels && !initialData.wheels) initialData.wheels = initialData.noOfWheels;
@@ -1723,10 +1729,18 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
           }
         } else {
           // Universal dynamic update for all other pages
+          const extraBankFields = pageId === 'bank-master' ? {
+            name: formData.bankName || formData.name || editingRecord.name,
+            accountNo: formData.accountNumber || formData.accountNo || '',
+            ifsc: formData.ifscCode || formData.ifsc || '',
+            currentBalance: Number(formData.currentBalance !== undefined && formData.currentBalance !== '' ? formData.currentBalance : (formData.balance || 0)),
+            balance: Number(formData.currentBalance !== undefined && formData.currentBalance !== '' ? formData.currentBalance : (formData.balance || 0))
+          } : {};
           await dbHelper.update(colName, recordId, {
             ...editingRecord,
             ...formData,
-            name: formData.groupName || formData.name || formData.title || formData.ledgerName || formData.ttNo || editingRecord.name,
+            name: formData.bankName || formData.groupName || formData.name || formData.title || formData.ledgerName || formData.ttNo || editingRecord.name,
+            ...extraBankFields,
             updatedAt: new Date().toISOString()
           });
         }

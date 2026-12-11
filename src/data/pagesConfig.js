@@ -661,6 +661,7 @@ export const PAGES_CONFIG = {
     data: [],
     formFields: [
       { name: 'code', label: 'Account Code *', type: 'text', placeholder: 'e.g. BANK-SBI-01' },
+      { name: 'companyName', label: 'Company Name', type: 'text', placeholder: 'e.g. LogiVenture / Bal Gopal' },
       { name: 'bankName', label: 'Bank Name *', type: 'text', placeholder: 'e.g. State Bank of India' },
       { name: 'accountHolder', label: 'Account Holder Name *', type: 'text', placeholder: 'e.g. OMM MAA LOGIVENTURES PVT LTD' },
       { name: 'accountNumber', label: 'Bank Account Number *', type: 'text', placeholder: 'e.g. 30291823901' },
