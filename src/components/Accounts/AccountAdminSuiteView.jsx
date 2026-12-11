@@ -2363,6 +2363,72 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                   </div>
                 </div>
 
+                {!selectedFuelDateFolder ? (
+                  (() => {
+                    const byDate = {};
+                    filteredPumpTransactions.forEach((tx) => {
+                      const dKey = String(tx.date || tx.createdAt || 'Unknown').slice(0, 10);
+                      if (!byDate[dKey]) byDate[dKey] = [];
+                      byDate[dKey].push(tx);
+                    });
+                    const dateKeys = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+                    if (dateKeys.length === 0) {
+                      return (
+                        <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                          No fuel dispensing records found for the selected date range.
+                        </div>
+                      );
+                    }
+                    return (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '12px' }}>
+                        {dateKeys.map((dKey) => {
+                          const items = byDate[dKey];
+                          const totLtr = items.reduce((s, x) => s + Number(x.ltr || 0), 0);
+                          const totAmt = items.reduce((s, x) => s + Number(x.amount || x.hsdAmount || 0), 0);
+                          return (
+                            <button
+                              key={dKey}
+                              type="button"
+                              onClick={() => setSelectedFuelDateFolder(dKey)}
+                              style={{
+                                textAlign: 'left',
+                                padding: '14px 16px',
+                                borderRadius: '10px',
+                                border: '1.5px solid var(--border-color)',
+                                background: 'var(--bg-app)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '4px'
+                              }}
+                            >
+                              <div style={{ fontSize: '14px', fontWeight: '800', color: '#0284c7' }}>📁 {dKey}</div>
+                              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '600' }}>
+                                {items.length} Entry(s) &bull; {totLtr.toLocaleString('en-IN')} L
+                              </div>
+                              <div style={{ fontSize: '14px', fontWeight: '900', color: '#059669' }}>
+                                ₹ {totAmt.toLocaleString('en-IN')}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <div>
+                    <div style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <button
+                        type="button"
+                        className={styles.btnSecondary}
+                        onClick={() => setSelectedFuelDateFolder(null)}
+                      >
+                        ← Back to Date Folders
+                      </button>
+                      <span style={{ fontWeight: '800', fontSize: '14px', color: 'var(--text-primary)' }}>
+                        Date: {selectedFuelDateFolder}
+                      </span>
+                    </div>
                 <div className={styles.tableWrapper}>
                   <table className={styles.table}>
                     <thead>
@@ -2387,7 +2453,9 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                           </td>
                         </tr>
                       ) : (
-                        filteredPumpTransactions.map((tx) => {
+                        filteredPumpTransactions
+                          .filter((tx) => String(tx.date || tx.createdAt || 'Unknown').slice(0, 10) === selectedFuelDateFolder)
+                          .map((tx) => {
                         const hsdCost = Number(tx.hsdAmount || (Number(tx.ltr || 0) * Number(tx.ppu || 0)));
                         const ureaCost = Number(tx.ureaAmount || (Number(tx.ureaBuckets || 0) * (tx.ureaPrice || 700)));
                         const totalBill = Number(tx.amount || (hsdCost + ureaCost));
@@ -2463,6 +2531,8 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     </tbody>
                   </table>
                 </div>
+                  </div>
+                )}
               </div>
 
               {/* Card 4: Petrol Pump Daily Reports (Image 4 Specification - All 6 Reports) */}
