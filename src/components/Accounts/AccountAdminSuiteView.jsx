@@ -2624,45 +2624,168 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                   ))}
                 </div>
 
-                {/* REPORT 1: PUMP-WISE DAILY SUPPLY */}
-                {dailyReportSubTab === 'pump-supply' && (
-                  <div className={styles.tableWrapper}>
-                    <table className={styles.table}>
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Pump Outlet Name</th>
-                          <th>Dispatches Fueled</th>
-                          <th>Total HSD Litres</th>
-                          <th>DEF Urea Buckets</th>
-                          <th>Total Supply Bill (₹)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(!dailyReportsData?.pumpWiseDailySupply || dailyReportsData.pumpWiseDailySupply.length === 0) ? (
-                          <tr>
-                            <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
-                              No daily fuel supply dispatches logged yet. Clean system state.
-                            </td>
-                          </tr>
-                        ) : (
-                          dailyReportsData.pumpWiseDailySupply.map((row, idx) => (
-                            <tr key={idx}>
-                              <td><strong>{row.date}</strong></td>
-                              <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{row.pumpName}</td>
-                              <td>{row.dispatchesCount} TTs</td>
-                              <td><strong>{row.totalLitres.toLocaleString('en-IN')} L</strong></td>
-                              <td>{row.totalUreaBuckets} Buckets</td>
-                              <td style={{ fontWeight: '800', color: '#059669' }}>
-                                ₹ {row.totalAmount.toLocaleString('en-IN')}
-                              </td>
+                {/* REPORT 1: PUMP-WISE DAILY SUPPLY (3-LEVEL FOLDER SYSTEM: PUMP -> MONTH -> DAILY) */}
+                {dailyReportSubTab === 'pump-supply' && (() => {
+                  const rows = dailyReportsData?.pumpWiseDailySupply || [];
+                  if (rows.length === 0) {
+                    return (
+                      <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                        No daily fuel supply dispatches logged yet. Clean system state.
+                      </div>
+                    );
+                  }
+
+                  // Level 1: All Pumps
+                  if (!selectedPumpFolder) {
+                    const byPump = {};
+                    rows.forEach((r) => {
+                      const pName = r.pumpName || 'Unknown Pump';
+                      if (!byPump[pName]) byPump[pName] = [];
+                      byPump[pName].push(r);
+                    });
+                    return (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '12px' }}>
+                        {Object.keys(byPump).sort().map((pName) => {
+                          const pRows = byPump[pName];
+                          const totLtr = pRows.reduce((s, x) => s + Number(x.totalLitres || 0), 0);
+                          const totAmt = pRows.reduce((s, x) => s + Number(x.totalAmount || 0), 0);
+                          return (
+                            <button
+                              key={pName}
+                              type="button"
+                              onClick={() => {
+                                setSelectedPumpFolder(pName);
+                                setSelectedPumpMonthFolder(null);
+                              }}
+                              style={{
+                                textAlign: 'left',
+                                padding: '14px 16px',
+                                borderRadius: '10px',
+                                border: '1.5px solid var(--border-color)',
+                                background: 'var(--bg-app)',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '4px'
+                              }}
+                            >
+                              <div style={{ fontSize: '13.5px', fontWeight: '800', color: 'var(--primary)' }}>⛽ {pName}</div>
+                              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '600' }}>
+                                {pRows.length} Day(s) &bull; {totLtr.toLocaleString('en-IN')} L
+                              </div>
+                              <div style={{ fontSize: '14px', fontWeight: '900', color: '#059669' }}>
+                                ₹ {totAmt.toLocaleString('en-IN')}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  }
+
+                  const pumpRows = rows.filter((r) => (r.pumpName || 'Unknown Pump') === selectedPumpFolder);
+
+                  // Level 2: Monthly Folders inside selected Pump
+                  if (!selectedPumpMonthFolder) {
+                    const byMonth = {};
+                    pumpRows.forEach((r) => {
+                      const mKey = String(r.date || 'Unknown').slice(0, 7);
+                      if (!byMonth[mKey]) byMonth[mKey] = [];
+                      byMonth[mKey].push(r);
+                    });
+                    return (
+                      <div>
+                        <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          <button type="button" className={styles.btnSecondary} onClick={() => setSelectedPumpFolder(null)}>
+                            ← All Pumps
+                          </button>
+                          <span style={{ fontWeight: '800', fontSize: '14px', color: 'var(--primary)' }}>
+                            ⛽ {selectedPumpFolder} (Monthly Folders)
+                          </span>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' }}>
+                          {Object.keys(byMonth).sort((a, b) => b.localeCompare(a)).map((mKey) => {
+                            const mRows = byMonth[mKey];
+                            const totLtr = mRows.reduce((s, x) => s + Number(x.totalLitres || 0), 0);
+                            const totAmt = mRows.reduce((s, x) => s + Number(x.totalAmount || 0), 0);
+                            return (
+                              <button
+                                key={mKey}
+                                type="button"
+                                onClick={() => setSelectedPumpMonthFolder(mKey)}
+                                style={{
+                                  textAlign: 'left',
+                                  padding: '14px 16px',
+                                  borderRadius: '10px',
+                                  border: '1.5px solid var(--border-color)',
+                                  background: 'var(--bg-app)',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '4px'
+                                }}
+                              >
+                                <div style={{ fontSize: '14px', fontWeight: '800', color: '#0284c7' }}>📁 {mKey}</div>
+                                <div style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '600' }}>
+                                  {mRows.length} Daily File(s) &bull; {totLtr.toLocaleString('en-IN')} L
+                                </div>
+                                <div style={{ fontSize: '14px', fontWeight: '900', color: '#059669' }}>
+                                  ₹ {totAmt.toLocaleString('en-IN')}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Level 3: Daily Supply Rows inside selected Pump & Month
+                  const dailyRows = pumpRows.filter((r) => String(r.date || 'Unknown').slice(0, 7) === selectedPumpMonthFolder);
+                  return (
+                    <div>
+                      <div style={{ marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <button type="button" className={styles.btnSecondary} onClick={() => { setSelectedPumpFolder(null); setSelectedPumpMonthFolder(null); }}>
+                          ← All Pumps
+                        </button>
+                        <button type="button" className={styles.btnSecondary} onClick={() => setSelectedPumpMonthFolder(null)}>
+                          ← {selectedPumpFolder} Months
+                        </button>
+                        <span style={{ fontWeight: '800', fontSize: '14px', color: 'var(--text-primary)' }}>
+                          📁 {selectedPumpMonthFolder}
+                        </span>
+                      </div>
+                      <div className={styles.tableWrapper}>
+                        <table className={styles.table}>
+                          <thead>
+                            <tr>
+                              <th>Date</th>
+                              <th>Pump Outlet Name</th>
+                              <th>Dispatches Fueled</th>
+                              <th>Total HSD Litres</th>
+                              <th>DEF Urea Buckets</th>
+                              <th>Total Supply Bill (₹)</th>
                             </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                          </thead>
+                          <tbody>
+                            {dailyRows.map((row, idx) => (
+                              <tr key={idx}>
+                                <td><strong>{row.date}</strong></td>
+                                <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{row.pumpName}</td>
+                                <td>{row.dispatchesCount} TTs</td>
+                                <td><strong>{row.totalLitres.toLocaleString('en-IN')} L</strong></td>
+                                <td>{row.totalUreaBuckets} Buckets</td>
+                                <td style={{ fontWeight: '800', color: '#059669' }}>
+                                  ₹ {row.totalAmount.toLocaleString('en-IN')}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* REPORT 2: TT-WISE HSD CONSUMPTION */}
                 {dailyReportSubTab === 'tt-consumption' && (
