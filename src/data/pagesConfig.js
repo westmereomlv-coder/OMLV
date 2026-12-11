@@ -713,6 +713,13 @@ export const PAGES_CONFIG = {
     data: []
   },
 
+  'minaki-agro': {
+    title: 'Minaki Agro Agency',
+    category: 'Separate Module',
+    columns: [],
+    data: []
+  },
+
   // 4. EMI PAYMENTS (Image 1 Specification)
   'emi-payment-index': {
     title: 'EMI Management & Vehicle Loans',

@@ -280,24 +280,61 @@ export const BankReconciliationView = () => {
   const handleSaveInlineFix = async (row) => {
     const draft = inlineDrafts[row.id] || {};
     const amt = toNum(draft.amount !== undefined ? draft.amount : row.bankDebit);
+    const category = draft.category || 'Maintenance';
+    const justification = (draft.justification || '').trim();
     if (amt <= 0) return;
+    if (category === 'Others' && !justification) {
+      alert('Validation required: Please enter a justification/reason for "Others" before syncing.');
+      return;
+    }
     setSavingRowId(row.id);
     try {
+      const desc = category === 'Others'
+        ? `[Others: ${justification}] ${draft.description || row.rawDetails || ''}`.trim()
+        : `[${category}] ${draft.description || row.rawDetails || 'Bank Reconciliation Entry'}`.trim();
+
       await dbHelper.create('dailyMaintenance', {
         ttNumber: draft.ttNumber || '',
         date: row.date,
-        description: draft.description || row.rawDetails || 'Bank Reconciliation Entry',
+        category,
+        justification: category === 'Others' ? justification : '',
+        description: desc,
         amount: amt,
         source: 'bank_reconciliation',
         createdAt: new Date().toISOString()
       });
+
+      if (category === 'Others') {
+        await dbHelper.create('ledgers', {
+          name: justification,
+          ledgerName: justification,
+          vendorName: justification,
+          category: 'OTHER',
+          openingBalance: 0,
+          purchase: 0,
+          payment: amt,
+          debit: amt,
+          credit: 0,
+          closingBalance: -amt,
+          date: row.date,
+          ttNumber: draft.ttNumber || '',
+          source: 'bank_reconciliation_others',
+          isActive: true,
+          createdAt: new Date().toISOString()
+        });
+      }
+
       await loadSoftwareData();
       setInlineDrafts((prev) => {
         const next = { ...prev };
         delete next[row.id];
         return next;
       });
-      setStatusMsg(`Synced ₹${amt} (${row.date}) to Daily Maintenance.`);
+      setStatusMsg(
+        category === 'Others'
+          ? `Synced ₹${amt} (${row.date}) & auto-created Ledger "${justification}".`
+          : `Synced ₹${amt} (${row.date}) as ${category}.`
+      );
     } finally {
       setSavingRowId(null);
     }
@@ -453,7 +490,18 @@ export const BankReconciliationView = () => {
                         {row.isFullyMatched ? (
                           <span className={styles.badgeGreen}><CheckCircle2 size={13} /> Matched</span>
                         ) : row.debitMismatch ? (
-                          <div className={styles.inlineMetaRow}>
+                          <div className={styles.inlineMetaRow} style={{ flexWrap: 'wrap', gap: '4px' }}>
+                            <select
+                              className={styles.inlineSelect}
+                              value={draft.category ?? 'Maintenance'}
+                              onChange={(e) =>
+                                setInlineDrafts((p) => ({ ...p, [row.id]: { ...p[row.id], category: e.target.value } }))
+                              }
+                            >
+                              <option value="Maintenance">Maintenance</option>
+                              <option value="HSD">HSD</option>
+                              <option value="Others">Others</option>
+                            </select>
                             <select
                               className={styles.inlineSelect}
                               value={draft.ttNumber ?? ''}
@@ -466,6 +514,18 @@ export const BankReconciliationView = () => {
                                 <option key={t.id} value={t.ttNumber}>{t.ttNumber}</option>
                               ))}
                             </select>
+                            {(draft.category === 'Others') && (
+                              <input
+                                type="text"
+                                placeholder="Validation / Justification *"
+                                className={styles.inlineInput}
+                                style={{ borderColor: '#dc2626', minWidth: '150px' }}
+                                value={draft.justification ?? ''}
+                                onChange={(e) =>
+                                  setInlineDrafts((p) => ({ ...p, [row.id]: { ...p[row.id], justification: e.target.value } }))
+                                }
+                              />
+                            )}
                             <input
                               type="text"
                               placeholder="Description"
