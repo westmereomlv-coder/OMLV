@@ -23,10 +23,15 @@ export const ExcelImportModal = ({
   targetContext = null, // optional additional context like selected TT
   requireTT = false,
   ttList = [],
+  requireCompanySelection = false,
+  companiesList = [],
+  subCompaniesList = [],
   onDownloadSample = null
 }) => {
   const [file, setFile] = useState(null);
   const [selectedTTId, setSelectedTTId] = useState('');
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
+  const [selectedSubCompanyId, setSelectedSubCompanyId] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [rowStatusMap, setRowStatusMap] = useState({}); // { [rowIdx]: { status: 'imported' | 'error', error?: string } }
@@ -137,11 +142,21 @@ export const ExcelImportModal = ({
     setErrorMsg('');
 
     try {
+      const selComp = companiesList.find((c) => c.id === selectedCompanyId);
+      const selSub = subCompaniesList.find((s) => s.id === selectedSubCompanyId);
       const result = await onImport(
         rowsToSend,
         file ? file.name : 'import.xlsx',
         selectedTTId || targetContext,
-        { fromDate, toDate }
+        {
+          fromDate,
+          toDate,
+          defaultCompanyId: selComp?.id || '',
+          defaultCompanyName: selComp?.name || '',
+          defaultCompanyCode: selComp?.code || '',
+          defaultSubCompanyId: selSub?.id || '',
+          defaultSubCompanyName: selSub?.name || ''
+        }
       );
 
       const nextStatusMap = targetIndices ? { ...rowStatusMap } : {};
@@ -253,6 +268,48 @@ export const ExcelImportModal = ({
             <div className={styles.errorAlert}>
               <AlertCircle size={18} />
               <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {/* Default Company & Sub-Company Fallback for TT Master Import */}
+          {requireCompanySelection && (
+            <div className={styles.ttSelectCard} style={{ marginBottom: '12px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', marginBottom: '6px', color: 'var(--text-primary)' }}>
+                Default Company &amp; Sub-Company (Used if blank in Excel)
+              </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <select
+                  value={selectedCompanyId}
+                  onChange={(e) => {
+                    setSelectedCompanyId(e.target.value);
+                    setSelectedSubCompanyId('');
+                  }}
+                  className={styles.ttSelectDropdown}
+                  disabled={isProcessing}
+                >
+                  <option value="">-- Select Default Company (Optional) --</option>
+                  {companiesList.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} {c.code ? `(${c.code})` : ''}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={selectedSubCompanyId}
+                  onChange={(e) => setSelectedSubCompanyId(e.target.value)}
+                  className={styles.ttSelectDropdown}
+                  disabled={isProcessing}
+                >
+                  <option value="">-- Select Default Sub-Company (Optional) --</option>
+                  {subCompaniesList
+                    .filter((s) => !selectedCompanyId || s.companyId === selectedCompanyId || !s.companyId)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
           )}
 

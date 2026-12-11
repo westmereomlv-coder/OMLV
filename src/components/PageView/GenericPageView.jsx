@@ -2116,9 +2116,9 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
           const manufacturer = (r['Manufacture / Model'] || r['Manufacturer'] || r['Make'] || r.manufacturer || '').toString().trim();
           const engineNo = (r['Engine No'] || r['Engine'] || r.engineNo || '').toString().trim();
           const chassisNo = (r['Chassis No'] || r['Chassis'] || r.chassisNo || '').toString().trim();
-          const compName = (r['Company'] || r['Company Name'] || r.companyName || '').toString().trim();
-          const compCode = (r['Company Code'] || r['Code'] || r.companyCode || '').toString().trim().toUpperCase();
-          const subCompanyName = (r['Sub Company'] || r['Sub-Company'] || r.subCompanyName || r.subCompany || '').toString().trim();
+          const compName = (r['Company'] || r['Company Name'] || r.companyName || dateOptions.defaultCompanyName || '').toString().trim();
+          const compCode = (r['Company Code'] || r['Code'] || r.companyCode || dateOptions.defaultCompanyCode || '').toString().trim().toUpperCase();
+          const subCompanyName = (r['Sub Company'] || r['Sub-Company'] || r.subCompanyName || r.subCompany || dateOptions.defaultSubCompanyName || '').toString().trim();
           const driverName = (r['Driver Name'] || r['Driver'] || r.driverName || '').toString().trim();
           const managerName = (r['Manage by Manager'] || r['Manager'] || r['Manager Name'] || r.managerName || '').toString().trim();
           const status = (r['Status'] || r.status || 'Active').toString().trim();
@@ -9477,6 +9477,9 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
         onImport={handleExcelImportConfirm}
         requireTT={pageId === 'toll-master' || pageId === 'tt-loading-report'}
         ttList={tts}
+        requireCompanySelection={pageId === 'tt-master'}
+        companiesList={companies}
+        subCompaniesList={allSubCompanies}
         onDownloadSample={handleDownloadSample}
       />
 
