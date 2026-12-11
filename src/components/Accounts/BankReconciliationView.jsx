@@ -157,15 +157,28 @@ export const BankReconciliationView = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     const parsed = await excelHelper.parseFile(file);
-    const rows = (parsed?.rows || []).map((r, idx) => ({
-      id: `up_sw_${idx}`,
-      ttNumber: String(r['TT Number'] || r['TT No'] || r.ttNumber || '').trim(),
-      date: normalizeDateKey(r.Date || r.date),
-      description: String(r.Description || r.description || r.Details || 'Daily Maintenance').trim(),
-      amount: toNum(r.Amount || r.amount || r.Debit)
-    })).filter((d) => d.amount > 0);
-    setSoftwareDebits(rows);
-    setStatusMsg(`Loaded ${rows.length} Software entries from Excel.`);
+    const rawRows = parsed?.rows || [];
+    const debits = [];
+    const credits = [];
+
+    rawRows.forEach((r, idx) => {
+      const ttNumber = String(r['TT Number'] || r['TT No'] || r['Cheque/Ref No.'] || r.ttNumber || '').trim();
+      const date = normalizeDateKey(r.Date || r.date);
+      const description = String(r.Description || r.description || r.Details || 'Daily Maintenance').trim();
+      const debitAmt = toNum(r.Debit ?? r.debit ?? r.Amount ?? r.amount);
+      const creditAmt = toNum(r.Credit ?? r.credit);
+
+      if (debitAmt > 0) {
+        debits.push({ id: `up_sw_d_${idx}`, ttNumber, date, description, amount: debitAmt });
+      }
+      if (creditAmt > 0) {
+        credits.push({ id: `up_sw_c_${idx}`, ttNumber, date, description, amount: creditAmt });
+      }
+    });
+
+    setSoftwareDebits(debits);
+    setSoftwareCredits(credits);
+    setStatusMsg(`Loaded ${debits.length} Software debits & ${credits.length} credits from Excel.`);
     if (swInputRef.current) swInputRef.current.value = '';
   };
 
