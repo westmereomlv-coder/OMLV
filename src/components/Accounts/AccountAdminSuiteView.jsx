@@ -1806,84 +1806,6 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                 </div>
               </div>
 
-              {/* Card 2: Recent Vendor Disbursements */}
-              <div className={styles.sectionCard}>
-                <div className={styles.sectionHeader}>
-                  <h2 className={styles.sectionTitle}>
-                    <Send size={18} style={{ color: '#059669' }} />
-                    <span>Recent Vendor Disbursements Log (From Account to Vendor Ledger)</span>
-                  </h2>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    <select
-                      value={disbBankFilter}
-                      onChange={(e) => setDisbBankFilter(e.target.value)}
-                      style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-app)', color: 'var(--text-primary)', fontSize: '12px', fontWeight: '600' }}
-                    >
-                      <option value="ALL">All Bank Accounts</option>
-                      {companyAccounts.map((acc) => {
-                        const acNo = acc.accountNumber || acc.accountNo || '';
-                        const label = `${acc.bankName || acc.name} (A/C: ${acNo})`;
-                        return <option key={acc.id} value={acNo || label}>{label}</option>;
-                      })}
-                    </select>
-                    <DateRangeFilter
-                      fromDate={disbFromDate}
-                      toDate={disbToDate}
-                      onFromChange={setDisbFromDate}
-                      onToChange={setDisbToDate}
-                      onClear={() => {
-                        setDisbFromDate('');
-                        setDisbToDate('');
-                      }}
-                    />
-                  </div>
-                </div>
-                <div className={styles.tableWrapper}>
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Vendor Name</th>
-                        <th>Vendor Category</th>
-                        <th>Disbursed From Account</th>
-                        <th>Payment Mode</th>
-                        <th>UTR / Cheque Ref</th>
-                        <th>Amount Paid (₹)</th>
-                        <th>Remarks</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredDisbursements.length === 0 ? (
-                        <tr>
-                          <td colSpan={8} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
-                            No disbursements found matching selected date range.
-                          </td>
-                        </tr>
-                      ) : (
-                        filteredDisbursements.map((d) => (
-                          <tr key={d.id}>
-                            <td>{d.date}</td>
-                            <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{d.vendorName}</td>
-                            <td>{d.vendorCategory}</td>
-                            <td>{d.fromAccount}</td>
-                            <td>
-                              <span style={{ fontWeight: '700', background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '11px' }}>
-                                {d.paymentMode}
-                              </span>
-                            </td>
-                            <td><code>{d.utr}</code></td>
-                            <td style={{ fontWeight: '800', color: '#059669' }}>
-                              ₹ {Number(d.amount).toLocaleString('en-IN')}
-                            </td>
-                            <td style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{d.remarks}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
               {/* Card 3: Multi-Vendor Batch Disbursement Manager (Section 4.3 Page 10) */}
               <div className={styles.sectionCard} style={{ border: '1.5px solid #059669', background: 'rgba(5, 150, 105, 0.02)' }}>
                 <div className={styles.sectionHeader}>
@@ -2107,6 +2029,85 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                   </button>
                 </div>
               </div>
+
+              {/* Card 2: Recent Vendor Disbursements */}
+              <div className={styles.sectionCard}>
+                <div className={styles.sectionHeader}>
+                  <h2 className={styles.sectionTitle}>
+                    <Send size={18} style={{ color: '#059669' }} />
+                    <span>Recent Vendor Disbursements Log (From Account to Vendor Ledger)</span>
+                  </h2>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <select
+                      value={disbBankFilter}
+                      onChange={(e) => setDisbBankFilter(e.target.value)}
+                      style={{ padding: '7px 10px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-app)', color: 'var(--text-primary)', fontSize: '12px', fontWeight: '600' }}
+                    >
+                      <option value="ALL">All Bank Accounts</option>
+                      {companyAccounts.map((acc) => {
+                        const acNo = acc.accountNumber || acc.accountNo || '';
+                        const label = `${acc.bankName || acc.name} (A/C: ${acNo})`;
+                        return <option key={acc.id} value={acNo || label}>{label}</option>;
+                      })}
+                    </select>
+                    <DateRangeFilter
+                      fromDate={disbFromDate}
+                      toDate={disbToDate}
+                      onFromChange={setDisbFromDate}
+                      onToChange={setDisbToDate}
+                      onClear={() => {
+                        setDisbFromDate('');
+                        setDisbToDate('');
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className={styles.tableWrapper}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Vendor Name</th>
+                        <th>Vendor Category</th>
+                        <th>Disbursed From Account</th>
+                        <th>Payment Mode</th>
+                        <th>UTR / Cheque Ref</th>
+                        <th>Amount Paid (₹)</th>
+                        <th>Remarks</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredDisbursements.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+                            No disbursements found matching selected date range.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredDisbursements.map((d) => (
+                          <tr key={d.id}>
+                            <td>{d.date}</td>
+                            <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{d.vendorName}</td>
+                            <td>{d.vendorCategory}</td>
+                            <td>{d.fromAccount}</td>
+                            <td>
+                              <span style={{ fontWeight: '700', background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '11px' }}>
+                                {d.paymentMode}
+                              </span>
+                            </td>
+                            <td><code>{d.utr}</code></td>
+                            <td style={{ fontWeight: '800', color: '#059669' }}>
+                              ₹ {Number(d.amount).toLocaleString('en-IN')}
+                            </td>
+                            <td style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{d.remarks}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
             </div>
           )}
 
