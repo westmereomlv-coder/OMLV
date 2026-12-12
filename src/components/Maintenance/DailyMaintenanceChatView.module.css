@@ -147,18 +147,18 @@
   position: relative;
   overflow: visible;
   padding: 14px 16px;
-  background: var(--bg-surface, #ffffff);
-  border-bottom: 1px solid var(--border-color, #e2e8f0);
-  color: var(--text-primary, #0f172a);
+  background: #075e54;
+  border-bottom: 1px solid #064e46;
+  color: #ffffff;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
 :global([data-theme="dark"]) .groupHeaderCard {
-  background: #202c33;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-  color: #e9edef;
+  background: #075e54;
+  border-bottom-color: #064e46;
+  color: #ffffff;
 }
 
 .headerTankerArt {
@@ -516,7 +516,7 @@
 .chatTitleHeading {
   font-size: 14.5px;
   font-weight: 800;
-  color: var(--text-primary, #0f172a);
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -524,7 +524,7 @@
 
 .chatTitleSub {
   font-size: 11.5px;
-  color: var(--text-secondary, #64748b);
+  color: #d1fae5;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1338,6 +1338,17 @@
   justify-content: center;
   z-index: 2000;
   padding: 20px;
+}
+
+.chatMain {
+  background-color: #0e6b58 !important;
+  background-image: none !important;
+}
+
+.chatTopBar {
+  background: #075e54 !important;
+  border-bottom: 1px solid #064e46 !important;
+  color: #ffffff !important;
 }
 
 @media (max-width: 768px) {
