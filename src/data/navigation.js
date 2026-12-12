@@ -32,6 +32,13 @@ import {
 
 export const NAVIGATION_ITEMS = [
   {
+    id: 'icon-dashboard',
+    label: 'Icon Dashboard (OS View)',
+    icon: LayoutDashboard,
+    path: '/IconDashboard',
+    badge: 'Apps'
+  },
+  {
     id: 'daily-maintenance-dashboard',
     label: 'Daily Maintenance Dashboard',
     icon: Wrench,

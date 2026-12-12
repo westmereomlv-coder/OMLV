@@ -120,8 +120,8 @@ export const Sidebar = ({
         onClick={() => (onGoToLanding ? onGoToLanding() : handleItemClick(defaultLandingPage))}
         title="Go to Landing Page"
       >
-        <div className={styles.brandIconWrapper}>
-          <Truck size={22} />
+        <div className={styles.brandIconWrapper} style={{ background: '#ffffff', padding: '2px', borderRadius: '4px' }}>
+          <img src="/omlv-logo.jpg" alt="OMM MAA" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '3px' }} />
         </div>
         {!isCollapsed && (
           <div className={styles.brandInfo}>
@@ -229,6 +229,7 @@ export const Sidebar = ({
                 <div className={styles.subMenu}>
                   {item.children?.map(sub => {
                     const isSubActive = activePage === sub.id;
+                    const SubIcon = sub.icon;
                     return (
                       <button
                         key={sub.id}
@@ -236,8 +237,12 @@ export const Sidebar = ({
                         className={`${styles.subItem} ${isSubActive ? styles.subItemActive : ''}`}
                         onClick={() => handleItemClick(sub.id)}
                       >
-                        <div style={{ display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-                          <span className={styles.subItemBullet}></span>
+                        <div style={{ display: 'flex', alignItems: 'center', overflow: 'hidden', gap: '7px' }}>
+                          {SubIcon ? (
+                            <SubIcon size={13} style={{ flexShrink: 0, opacity: isSubActive ? 1 : 0.78 }} />
+                          ) : (
+                            <span className={styles.subItemBullet}></span>
+                          )}
                           <span style={{ textOverflow: 'ellipsis', whiteSpace: 'nowrap', overflow: 'hidden' }}>
                             {sub.label}
                           </span>
