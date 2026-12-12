@@ -372,6 +372,33 @@ select {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 }
 
+@media (max-width: 768px) {
+  main[data-mobile-stats='closed'] [class*='statsGrid'],
+  main[data-mobile-stats='closed'] [class*='kpiRow'],
+  main[data-mobile-stats='closed'] [class*='kpiGrid'],
+  main[data-mobile-stats='closed'] [class*='summaryGrid'] {
+    display: none !important;
+  }
+
+  main[data-mobile-stats='open'] [class*='statsGrid'],
+  main[data-mobile-stats='open'] [class*='kpiRow'],
+  main[data-mobile-stats='open'] [class*='kpiGrid'],
+  main[data-mobile-stats='open'] [class*='summaryGrid'] {
+    position: fixed !important;
+    top: 58px;
+    right: 10px;
+    left: 10px;
+    z-index: 150;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 12px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.25);
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+}
+
 [data-theme='dark'] input:not([type='checkbox']):not([type='radio']),
 [data-theme='dark'] select,
 [data-theme='dark'] textarea {

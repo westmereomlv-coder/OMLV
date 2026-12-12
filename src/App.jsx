@@ -140,6 +140,7 @@ export function App() {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
   const [showMobileHome, setShowMobileHome] = useState(true);
+  const [mobileStatsOpen, setMobileStatsOpen] = useState(false);
 
   useEffect(() => {
     const onResize = () => setIsMobileViewport(window.innerWidth <= 768);
@@ -560,11 +561,23 @@ export function App() {
             <button
               type="button"
               className={mobileStyles.backBtn}
-              onClick={() => setShowMobileHome(true)}
+              onClick={() => {
+                setMobileStatsOpen(false);
+                setShowMobileHome(true);
+              }}
             >
               <span>&larr; Apps</span>
             </button>
             <div className={mobileStyles.mobilePageTitle}>{currentPageConfig.title}</div>
+            <button
+              type="button"
+              className={mobileStyles.iconBtn}
+              style={mobileStatsOpen ? { borderColor: 'var(--primary)', color: 'var(--primary)', background: 'var(--primary-light)' } : undefined}
+              onClick={() => setMobileStatsOpen((v) => !v)}
+              title="Toggle Page Summary Stats"
+            >
+              📊
+            </button>
             <button type="button" className={mobileStyles.iconBtn} onClick={toggleTheme} title="Toggle Theme">
               {theme === 'dark' ? '☀️' : '🌙'}
             </button>
@@ -593,7 +606,11 @@ export function App() {
           onClose={() => setIsActivityHistoryOpen(false)}
         />
 
-        <main key={refreshKey} className={`${styles.pageContent} ${isChatPage ? styles.pageContentChat : ''}`}>
+        <main
+          key={refreshKey}
+          data-mobile-stats={mobileStatsOpen ? 'open' : 'closed'}
+          className={`${styles.pageContent} ${isChatPage ? styles.pageContentChat : ''}`}
+        >
           {!canAccessActivePage ? (
             <div
               style={{
@@ -918,8 +935,8 @@ export function App() {
         )}
       </div>
 
-      {/* Native Android Mobile Bottom Navigation Bar (hidden inside full-screen chat so composer anchors cleanly) */}
-      {!isChatPage && (
+      {/* Native Android Mobile Bottom Navigation Bar (disabled in Mobile App Launcher mode) */}
+      {!isChatPage && !isMobileViewport && (
         <nav className={styles.bottomNav} aria-label="Mobile Navigation">
           {!['Garage', 'Spare', 'Petrol Pump'].includes(currentUser?.role) && (
             <button
