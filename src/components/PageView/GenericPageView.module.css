@@ -159,6 +159,33 @@
   background: #1c1912;
 }
 
+@media (max-width: 768px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .statCard {
+    padding: 10px 12px;
+  }
+  .statValue {
+    font-size: 16px;
+  }
+  .filterBar {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .searchBox {
+    width: auto;
+    flex: 1 1 140px;
+  }
+  .actionButtons button span {
+    display: none;
+  }
+  .actionButtons button {
+    padding: 8px 10px !important;
+  }
+}
+
 .statCard:hover {
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);

@@ -44,6 +44,8 @@ import { BankReconciliationView } from './components/Accounts/BankReconciliation
 import { BankFlowDiagramView } from './components/Accounts/BankFlowDiagramView';
 import { IconDashboardView } from './components/Dashboard/IconDashboardView';
 import { SoftwareFlowMapView } from './components/Dashboard/SoftwareFlowMapView';
+import { MobileAppHome } from './components/Mobile/MobileAppHome';
+import mobileStyles from './components/Mobile/MobileAppHome.module.css';
 import { MinakiAgroView } from './components/Agro/MinakiAgroView';
 import { seedService } from './services/seedService';
 import { authService } from './services/authService';
@@ -136,6 +138,14 @@ export function App() {
   });
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
+  const [showMobileHome, setShowMobileHome] = useState(true);
+
+  useEffect(() => {
+    const onResize = () => setIsMobileViewport(window.innerWidth <= 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [isActivityHistoryOpen, setIsActivityHistoryOpen] = useState(false);
   const [isDueModalOpen, setIsDueModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -500,6 +510,25 @@ export function App() {
     );
   }
 
+  if (isMobileViewport && showMobileHome) {
+    return (
+      <>
+        <MobileAppHome
+          currentUser={currentUser}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onLogout={handleLogout}
+          onOpenApp={(pageId) => {
+            handleSelectPage(pageId);
+            setShowMobileHome(false);
+          }}
+        />
+        <GlobalLoader />
+        <ToastContainer />
+      </>
+    );
+  }
+
   return (
     <div className={styles.appLayout}>
       {/* Mobile Drawer Backdrop Overlay */}
@@ -526,7 +555,21 @@ export function App() {
 
       {/* Main Content Area */}
       <div className={styles.mainContent}>
-        {!hideChromeForChat && (
+        {isMobileViewport ? (
+          <div className={mobileStyles.mobileAppTopBar}>
+            <button
+              type="button"
+              className={mobileStyles.backBtn}
+              onClick={() => setShowMobileHome(true)}
+            >
+              <span>&larr; Apps</span>
+            </button>
+            <div className={mobileStyles.mobilePageTitle}>{currentPageConfig.title}</div>
+            <button type="button" className={mobileStyles.iconBtn} onClick={toggleTheme} title="Toggle Theme">
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
+          </div>
+        ) : !hideChromeForChat && (
           <Topbar
             category={currentPageConfig.category}
             title={currentPageConfig.title}
