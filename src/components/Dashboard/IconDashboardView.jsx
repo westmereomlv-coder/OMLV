@@ -1,41 +1,63 @@
 import React, { useState, useMemo } from 'react';
 import styles from './IconDashboardView.module.css';
 import { NAVIGATION_ITEMS } from '../../data/navigation';
-import { Folder, Search } from 'lucide-react';
+import { Folder, Search, ArrowLeft } from 'lucide-react';
 
 const GROUP_COLORS = ['#0b2545', '#ea580c', '#15803d', '#b45309', '#7c3aed', '#0f766e'];
 
 export const IconDashboardView = ({ onNavigate }) => {
   const [search, setSearch] = useState('');
+  const [openFolderId, setOpenFolderId] = useState(null);
 
-  const sections = useMemo(() => {
+  const topItems = useMemo(() => {
+    return NAVIGATION_ITEMS.filter((item) => item.id !== 'icon-dashboard');
+  }, []);
+
+  const activeFolder = useMemo(
+    () => topItems.find((item) => item.id === openFolderId) || null,
+    [topItems, openFolderId]
+  );
+
+  const visibleItems = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return NAVIGATION_ITEMS.map((item, idx) => {
-      const accent = GROUP_COLORS[idx % GROUP_COLORS.length];
-      if (item.children && item.children.length > 0) {
-        const filteredChildren = item.children.filter(
-          (c) => !q || c.label.toLowerCase().includes(q) || item.label.toLowerCase().includes(q)
-        );
-        if (filteredChildren.length === 0) return null;
-        return {
-          id: item.id,
-          title: item.label,
-          icon: item.icon || Folder,
-          accent,
-          apps: filteredChildren
-        };
-      }
-      if (item.id === 'icon-dashboard') return null;
-      if (q && !item.label.toLowerCase().includes(q)) return null;
-      return {
-        id: item.id,
-        title: item.label,
-        icon: item.icon || Folder,
-        accent,
-        apps: [item]
-      };
-    }).filter(Boolean);
-  }, [search]);
+    if (q) {
+      // Search across all top-level items & children flatly
+      const matches = [];
+      topItems.forEach((item, idx) => {
+        const accent = GROUP_COLORS[idx % GROUP_COLORS.length];
+        if (item.children && item.children.length > 0) {
+          item.children.forEach((child) => {
+            if (child.label.toLowerCase().includes(q) || item.label.toLowerCase().includes(q)) {
+              matches.push({ ...child, accent, isFolder: false });
+            }
+          });
+        } else if (item.label.toLowerCase().includes(q)) {
+          matches.push({ ...item, accent, isFolder: false });
+        }
+      });
+      return matches;
+    }
+
+    if (activeFolder) {
+      const idx = topItems.findIndex((x) => x.id === activeFolder.id);
+      const accent = GROUP_COLORS[(idx >= 0 ? idx : 0) % GROUP_COLORS.length];
+      return (activeFolder.children || []).map((c) => ({ ...c, accent, isFolder: false }));
+    }
+
+    return topItems.map((item, idx) => ({
+      ...item,
+      accent: GROUP_COLORS[idx % GROUP_COLORS.length],
+      isFolder: Boolean(item.children && item.children.length > 0)
+    }));
+  }, [search, topItems, activeFolder]);
+
+  const handleTileClick = (item) => {
+    if (item.isFolder) {
+      setOpenFolderId(item.id);
+    } else if (onNavigate) {
+      onNavigate(item.id);
+    }
+  };
 
   return (
     <div className={styles.desktop}>
@@ -44,7 +66,7 @@ export const IconDashboardView = ({ onNavigate }) => {
           <img src="/omlv-logo.jpg" alt="OMM MAA Logo" className={styles.logoImg} />
           <div>
             <h2 className={styles.title}>OMM MAA Logiventures — App Desktop</h2>
-            <p className={styles.subtitle}>OS-style folder &amp; icon launcher for every module in the software</p>
+            <p className={styles.subtitle}>Click any app to open, or click a folder (e.g. Masters, Accounts) to view its apps</p>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -59,35 +81,41 @@ export const IconDashboardView = ({ onNavigate }) => {
         </div>
       </div>
 
-      {sections.map((sec) => {
-        const SecIcon = sec.icon;
-        return (
-          <div key={sec.id} className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <SecIcon size={15} />
-              <span>{sec.title} ({sec.apps.length})</span>
-            </div>
-            <div className={styles.iconGrid}>
-              {sec.apps.map((app) => {
-                const AppIcon = app.icon || Folder;
-                return (
-                  <button
-                    key={app.id}
-                    type="button"
-                    className={styles.appTile}
-                    onClick={() => onNavigate && onNavigate(app.id)}
-                  >
-                    <div className={styles.iconBox} style={{ background: sec.accent }}>
-                      <AppIcon size={20} />
-                    </div>
-                    <span className={styles.appLabel}>{app.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+      <div className={styles.desktopArea}>
+        {activeFolder && !search.trim() && (
+          <div className={styles.breadcrumbBar}>
+            <button type="button" className={styles.backBtn} onClick={() => setOpenFolderId(null)}>
+              <ArrowLeft size={14} />
+              <span>All Apps &amp; Folders</span>
+            </button>
+            <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)' }}>
+              {activeFolder.label} ({activeFolder.children?.length || 0})
+            </span>
           </div>
-        );
-      })}
+        )}
+
+        <div className={styles.iconGrid}>
+          {visibleItems.map((item) => {
+            const TileIcon = item.isFolder ? (item.icon || Folder) : (item.icon || Folder);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={styles.appTile}
+                onClick={() => handleTileClick(item)}
+              >
+                {item.isFolder && (
+                  <span className={styles.folderBadge}>{item.children.length}</span>
+                )}
+                <div className={styles.iconBox} style={{ background: item.accent }}>
+                  <TileIcon size={18} />
+                </div>
+                <span className={styles.appLabel}>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };

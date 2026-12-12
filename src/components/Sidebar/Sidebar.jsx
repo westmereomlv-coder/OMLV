@@ -261,21 +261,20 @@ export const Sidebar = ({
             </div>
           );
         })}
-      </div>
-
-      {/* Bottom Utility: Personal Menu Adjustment */}
-      <div className={styles.sidebarUtilityBar}>
-        <button
-          type="button"
-          className={`${styles.navItem} ${styles.menuAdjustBtn} ${activePage === 'menu-adjustment' ? styles.active : ''}`}
-          onClick={() => handleItemClick('menu-adjustment')}
-          title="Menu Adjustment — Arrange Sidebar Order"
-        >
-          <div className={styles.navItemContent}>
-            <SlidersHorizontal size={17} className={styles.icon} />
-            {!isCollapsed && <span>Menu Adjustment</span>}
-          </div>
-        </button>
+        {/* Personal Menu Adjustment inside scrollable menu at the end */}
+        <div className={styles.navGroup} style={{ marginTop: '6px', paddingTop: '6px', borderTop: '1px solid var(--sidebar-border)' }}>
+          <button
+            type="button"
+            className={`${styles.navItem} ${activePage === 'menu-adjustment' ? styles.active : ''}`}
+            onClick={() => handleItemClick('menu-adjustment')}
+            title="Menu Adjustment — Arrange Sidebar Order"
+          >
+            <div className={styles.navItemContent}>
+              <SlidersHorizontal size={17} className={styles.icon} />
+              {!isCollapsed && <span>Menu Adjustment</span>}
+            </div>
+          </button>
+        </div>
       </div>
 
       {/* Footer & Collapse Toggle */}
