@@ -1335,3 +1335,45 @@
   z-index: 2000;
   padding: 20px;
 }
+
+@media (max-width: 768px) {
+  .chatShell,
+  .chatWrapper,
+  .chatMain {
+    height: calc(100dvh - 56px) !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 56px) !important;
+    overflow: hidden !important;
+    border-radius: 0 !important;
+  }
+
+  .chatTextarea {
+    min-height: 36px !important;
+    height: 36px;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+  }
+
+  .sendBtn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    justify-content: center !important;
+  }
+
+  .sendBtnText {
+    display: none !important;
+  }
+
+  .quickPromptGrid {
+    gap: 6px;
+  }
+
+  .quickPromptChip {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+}

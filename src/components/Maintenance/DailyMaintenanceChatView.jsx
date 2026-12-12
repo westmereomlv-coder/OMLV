@@ -1385,10 +1385,10 @@ export const DailyMaintenanceChatView = ({
               className={styles.chatTextarea}
               placeholder={
                 isRecording
-                  ? `Recording voice note... ${recordingSec}s`
+                  ? `Recording... ${recordingSec}s`
                   : activeChannel === 'whatsapp'
-                  ? 'Type note or drag & drop Image / PDF to send on WhatsApp...'
-                  : 'Type message for Daily Maintenance team... (Enter to send)'
+                  ? 'Type a message...'
+                  : 'Message...'
               }
               value={text}
               onChange={(e) => setText(e.target.value)}
