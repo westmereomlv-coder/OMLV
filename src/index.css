@@ -8,9 +8,13 @@
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
   --bg-surface-hover: #f1f5f9;
-  --bg-sidebar: #0b192c;
-  --bg-sidebar-active: rgba(249, 115, 22, 0.16);
-  --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
+  --bg-sidebar: #ffffff;
+  --sidebar-text: #0f172a;
+  --sidebar-text-muted: #475569;
+  --sidebar-border: #e2e8f0;
+  --sidebar-input-bg: #f8fafc;
+  --bg-sidebar-active: #fff7ed;
+  --bg-sidebar-hover: #f1f5f9;
 
   --text-primary: #0f172a;
   --text-secondary: #475569;
@@ -71,22 +75,26 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Dark Mode - Deep Navy-Slate & Crisp High Contrast */
-  --bg-app: #0b111e;
-  --bg-surface: #131c2e;
-  --bg-surface-elevated: #1a2438;
-  --bg-surface-hover: #1e293b;
-  --bg-sidebar: #070d18;
-  --bg-sidebar-active: rgba(249, 115, 22, 0.18);
+  /* Dark Mode - Pure Neutral Charcoal & Obsidian (Zero Blue Tint) */
+  --bg-app: #0c0c0e;
+  --bg-surface: #141417;
+  --bg-surface-elevated: #1c1c20;
+  --bg-surface-hover: #232329;
+  --bg-sidebar: #111114;
+  --sidebar-text: #fafafa;
+  --sidebar-text-muted: #a1a1aa;
+  --sidebar-border: #27272c;
+  --sidebar-input-bg: #1c1c20;
+  --bg-sidebar-active: rgba(249, 115, 22, 0.16);
   --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
 
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-inverse: #0b111e;
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+  --text-inverse: #0c0c0e;
 
-  --border-color: #24324a;
-  --border-subtle: #334155;
+  --border-color: #27272c;
+  --border-subtle: #3f3f46;
   --border-focus: #f97316;
 
   --primary: #f97316;
@@ -336,8 +344,32 @@ a {
 }
 
 [data-theme='dark'] option {
-  background-color: #131c2e;
-  color: #f8fafc;
+  background-color: #141417;
+  color: #fafafa;
+}
+
+@keyframes omlvFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main,
+.omlv-card,
+[class*='sectionCard'] {
+  animation: omlvFadeSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button,
+a,
+input,
+select {
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 }
 
 [data-theme='dark'] input:not([type='checkbox']):not([type='radio']),
