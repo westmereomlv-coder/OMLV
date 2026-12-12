@@ -90,7 +90,7 @@ export const MobilOilHubView = ({ onNavigateToDashboard }) => {
     newOilGrade: '15W-40 CI-4 Heavy Duty',
     newCapacityLtr: 210,
     invoiceNo: '',
-    supplierName: 'Indian Oil Corporation Depot (Servo Lubricants)',
+    supplierName: '',
     litresPurchased: 210,
     totalPricePaid: 59850,
     notes: '210L Sealed Heavy Duty Barrel'
@@ -103,7 +103,7 @@ export const MobilOilHubView = ({ onNavigateToDashboard }) => {
     ttNumber: '',
     company: 'BPCL',
     litresDispensed: '',
-    userRole: 'Sunil Kumar Behera (Fleet Manager)',
+    userRole: '',
     recipientName: '',
     purpose: 'Routine 20,000 KM Engine Oil Change',
     meterReading: ''
@@ -265,7 +265,15 @@ export const MobilOilHubView = ({ onNavigateToDashboard }) => {
     setIsSubmitting(true);
     try {
       await mobilService.recordStockOut(stockOutForm);
-      alert(`✓ Dispensed ${stockOutForm.litresDispensed}L Mobil to ${stockOutForm.ttNumber} successfully!`);
+      const prevStock = Number(activeDispenseDrum?.currentStockLtr || 0);
+      const dispensed = Number(stockOutForm.litresDispensed || 0);
+      const remainingAfter = Math.max(0, prevStock - dispensed);
+      const threshold = Number(activeDispenseDrum?.lowStockThreshold || 20);
+      if (remainingAfter <= threshold) {
+        alert(`✓ Dispensed ${dispensed}L Mobil to ${stockOutForm.ttNumber}!\n\n⚠️ LOW STOCK REFILL ALERT: Only ${remainingAfter}L remaining in ${activeDispenseDrum?.drumName || 'Drum'} (<= ${threshold}L). Please Refill!`);
+      } else {
+        alert(`✓ Dispensed ${dispensed}L Mobil to ${stockOutForm.ttNumber} successfully!`);
+      }
       setIsStockOutModalOpen(false);
       await loadAllData();
     } catch (err) {
