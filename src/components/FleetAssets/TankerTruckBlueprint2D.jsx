@@ -145,7 +145,7 @@ export const TRUCK_BLUEPRINT_CONFIGS = {
     code: '14W',
     label: '14 Tyre',
     truckType: 'Heavy Multi-Axle Tanker (10 × 2)',
-    axleFormula: '10 × 2 (2 Steer + 2 Dual Drive + 1 Tag)',
+    axleFormula: '10 × 2 (2 Steer + 1 Pusher Lift + 2 Dual Rear)',
     tyreSizeHint: '295/80 R22.5 / 11R22.5',
     axles: [
       {
@@ -168,42 +168,42 @@ export const TRUCK_BLUEPRINT_CONFIGS = {
       },
       {
         id: 'A3',
-        label: 'A3 Drive 1',
-        shortTitle: 'Axle 3 – Drive 1',
+        label: 'A3 Lift',
+        shortTitle: 'Axle 3 – Pusher Lift',
         isSteer: false,
-        isDual: true,
-        left: [
-          { pos: 'Drive 1 (Outer Left)', wCode: 'W5' },
-          { pos: 'Drive 1 (Inner Left)', wCode: 'W6' }
-        ],
-        right: [
-          { pos: 'Drive 1 (Outer Right)', wCode: 'W7' },
-          { pos: 'Drive 1 (Inner Right)', wCode: 'W8' }
-        ]
+        isDual: false,
+        left: [{ pos: 'Pusher Lift (Left)', wCode: 'W5' }],
+        right: [{ pos: 'Pusher Lift (Right)', wCode: 'W6' }]
       },
       {
         id: 'A4',
-        label: 'A4 Drive 2',
-        shortTitle: 'Axle 4 – Drive 2',
+        label: 'A4 Drive',
+        shortTitle: 'Axle 4 – Drive',
         isSteer: false,
         isDual: true,
         left: [
-          { pos: 'Drive 2 (Outer Left)', wCode: 'W9' },
-          { pos: 'Drive 2 (Inner Left)', wCode: 'W10' }
+          { pos: 'Drive Axle (Outer Left)', wCode: 'W7' },
+          { pos: 'Drive Axle (Inner Left)', wCode: 'W8' }
         ],
         right: [
-          { pos: 'Drive 2 (Outer Right)', wCode: 'W11' },
-          { pos: 'Drive 2 (Inner Right)', wCode: 'W12' }
+          { pos: 'Drive Axle (Outer Right)', wCode: 'W9' },
+          { pos: 'Drive Axle (Inner Right)', wCode: 'W10' }
         ]
       },
       {
         id: 'A5',
-        label: 'A5 Tag',
-        shortTitle: 'Axle 5 – Tag Lift',
+        label: 'A5 Rear',
+        shortTitle: 'Axle 5 – Rear',
         isSteer: false,
-        isDual: false,
-        left: [{ pos: 'Tag Axle (Left)', wCode: 'W13' }],
-        right: [{ pos: 'Tag Axle (Right)', wCode: 'W14' }]
+        isDual: true,
+        left: [
+          { pos: 'Rear Axle (Outer Left)', wCode: 'W11' },
+          { pos: 'Rear Axle (Inner Left)', wCode: 'W12' }
+        ],
+        right: [
+          { pos: 'Rear Axle (Outer Right)', wCode: 'W13' },
+          { pos: 'Rear Axle (Inner Right)', wCode: 'W14' }
+        ]
       }
     ]
   },
@@ -370,9 +370,9 @@ const AXLE_X_MAP = {
   '6W': [84, 486],
   '10W': [84, 418, 494],
   '12W': [84, 178, 418, 494],
-  '14W': [84, 178, 360, 430, 500],
-  '16W': [84, 178, 360, 430, 500],
-  '18W': [84, 184, 290, 396, 502]
+  '14W': [84, 178, 345, 425, 502],
+  '16W': [84, 178, 355, 428, 501],
+  '18W': [84, 195, 348, 424, 500]
 };
 
 const getSynchronizedAxles = (wheelConfig, axles) => {
@@ -489,11 +489,11 @@ export const TankerTruckBlueprint2D = ({
               <stop offset="0%" stopColor="#334155" />
               <stop offset="100%" stopColor="#1e293b" />
             </linearGradient>
-            {/* Real Metallic Blue Indian Commercial Cab */}
+            {/* Authentic Indian Saffron-Orange Commercial Cab (Tata Signa / AL style) */}
             <linearGradient id="trkCabBlue" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" />
-              <stop offset="45%" stopColor="#2563eb" />
-              <stop offset="100%" stopColor="#1e3a8a" />
+              <stop offset="0%" stopColor="#fb923c" />
+              <stop offset="48%" stopColor="#ea580c" />
+              <stop offset="100%" stopColor="#9a3412" />
             </linearGradient>
             <linearGradient id="trkGlassGrad" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#bae6fd" />
@@ -640,13 +640,14 @@ export const TankerTruckBlueprint2D = ({
               <line x1="274" y1="25" x2="274" y2="89" stroke="#64748b" strokeWidth="1.2" opacity="0.55" />
               <line x1="418" y1="25" x2="418" y2="89" stroke="#64748b" strokeWidth="1.2" opacity="0.55" />
 
-              {/* Orange Safety Stripe */}
-              <rect x="145" y="55" width="404" height="7" fill="#f59e0b" opacity="0.92" />
+              {/* Orange & Navy OMM MAA Safety Stripes */}
+              <rect x="145" y="53" width="404" height="5" fill="#ea580c" opacity="0.95" />
+              <rect x="145" y="59" width="404" height="3.5" fill="#0b2545" opacity="0.9" />
 
               {/* Tanker Badge & TT Number Plate */}
-              <rect x="283" y="34" width="128" height="17" rx="4" fill="#0f172a" opacity="0.84" />
+              <rect x="283" y="34" width="128" height="17" rx="3" fill="#0b2545" opacity="0.92" />
               <text x="347" y="46" textAnchor="middle" fill="#f8fafc" fontSize="9.5" fontWeight="800" letterSpacing="1.1">
-                {ttNumber || 'MLV TANKER'}
+                {ttNumber || 'OMM MAA TANKER'}
               </text>
 
               {/* Hazard Diamond Placard */}
