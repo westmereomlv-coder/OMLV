@@ -1975,9 +1975,9 @@
 .bpTopCabShell {
   width: 100%;
   height: 84px;
-  background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 52%, #3b82f6 100%);
-  border: 1.5px solid #1e3a8a;
-  border-radius: 14px 6px 6px 14px;
+  background: linear-gradient(90deg, #c2410c 0%, #ea580c 52%, #fb923c 100%);
+  border: 1.5px solid #9a3412;
+  border-radius: 10px 4px 4px 10px;
   display: flex;
   align-items: center;
   gap: 6px;

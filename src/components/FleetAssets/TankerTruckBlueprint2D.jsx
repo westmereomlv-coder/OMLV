@@ -366,20 +366,20 @@ const TRUCK_VIEW_WIDTH = 640;
  * BOTH the 2D Animated Side View above and the Top-View Chassis below,
  * matching the Indian Commercial Truck wheel-placement blueprint (6W..18W).
  */
-const AXLE_X_MAP = {
-  '6W': [84, 486],
-  '10W': [84, 418, 494],
-  '12W': [84, 178, 418, 494],
-  '14W': [84, 178, 345, 425, 502],
-  '16W': [84, 178, 355, 428, 501],
-  '18W': [84, 195, 348, 424, 500]
+const TRUCK_BODY_DIMS = {
+  '6W':  { tankerWidth: 256, chassisWidth: 356, railsWidth: 378, rearX: 404, spareX: 446, axles: [84, 344] },
+  '10W': { tankerWidth: 334, chassisWidth: 434, railsWidth: 456, rearX: 482, spareX: 524, axles: [84, 360, 434] },
+  '12W': { tankerWidth: 380, chassisWidth: 482, railsWidth: 506, rearX: 528, spareX: 570, axles: [84, 174, 405, 480] },
+  '14W': { tankerWidth: 406, chassisWidth: 514, railsWidth: 542, rearX: 554, spareX: 596, axles: [84, 178, 345, 425, 502] },
+  '16W': { tankerWidth: 406, chassisWidth: 514, railsWidth: 542, rearX: 554, spareX: 596, axles: [84, 178, 355, 428, 501] },
+  '18W': { tankerWidth: 410, chassisWidth: 518, railsWidth: 546, rearX: 558, spareX: 598, axles: [84, 195, 348, 424, 500] }
 };
 
 const getSynchronizedAxles = (wheelConfig, axles) => {
-  const coords = AXLE_X_MAP[wheelConfig] || AXLE_X_MAP['10W'];
+  const dims = TRUCK_BODY_DIMS[wheelConfig] || TRUCK_BODY_DIMS['10W'];
   return axles.map((a, idx) => ({
     ...a,
-    x: coords[idx] ?? 84 + idx * 100
+    x: dims.axles[idx] ?? 84 + idx * 100
   }));
 };
 
@@ -405,6 +405,7 @@ export const TankerTruckBlueprint2D = ({
   const openInfo = onOpenInfoModal || (() => setInternalInfoOpen(true));
 
   const cfg = TRUCK_BLUEPRINT_CONFIGS[wheelConfig] || TRUCK_BLUEPRINT_CONFIGS['10W'];
+  const dims = TRUCK_BODY_DIMS[wheelConfig] || TRUCK_BODY_DIMS['10W'];
   const axles = cfg.axles;
   const syncedAxles = getSynchronizedAxles(wheelConfig, axles);
   const sideWheels = syncedAxles;
@@ -573,7 +574,7 @@ export const TankerTruckBlueprint2D = ({
             )}
 
             {/* Heavy Steel Chassis I-Beam Frame */}
-            <rect x="44" y="96" width="514" height="9" rx="2" fill="#1e293b" stroke="#0f172a" strokeWidth="1" />
+            <rect x="44" y="96" width={dims.chassisWidth} height="9" rx="2" fill="#1e293b" stroke="#0f172a" strokeWidth="1" />
             {/* Compact Diesel Tank tucked cleanly between front & mid axles */}
             <rect x="220" y="97" width="38" height="12" rx="3" fill="#334155" stroke="#475569" strokeWidth="1" />
 
@@ -622,7 +623,7 @@ export const TankerTruckBlueprint2D = ({
               <rect
                 x="144"
                 y="24"
-                width="406"
+                width={dims.tankerWidth}
                 height="66"
                 rx="28"
                 fill="url(#trkTankCyl)"
@@ -631,27 +632,27 @@ export const TankerTruckBlueprint2D = ({
               />
 
               {/* Top Walk-Rail & 3 Manhole Hatch Domes */}
-              <line x1="184" y1="19" x2="510" y2="19" stroke="#64748b" strokeWidth="2" strokeLinecap="round" />
-              <rect x="200" y="17" width="28" height="7" rx="2" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
-              <rect x="333" y="17" width="28" height="7" rx="2" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
-              <rect x="464" y="17" width="28" height="7" rx="2" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
+              <line x1="184" y1="19" x2={144 + dims.tankerWidth - 36} y2="19" stroke="#64748b" strokeWidth="2" strokeLinecap="round" />
+              <rect x="195" y="17" width="26" height="7" rx="2" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
+              <rect x={144 + Math.round(dims.tankerWidth / 2) - 13} y="17" width="26" height="7" rx="2" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
+              <rect x={144 + dims.tankerWidth - 78} y="17" width="26" height="7" rx="2" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
 
               {/* Compartment Seam Rings */}
-              <line x1="274" y1="25" x2="274" y2="89" stroke="#64748b" strokeWidth="1.2" opacity="0.55" />
-              <line x1="418" y1="25" x2="418" y2="89" stroke="#64748b" strokeWidth="1.2" opacity="0.55" />
+              <line x1={144 + Math.round(dims.tankerWidth * 0.33)} y1="25" x2={144 + Math.round(dims.tankerWidth * 0.33)} y2="89" stroke="#64748b" strokeWidth="1.2" opacity="0.55" />
+              <line x1={144 + Math.round(dims.tankerWidth * 0.67)} y1="25" x2={144 + Math.round(dims.tankerWidth * 0.67)} y2="89" stroke="#64748b" strokeWidth="1.2" opacity="0.55" />
 
               {/* Orange & Navy OMM MAA Safety Stripes */}
-              <rect x="145" y="53" width="404" height="5" fill="#ea580c" opacity="0.95" />
-              <rect x="145" y="59" width="404" height="3.5" fill="#0b2545" opacity="0.9" />
+              <rect x="145" y="53" width={dims.tankerWidth - 2} height="5" fill="#ea580c" opacity="0.95" />
+              <rect x="145" y="59" width={dims.tankerWidth - 2} height="3.5" fill="#0b2545" opacity="0.9" />
 
               {/* Tanker Badge & TT Number Plate */}
-              <rect x="283" y="34" width="128" height="17" rx="3" fill="#0b2545" opacity="0.92" />
-              <text x="347" y="46" textAnchor="middle" fill="#f8fafc" fontSize="9.5" fontWeight="800" letterSpacing="1.1">
+              <rect x={144 + Math.round(dims.tankerWidth / 2) - 64} y="34" width="128" height="17" rx="3" fill="#0b2545" opacity="0.92" />
+              <text x={144 + Math.round(dims.tankerWidth / 2)} y="46" textAnchor="middle" fill="#f8fafc" fontSize="9.5" fontWeight="800" letterSpacing="1.1">
                 {ttNumber || 'OMM MAA TANKER'}
               </text>
 
               {/* Hazard Diamond Placard */}
-              <g transform="translate(504, 58) rotate(45)">
+              <g transform={`translate(${144 + dims.tankerWidth - 46}, 58) rotate(45)`}>
                 <rect x="-8" y="-8" width="16" height="16" rx="1.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
               </g>
 
@@ -702,7 +703,7 @@ export const TankerTruckBlueprint2D = ({
               className={styles.bpSyncedRails}
               style={{
                 left: `${(46 / TRUCK_VIEW_WIDTH) * 100}%`,
-                width: `${(542 / TRUCK_VIEW_WIDTH) * 100}%`
+                width: `${(dims.railsWidth / TRUCK_VIEW_WIDTH) * 100}%`
               }}
             />
 
@@ -725,12 +726,12 @@ export const TankerTruckBlueprint2D = ({
               <div className={styles.bpTopCabMirrorBottom} />
             </div>
 
-            {/* Cylindrical Silver Tanker locked 1:1 to Side-View Tanker X (144..550) */}
+            {/* Cylindrical Silver Tanker locked 1:1 to Side-View Tanker X */}
             <div
               className={styles.bpTankerHoloOutline}
               style={{
                 left: `${(144 / TRUCK_VIEW_WIDTH) * 100}%`,
-                width: `${(406 / TRUCK_VIEW_WIDTH) * 100}%`
+                width: `${(dims.tankerWidth / TRUCK_VIEW_WIDTH) * 100}%`
               }}
             >
               <span className={styles.bpHoloCap} />
@@ -743,7 +744,7 @@ export const TankerTruckBlueprint2D = ({
             {/* Rear Underrun Guard Bumper */}
             <div
               className={styles.bpRearTailBar}
-              style={{ left: `${(554 / TRUCK_VIEW_WIDTH) * 100}%` }}
+              style={{ left: `${(dims.rearX / TRUCK_VIEW_WIDTH) * 100}%` }}
             />
 
             {/* Synchronized Axles (Exact 1:1 horizontal centers with Side View wheels) */}
@@ -769,7 +770,7 @@ export const TankerTruckBlueprint2D = ({
             {/* Rear Stepney / Spare Slot cleanly behind Tanker Rear */}
             <div
               className={`${styles.bpAxleColumn} ${styles.bpSyncedAxleColumn}`}
-              style={{ left: `${(596 / TRUCK_VIEW_WIDTH) * 100}%` }}
+              style={{ left: `${(dims.spareX / TRUCK_VIEW_WIDTH) * 100}%` }}
             >
               <div className={styles.bpAxleSidePair} style={{ visibility: 'hidden' }}>
                 <span className={styles.bpTyrePod} />
