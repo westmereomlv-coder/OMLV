@@ -27,7 +27,8 @@ import {
   MessageSquare,
   KeyRound,
   FolderOpen,
-  GitBranch
+  GitBranch,
+  Send
 } from 'lucide-react';
 
 export const NAVIGATION_ITEMS = [
@@ -163,14 +164,15 @@ export const NAVIGATION_ITEMS = [
     children: [
       { id: 'account-admin-suite', label: '1. Accounts Hub', icon: DollarSign, path: '/Account/AdminSuite', badge: 'Active' },
       { id: 'payment-received', label: '2. Payment Received', icon: CreditCard, path: '/Account/PaymentReceived' },
-      { id: 'vendor-payments', label: '3. Vendor Payments', icon: Fuel, path: '/Account/VendorPayments' },
-      { id: 'vehicle-khata', label: '4. Vehicle Ledger', icon: BookOpen, path: '/Account/VehicleKhata' },
-      { id: 'emi-payment-index', label: '5. EMI Payment', icon: CreditCard, path: '/Emipayment/Index', badge: 'Active' },
-      { id: 'account-ledger', label: '6. Ledger Master', icon: BookOpen, path: '/AccountLedger/Index' },
-      { id: 'monthly-report', label: '7. Monthly Report', icon: FileText, path: '/Reports/Monthly', badge: 'Verify' },
-      { id: 'bank-reconciliation', label: '8. Bank Reconciliation', icon: Scale, path: '/Accounts/BankReconciliation', badge: '2-Excel' },
-      { id: 'bank-flow-diagram', label: '9. Bank Flow (ER Diagram)', icon: GitBranch, path: '/Accounts/BankFlow', badge: 'Flow' },
-      { id: 'minaki-agro', label: '10. Minaki Agro Agency', icon: Store, path: '/Agro/Minaki', badge: 'Separate' }
+      { id: 'vendor-payments', label: '3. Vendor Payments', icon: Send, path: '/Account/VendorPayments' },
+      { id: 'petrol-pump-management', label: '4. Petrol Pump Management', icon: Fuel, path: '/Account/PetrolPump' },
+      { id: 'vehicle-khata', label: '5. Vehicle Ledger', icon: BookOpen, path: '/Account/VehicleKhata' },
+      { id: 'emi-payment-index', label: '6. EMI Payment', icon: CreditCard, path: '/Emipayment/Index', badge: 'Active' },
+      { id: 'account-ledger', label: '7. Ledger Master', icon: BookOpen, path: '/AccountLedger/Index' },
+      { id: 'monthly-report', label: '8. Monthly Report', icon: FileText, path: '/Reports/Monthly', badge: 'Verify' },
+      { id: 'bank-reconciliation', label: '9. Bank Reconciliation', icon: Scale, path: '/Accounts/BankReconciliation', badge: '2-Excel' },
+      { id: 'bank-flow-diagram', label: '10. Bank Flow (ER Diagram)', icon: GitBranch, path: '/Accounts/BankFlow', badge: 'Flow' },
+      { id: 'minaki-agro', label: '11. Minaki Agro Agency', icon: Store, path: '/Agro/Minaki', badge: 'Separate' }
     ]
   },
   {

@@ -721,6 +721,13 @@ export const PAGES_CONFIG = {
     data: []
   },
 
+  'petrol-pump-management': {
+    title: 'Petrol Pump Management',
+    category: 'Accounts',
+    columns: [],
+    data: []
+  },
+
   'icon-dashboard': {
     title: 'Icon Dashboard (OS App Launcher)',
     category: 'Dashboard',

@@ -1374,48 +1374,56 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   const pendingPumpOutletsCount = pumpVendorsList.filter(p => p.balance > 0).length;
   const totalMonthFuelPurchase = pumpTransactions.reduce((sum, p) => sum + Number(p.amount || 0), 0);
 
+  const isHubView = pageId === 'account-admin-suite';
+
   return (
     <div className={styles.suiteContainer}>
       <div className="omlv-toolbar">
-        <button
-          type="button"
-          className="omlv-btn"
-          onClick={() => setIsPriceUpdateModalOpen(true)}
-          title="Update Pump Diesel Price Rate"
-        >
-          <Fuel size={15} style={{ color: '#f59e0b' }} />
-          <span>Update Fuel PPU Rate</span>
-        </button>
-        <button
-          type="button"
-          className="omlv-btn omlv-btn-accent"
-          onClick={() => setIsDisburseModalOpen(true)}
-          title="Disburse Payment to Vendor from Company Bank Account"
-        >
-          <Send size={15} />
-          <span>Disburse Vendor Payment</span>
-        </button>
-        <button
-          type="button"
-          className="omlv-btn omlv-btn-primary"
-          onClick={() => {
-            if (activeTab === 'payment-received') setIsPaymentModalOpen(true);
-            else if (activeTab === 'credit-ledger') setIsCreditBillModalOpen(true);
-            else if (activeTab === 'vendor-payments') setIsPumpModalOpen(true);
-            else setIsPaymentModalOpen(true);
-          }}
-        >
-          <Plus size={15} />
-          <span>
-            {activeTab === 'payment-received'
-              ? 'Record Received Payment'
-              : activeTab === 'credit-ledger'
-                ? 'Add Credit Bill'
-                : activeTab === 'vendor-payments'
-                  ? 'Log Fuel Dispensing'
-                  : 'Record Entry'}
-          </span>
-        </button>
+        {(isHubView || activeTab === 'petrol-pump') && (
+          <button
+            type="button"
+            className="omlv-btn"
+            onClick={() => setIsPriceUpdateModalOpen(true)}
+            title="Update Pump Diesel Price Rate"
+          >
+            <Fuel size={15} style={{ color: '#f59e0b' }} />
+            <span>Update Fuel PPU Rate</span>
+          </button>
+        )}
+        {(isHubView || activeTab === 'vendor-payments') && (
+          <button
+            type="button"
+            className="omlv-btn omlv-btn-accent"
+            onClick={() => setIsDisburseModalOpen(true)}
+            title="Disburse Payment to Vendor from Company Bank Account"
+          >
+            <Send size={15} />
+            <span>Disburse Vendor Payment</span>
+          </button>
+        )}
+        {(isHubView || activeTab === 'payment-received' || activeTab === 'petrol-pump' || activeTab === 'credit-ledger') && (
+          <button
+            type="button"
+            className="omlv-btn omlv-btn-primary"
+            onClick={() => {
+              if (activeTab === 'payment-received') setIsPaymentModalOpen(true);
+              else if (activeTab === 'credit-ledger') setIsCreditBillModalOpen(true);
+              else if (activeTab === 'petrol-pump') setIsPumpModalOpen(true);
+              else setIsPaymentModalOpen(true);
+            }}
+          >
+            <Plus size={15} />
+            <span>
+              {activeTab === 'payment-received'
+                ? 'Record Received Payment'
+                : activeTab === 'credit-ledger'
+                  ? 'Add Credit Bill'
+                  : activeTab === 'petrol-pump'
+                    ? 'Log Fuel Request'
+                    : 'Record Entry'}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Real-time Pump Price Alert Banner (Section 4.3 requirement) */}
@@ -1441,8 +1449,9 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
         </div>
       )}
 
-      {/* KPI Cards Row */}
-      <div className={styles.kpiRow}>
+      {/* KPI Cards Row & 5-Tab Bar (Only shown in combined Accounts Hub, hidden on dedicated single-purpose pages) */}
+      {isHubView && (
+        <div className={styles.kpiRow}>
         <div className={styles.kpiCard}>
           <span className={styles.kpiLabel}>4.1 Payments Received</span>
           <span className={styles.kpiValue} style={{ color: '#0284c7' }}>
@@ -1472,8 +1481,10 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           <span className={styles.kpiSub}>After ₹{metrics.totalDisbursed.toLocaleString('en-IN')} disbursed</span>
         </div>
       </div>
+      )}
 
-      {/* Primary Tab Navigation matching PDF Specification */}
+      {/* Primary Tab Navigation (Only shown in combined Accounts Hub) */}
+      {isHubView && (
       <div className={styles.tabNav}>
         <button
           type="button"
@@ -1525,6 +1536,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           <span>5. Ledger Master</span>
         </button>
       </div>
+      )}
 
       {isLoading ? (
         <PageLoader message="Loading Accounts Hub, Vendor Ledgers & EMI Records..." />

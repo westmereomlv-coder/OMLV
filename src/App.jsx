@@ -723,7 +723,7 @@ export function App() {
             <IconDashboardView onNavigate={handleSelectPage} />
           ) : activePage === 'minaki-agro' ? (
             <MinakiAgroView />
-          ) : activePage === 'account-admin-suite' || activePage === 'payment-received' || activePage === 'credit-ledger' || activePage === 'vendor-payments' || activePage === 'emi-payment-index' ? (
+          ) : activePage === 'account-admin-suite' || activePage === 'payment-received' || activePage === 'credit-ledger' || activePage === 'vendor-payments' || activePage === 'petrol-pump-management' || activePage === 'emi-payment-index' ? (
             <AccountAdminSuiteView
               pageId={activePage}
               initialTab={
@@ -731,6 +731,8 @@ export function App() {
                   ? 'emi-management'
                   : activePage === 'payment-received'
                   ? 'payment-received'
+                  : activePage === 'petrol-pump-management'
+                  ? 'petrol-pump'
                   : activePage === 'credit-ledger'
                   ? 'credit-ledger'
                   : activePage === 'vendor-payments'

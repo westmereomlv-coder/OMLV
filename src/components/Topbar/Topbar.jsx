@@ -102,11 +102,8 @@ export const Topbar = ({
               <>
                 <button
                   type="button"
-                  className={`${styles.navShortcutBtn} ${activePage === 'account-admin-suite' ? styles.navShortcutActive : ''}`}
-                  onClick={() => {
-                    sessionStorage.setItem('omlv_tab_acct_hub', 'petrol-pump');
-                    if (onNavigate) onNavigate('account-admin-suite');
-                  }}
+                  className={`${styles.navShortcutBtn} ${activePage === 'petrol-pump-management' ? styles.navShortcutActive : ''}`}
+                  onClick={() => onNavigate && onNavigate('petrol-pump-management')}
                   title="Log Fuel Request & Petrol Pump Management"
                 >
                   <Users size={12} className={styles.navShortcutIcon} />
