@@ -54,12 +54,12 @@ export const BatteryManagementView = () => {
   const [customBrandInput, setCustomBrandInput] = useState('');
 
   const [formData, setFormData] = useState({
-    brand: 'Exide',
-    modelName: 'Exide Express 150Ah 12V',
+    brand: '',
+    modelName: '',
     srNo: '',
     purchaseDate: new Date().toISOString().slice(0, 10),
     purchaseAmt: '',
-    supplierName: 'Mahabir Heavy Spares & Battery Hub',
+    supplierName: '',
     warrantyPeriod: '',
     ttNumber: '',
     company: 'BPCL'
@@ -350,51 +350,29 @@ export const BatteryManagementView = () => {
                     </td>
                     <td>
                       {b.status === 'Active' && (
-                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                          <button
-                            type="button"
-                            className={styles.secondaryBtn}
-                            style={{ padding: '4px 8px', fontSize: '11px' }}
-                            onClick={() => {
+                        <select
+                          className={styles.formInput}
+                          style={{ padding: '5px 8px', fontSize: '12px', fontWeight: '700', minWidth: '145px' }}
+                          value=""
+                          onChange={(e) => {
+                            const act = e.target.value;
+                            if (act === 'SHIFT') {
                               setShiftingBattery(b);
                               setShiftForm({ targetTT: '', reason: '' });
-                            }}
-                            title="Shift to Another TT"
-                          >
-                            <ArrowRightLeft size={12} />
-                            <span>Shift</span>
-                          </button>
-
-                          {isUnderWarranty && (
-                            <button
-                              type="button"
-                              className={styles.secondaryBtn}
-                              style={{ padding: '4px 8px', fontSize: '11px', borderColor: '#4338ca', color: '#4338ca' }}
-                              onClick={() => {
-                                setClaimingBattery(b);
-                                setClaimForm({ replacementSrNo: '', replacementBrand: b.brand, replacementModel: b.modelName, claimNotes: '' });
-                              }}
-                              title="Warranty Claim & Swap"
-                            >
-                              <RotateCcw size={12} />
-                              <span>Claim</span>
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            className={styles.secondaryBtn}
-                            style={{ padding: '4px 8px', fontSize: '11px', borderColor: '#ef4444', color: '#dc2626' }}
-                            onClick={() => {
+                            } else if (act === 'CLAIM') {
+                              setClaimingBattery(b);
+                              setClaimForm({ replacementSrNo: '', replacementBrand: b.brand, replacementModel: b.modelName, claimNotes: '' });
+                            } else if (act === 'SCRAP') {
                               setScrappingBattery(b);
-                              setScrapForm({ scrapAmt: '', buyer: 'Maa Tarini Scrap Works', reason: 'Dead plates' });
-                            }}
-                            title="Scrap Battery"
-                          >
-                            <Trash2 size={12} />
-                            <span>Scrap</span>
-                          </button>
-                        </div>
+                              setScrapForm({ scrapAmt: '', buyer: '', reason: '' });
+                            }
+                          }}
+                        >
+                          <option value="">Status Action...</option>
+                          <option value="SHIFT">Shift (TT &amp; Reason)</option>
+                          {isUnderWarranty && <option value="CLAIM">Warranty Claim (Replace)</option>}
+                          <option value="SCRAP">Scrap Battery</option>
+                        </select>
                       )}
                     </td>
                   </tr>
@@ -567,14 +545,19 @@ export const BatteryManagementView = () => {
 
                 <div className={styles.formGroup}>
                   <label>Supplier Name (Vendor Master) *</label>
-                  <input
-                    type="text"
+                  <select
                     className={styles.formInput}
-                    placeholder="Supplier name"
                     value={formData.supplierName}
                     onChange={(e) => setFormData({ ...formData, supplierName: e.target.value })}
                     required
-                  />
+                  >
+                    <option value="">-- Select Supplier from Vendor Master --</option>
+                    {vendors.map((v) => (
+                      <option key={v.id} value={v.name}>
+                        {v.name} {v.vendorCategory ? `(${v.vendorCategory})` : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className={styles.formGrid2}>
