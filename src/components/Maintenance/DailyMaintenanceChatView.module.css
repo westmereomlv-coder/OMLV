@@ -1341,13 +1341,19 @@
 }
 
 .chatStage,
-.chatMain {
+.chatMain,
+.messagesStream {
   background-color: #0e6b58 !important;
   background-image: none !important;
 }
 
+.leftPanel .filterSection {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
 .leftPanel .sectionLabel {
-  color: #d1fae5 !important;
+  color: #ecfdf5 !important;
 }
 
 .chatTopBar {
