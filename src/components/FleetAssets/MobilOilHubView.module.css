@@ -43,59 +43,57 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: var(--primary);
   color: #ffffff;
   border: none;
   padding: 9px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);
+  transition: background-color 0.16s ease, transform 0.14s ease;
 }
 
 .primaryBtn:hover {
+  background: var(--primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(2, 132, 199, 0.3);
 }
 
 .secondaryBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #ffffff;
-  color: var(--text-primary, #0f172a);
-  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   padding: 9px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.16s ease;
 }
 
 .secondaryBtn:hover {
-  background: #f1f5f9;
+  background: var(--bg-surface-hover);
 }
 
 .addDrumBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #ecfdf5;
-  color: #059669;
-  border: 1px solid #a7f3d0;
+  background: var(--success-light);
+  color: var(--success);
+  border: 1px solid var(--success-border);
   padding: 9px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.16s ease;
 }
 
 .addDrumBtn:hover {
-  background: #d1fae5;
   transform: translateY(-1px);
 }
 
@@ -121,35 +119,34 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  background: #ffffff;
-  border: 1.5px solid var(--border-color, #e2e8f0);
-  border-radius: 24px;
+  padding: 7px 14px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
   font-size: 12.5px;
   font-weight: 700;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: all 0.16s ease;
 }
 
 .drumPill:hover {
-  border-color: #2563eb;
-  color: #2563eb;
-  background: #f0f9ff;
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
 }
 
 .drumPillActive {
-  background: #2563eb;
+  background: var(--primary);
   color: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
+  border-color: var(--primary);
 }
 
 .drumPillActive:hover {
-  background: #1d4ed8;
+  background: var(--primary-hover);
   color: #ffffff;
-  border-color: #1d4ed8;
+  border-color: var(--primary-hover);
 }
 
 .pillBadge {
@@ -259,12 +256,12 @@
 
 /* Multiple Drums Rack Section */
 .drumRackSection {
-  background: #ffffff;
-  border: 1px solid var(--border-color, #e2e8f0);
-  border-radius: 14px;
-  padding: 20px;
-  margin-bottom: 24px;
-  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-xs);
 }
 
 .drumRackHeader {
@@ -298,14 +295,14 @@
 }
 
 .drumCard {
-  background: #f8fafc;
-  border: 1.5px solid var(--border-color, #e2e8f0);
-  border-radius: 12px;
-  padding: 16px;
+  background: var(--bg-app);
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px;
   display: flex;
   flex-direction: column;
   position: relative;
-  transition: all 0.2s ease;
+  transition: all 0.16s ease;
   cursor: pointer;
 }
 
