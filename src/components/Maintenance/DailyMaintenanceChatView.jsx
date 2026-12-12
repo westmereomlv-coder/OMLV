@@ -707,50 +707,6 @@ export const DailyMaintenanceChatView = ({
             </button>
           </div>
 
-          {/* Date Filter */}
-          <div className={styles.filterSection}>
-            <div className={styles.sectionLabel}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Calendar size={12} />
-                Filter by Date
-              </span>
-              {dateFilter && (
-                <button type="button" onClick={() => setDateFilter('')} style={{ border: 'none', background: 'none', color: '#0284c7', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>
-                  Reset
-                </button>
-              )}
-            </div>
-            <div className={styles.chipRow}>
-              <button type="button" className={`${styles.filterChip} ${dateFilter === '' ? styles.filterChipActive : ''}`} onClick={() => setDateFilter('')}>All Dates</button>
-              <button type="button" className={`${styles.filterChip} ${dateFilter === todayKey ? styles.filterChipActive : ''}`} onClick={() => setDateFilter(todayKey)}>Today</button>
-              <button type="button" className={`${styles.filterChip} ${dateFilter === yesterdayKey ? styles.filterChipActive : ''}`} onClick={() => setDateFilter(yesterdayKey)}>Yesterday</button>
-            </div>
-            <input
-              type="date"
-              className={styles.smallInput}
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
-            />
-          </div>
-
-          {/* Tag & TT Filter */}
-          <div className={styles.filterSection}>
-            <div className={styles.sectionLabel}>
-              <span>Tag &amp; Vehicle Filter</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-              <select className={styles.smallInput} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
-                <option value="ALL">All Tags</option>
-                <option value="PINNED">📌 Pinned ({pinnedMessages.length})</option>
-                {CHAT_MESSAGE_TAGS.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
-              <select className={styles.smallInput} value={ttFilter} onChange={(e) => setTtFilter(e.target.value)}>
-                <option value="ALL">All TTs</option>
-                {tts.map(t => <option key={t.id} value={t.ttNumber}>{t.ttNumber}</option>)}
-              </select>
-            </div>
-          </div>
-
           {/* Members List */}
           <div className={styles.filterSection} style={{ borderBottom: 'none', paddingBottom: '6px' }}>
             <div className={styles.sectionLabel}>
@@ -818,10 +774,50 @@ export const DailyMaintenanceChatView = ({
             })}
           </div>
 
-          <div className={styles.sidebarGarageBanner} aria-hidden="true">
-            <DailyMaintAnimatedArt className={styles.sidebarGarageImg} />
-            <div className={styles.sidebarGarageFade} />
+          {/* Date Filter */}
+          <div className={styles.filterSection}>
+            <div className={styles.sectionLabel}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Calendar size={12} />
+                Filter by Date
+              </span>
+              {dateFilter && (
+                <button type="button" onClick={() => setDateFilter('')} style={{ border: 'none', background: 'none', color: '#0284c7', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>
+                  Reset
+                </button>
+              )}
+            </div>
+            <div className={styles.chipRow}>
+              <button type="button" className={`${styles.filterChip} ${dateFilter === '' ? styles.filterChipActive : ''}`} onClick={() => setDateFilter('')}>All Dates</button>
+              <button type="button" className={`${styles.filterChip} ${dateFilter === todayKey ? styles.filterChipActive : ''}`} onClick={() => setDateFilter(todayKey)}>Today</button>
+              <button type="button" className={`${styles.filterChip} ${dateFilter === yesterdayKey ? styles.filterChipActive : ''}`} onClick={() => setDateFilter(yesterdayKey)}>Yesterday</button>
+            </div>
+            <input
+              type="date"
+              className={styles.smallInput}
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+            />
           </div>
+
+          {/* Tag & TT Filter */}
+          <div className={styles.filterSection}>
+            <div className={styles.sectionLabel}>
+              <span>Tag &amp; Vehicle Filter</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+              <select className={styles.smallInput} value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                <option value="ALL">All Tags</option>
+                <option value="PINNED">📌 Pinned ({pinnedMessages.length})</option>
+                {CHAT_MESSAGE_TAGS.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <select className={styles.smallInput} value={ttFilter} onChange={(e) => setTtFilter(e.target.value)}>
+                <option value="ALL">All TTs</option>
+                {tts.map(t => <option key={t.id} value={t.ttNumber}>{t.ttNumber}</option>)}
+              </select>
+            </div>
+          </div>
+
         </aside>
       )}
 

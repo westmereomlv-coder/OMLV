@@ -71,8 +71,8 @@
 .leftPanel {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border-color, #e2e8f0);
-  background: var(--bg-surface, #ffffff);
+  border-right: 1px solid #064e46;
+  background: #0b5e4c;
   overflow: hidden;
   min-height: 0;
 }
@@ -1340,9 +1340,14 @@
   padding: 20px;
 }
 
+.chatStage,
 .chatMain {
   background-color: #0e6b58 !important;
   background-image: none !important;
+}
+
+.leftPanel .sectionLabel {
+  color: #d1fae5 !important;
 }
 
 .chatTopBar {
