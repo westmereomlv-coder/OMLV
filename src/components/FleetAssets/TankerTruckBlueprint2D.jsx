@@ -554,7 +554,7 @@ export const TankerTruckBlueprint2D = ({
           </g>
 
           {/* Ground Drop Shadow beneath Truck Chassis */}
-          <ellipse cx="305" cy="121" rx="260" ry="6" fill="#020617" opacity="0.42" />
+          <ellipse cx={44 + Math.round(dims.chassisWidth / 2)} cy="121" rx={Math.round(dims.chassisWidth / 2) + 6} ry="6" fill="#020617" opacity="0.42" />
 
           {/* TRUCK BODY GROUP (Gentle Suspension Float) */}
           <g className={isMoving ? styles.bpTruckBodyBounce : ''}>
@@ -617,8 +617,8 @@ export const TankerTruckBlueprint2D = ({
             {/* Realistic Brushed-Steel Cylindrical Oil Tanker Barrel (x = 144..550) */}
             <g>
               <rect x="180" y="86" width="16" height="12" fill="#334155" />
-              <rect x="336" y="86" width="16" height="12" fill="#334155" />
-              <rect x="492" y="86" width="16" height="12" fill="#334155" />
+              <rect x={144 + Math.round(dims.tankerWidth / 2) - 8} y="86" width="16" height="12" fill="#334155" />
+              <rect x={144 + dims.tankerWidth - 54} y="86" width="16" height="12" fill="#334155" />
 
               <rect
                 x="144"
@@ -657,8 +657,8 @@ export const TankerTruckBlueprint2D = ({
               </g>
 
               {/* Rear Underrun Bumper & Red Tail Light */}
-              <rect x="546" y="92" width="16" height="14" rx="2" fill="#1e293b" stroke="#0f172a" strokeWidth="1" />
-              <rect x="556" y="94" width="5" height="6" rx="1" fill="#ef4444" />
+              <rect x={144 + dims.tankerWidth - 2} y="92" width="16" height="14" rx="2" fill="#1e293b" stroke="#0f172a" strokeWidth="1" />
+              <rect x={144 + dims.tankerWidth + 8} y="94" width="5" height="6" rx="1" fill="#ef4444" />
             </g>
 
             {/* Real Counter-Clockwise Spinning Heavy Truck Wheels (synced to axle config) */}
