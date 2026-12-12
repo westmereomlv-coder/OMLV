@@ -735,6 +735,13 @@ export const PAGES_CONFIG = {
     data: []
   },
 
+  'software-flow-map': {
+    title: 'Software Flow & Connection Map',
+    category: 'Dashboard',
+    columns: [],
+    data: []
+  },
+
   'minaki-agro': {
     title: 'Minaki Agro Agency',
     category: 'Separate Module',

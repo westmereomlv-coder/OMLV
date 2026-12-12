@@ -43,6 +43,7 @@ import { MonthlyReportView } from './components/Reports/MonthlyReportView';
 import { BankReconciliationView } from './components/Accounts/BankReconciliationView';
 import { BankFlowDiagramView } from './components/Accounts/BankFlowDiagramView';
 import { IconDashboardView } from './components/Dashboard/IconDashboardView';
+import { SoftwareFlowMapView } from './components/Dashboard/SoftwareFlowMapView';
 import { MinakiAgroView } from './components/Agro/MinakiAgroView';
 import { seedService } from './services/seedService';
 import { authService } from './services/authService';
@@ -721,6 +722,8 @@ export function App() {
             <BankFlowDiagramView />
           ) : activePage === 'icon-dashboard' ? (
             <IconDashboardView onNavigate={handleSelectPage} />
+          ) : activePage === 'software-flow-map' ? (
+            <SoftwareFlowMapView onNavigate={handleSelectPage} />
           ) : activePage === 'minaki-agro' ? (
             <MinakiAgroView />
           ) : activePage === 'account-admin-suite' || activePage === 'payment-received' || activePage === 'credit-ledger' || activePage === 'vendor-payments' || activePage === 'petrol-pump-management' || activePage === 'emi-payment-index' ? (

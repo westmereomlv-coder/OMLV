@@ -40,6 +40,13 @@ export const NAVIGATION_ITEMS = [
     badge: 'Apps'
   },
   {
+    id: 'software-flow-map',
+    label: 'Software Flow Map (ER Tree)',
+    icon: GitBranch,
+    path: '/SoftwareFlowMap',
+    badge: 'Flow'
+  },
+  {
     id: 'daily-maintenance-dashboard',
     label: 'Daily Maintenance Dashboard',
     icon: Wrench,
