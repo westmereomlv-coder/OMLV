@@ -124,7 +124,7 @@ export const Sidebar = ({
           <img src="/omlv-logo.jpg" alt="OMM MAA" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '3px' }} />
         </div>
         {!isCollapsed && (
-          <div className={styles.brandInfo}>
+          <div className={styles.brandInfo} style={{ flex: 1 }}>
             <span className={styles.brandTitle}>
               {currentUser?.companyName ? currentUser.companyName : (isDailyMaintUser ? 'DAILY MAINT' : isGarageUser ? 'GARAGE PORTAL' : isSpareUser ? 'SPARE PORTAL' : 'LOGIVENTURE')}
             </span>
@@ -133,6 +133,28 @@ export const Sidebar = ({
             </span>
           </div>
         )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onToggleCollapse) onToggleCollapse();
+          }}
+          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          style={{
+            background: 'transparent',
+            border: '1px solid var(--sidebar-border)',
+            borderRadius: '4px',
+            color: 'var(--sidebar-text-muted)',
+            cursor: 'pointer',
+            padding: '4px 6px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginLeft: isCollapsed ? '0' : 'auto'
+          }}
+        >
+          {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+        </button>
         <button
           type="button"
           className={styles.mobileCloseBtn}
@@ -275,20 +297,6 @@ export const Sidebar = ({
             </div>
           </button>
         </div>
-      </div>
-
-      {/* Footer & Collapse Toggle */}
-      <div className={styles.sidebarFooter}>
-        <button
-          type="button"
-          className={styles.toggleBtn}
-          onClick={onToggleCollapse}
-          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-        >
-          {isCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-          {!isCollapsed && <span>Collapse</span>}
-        </button>
-        {!isCollapsed && <span className={styles.versionTag}>v2.4 Pro</span>}
       </div>
     </aside>
   );

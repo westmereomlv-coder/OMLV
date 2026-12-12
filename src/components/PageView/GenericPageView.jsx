@@ -5005,68 +5005,6 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
       )}
 
 
-      {/* Filter and Search Bar */}
-      <div className={styles.filterBar}>
-        <div className={styles.searchBox}>
-          <Search size={15} style={{ color: 'var(--text-muted)' }} />
-          <input
-            type="text"
-            placeholder="Search records in table..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        {hasDateFields && (
-          <DateRangeFilter
-            fromDate={filterFromDate}
-            toDate={filterToDate}
-            onFromChange={setFilterFromDate}
-            onToChange={setFilterToDate}
-            onClear={() => {
-              setFilterFromDate('');
-              setFilterToDate('');
-            }}
-          />
-        )}
-
-        <div className={styles.filterControls}>
-          <div className={styles.viewModeToggle}>
-            <button
-              type="button"
-              className={`${styles.viewModeBtn} ${mobileViewMode === 'cards' ? styles.viewModeBtnActive : ''}`}
-              onClick={() => setMobileViewMode('cards')}
-              title="Cards View"
-            >
-              <LayoutGrid size={13} />
-              <span>Cards</span>
-            </button>
-            <button
-              type="button"
-              className={`${styles.viewModeBtn} ${mobileViewMode === 'table' ? styles.viewModeBtnActive : ''}`}
-              onClick={() => setMobileViewMode('table')}
-              title="Table View"
-            >
-              <List size={13} />
-              <span>Table</span>
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className={styles.btnSecondary}
-            onClick={() => {
-              setSearchTerm('');
-              loadData();
-            }}
-            style={{ padding: '6px 12px', fontSize: '12px' }}
-          >
-            <RefreshCw size={13} />
-            <span>Refresh</span>
-          </button>
-        </div>
-      </div>
-
       {/* Freight Master Specialized Views, Folder Grid, or Standard Table Card */}
       {pageId === 'client-monthly-freight' ? (
         renderFreightMonthlySheetView()
@@ -5268,6 +5206,68 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                 No records found.
               </div>
             )}
+          </div>
+
+          {/* Unified Search, Date Filter & Refresh Bar inside Table Card */}
+          <div className={styles.filterBar}>
+            <div className={styles.searchBox}>
+              <Search size={15} style={{ color: 'var(--text-muted)' }} />
+              <input
+                type="text"
+                placeholder="Search records in table..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            {hasDateFields && (
+              <DateRangeFilter
+                fromDate={filterFromDate}
+                toDate={filterToDate}
+                onFromChange={setFilterFromDate}
+                onToChange={setFilterToDate}
+                onClear={() => {
+                  setFilterFromDate('');
+                  setFilterToDate('');
+                }}
+              />
+            )}
+
+            <div className={styles.filterControls}>
+              <div className={styles.viewModeToggle}>
+                <button
+                  type="button"
+                  className={`${styles.viewModeBtn} ${mobileViewMode === 'cards' ? styles.viewModeBtnActive : ''}`}
+                  onClick={() => setMobileViewMode('cards')}
+                  title="Cards View"
+                >
+                  <LayoutGrid size={13} />
+                  <span>Cards</span>
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.viewModeBtn} ${mobileViewMode === 'table' ? styles.viewModeBtnActive : ''}`}
+                  onClick={() => setMobileViewMode('table')}
+                  title="Table View"
+                >
+                  <List size={13} />
+                  <span>Table</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={() => {
+                  setSearchTerm('');
+                  loadData();
+                }}
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+              >
+                <RefreshCw size={13} />
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
 
           {/* Full Table View */}
