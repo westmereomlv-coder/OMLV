@@ -354,18 +354,36 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: var(--bg-app);
+  background: var(--bg-surface-hover);
   border: 1px solid var(--border-color);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   padding: 5px 10px;
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-md, 4px);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   line-height: 1.1;
   transition: all 0.18s ease;
   user-select: none;
+}
+
+.navShortcutBtn:nth-child(1) {
+  background: var(--success-light);
+  border-color: var(--success-border);
+  color: var(--success);
+}
+
+.navShortcutBtn:nth-child(2) {
+  background: var(--primary-light);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.navShortcutBtn:nth-child(3) {
+  background: var(--info-light);
+  border-color: var(--info-border);
+  color: var(--info);
 }
 
 .navShortcutBtn:hover {
