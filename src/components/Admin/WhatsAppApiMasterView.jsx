@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import styles from './WhatsAppApiMasterView.module.css';
 import { whatsappApiMasterService, DEFAULT_WA_MASTER_CONFIG } from '../../services/whatsappApiMasterService';
-import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone } from 'lucide-react';
+import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone, Loader2 } from 'lucide-react';
 
 export const WhatsAppApiMasterView = () => {
   const [config, setConfig] = useState(DEFAULT_WA_MASTER_CONFIG);
   const [drafts, setDrafts] = useState({});
   const [saving, setSaving] = useState(false);
+  const [testingModule, setTestingModule] = useState('');
+  const [addingModule, setAddingModule] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
 
   useEffect(() => {
@@ -34,21 +36,26 @@ export const WhatsAppApiMasterView = () => {
     const name = String(draft.name || '').trim() || 'Receiver';
     if (!phone) return;
 
-    const mod = config.modules[moduleKey];
-    const nextMod = {
-      ...mod,
-      receivers: [
-        ...(mod.receivers || []),
-        { id: `rx_${Date.now().toString().slice(-6)}`, name, phone, active: true }
-      ]
-    };
-    const nextConfig = {
-      ...config,
-      modules: { ...config.modules, [moduleKey]: nextMod }
-    };
-    setConfig(nextConfig);
-    setDrafts((prev) => ({ ...prev, [moduleKey]: { name: '', phone: '' } }));
-    await handleSaveAll(nextConfig);
+    setAddingModule(moduleKey);
+    try {
+      const mod = config.modules[moduleKey];
+      const nextMod = {
+        ...mod,
+        receivers: [
+          ...(mod.receivers || []),
+          { id: `rx_${Date.now().toString().slice(-6)}`, name, phone, active: true }
+        ]
+      };
+      const nextConfig = {
+        ...config,
+        modules: { ...config.modules, [moduleKey]: nextMod }
+      };
+      setConfig(nextConfig);
+      setDrafts((prev) => ({ ...prev, [moduleKey]: { name: '', phone: '' } }));
+      await handleSaveAll(nextConfig);
+    } finally {
+      setAddingModule('');
+    }
   };
 
   const handleToggleReceiver = async (moduleKey, rxId) => {
@@ -84,17 +91,23 @@ export const WhatsAppApiMasterView = () => {
   };
 
   const handleTestModule = async (moduleKey) => {
+    if (testingModule) return;
     const mod = config.modules[moduleKey];
     const draftPhone = String(drafts[moduleKey]?.phone || '').trim();
-    const res = await whatsappApiMasterService.sendModuleNotification(
-      moduleKey,
-      `✅ Test Notification from OMLV WhatsApp API Master (${mod.label})`,
-      draftPhone ? [draftPhone] : []
-    );
-    if (res.sent > 0) {
-      alert(`Test message sent to ${res.sent} receiver(s)!`);
-    } else {
-      alert(res.error || res.skipped || 'No message sent. Click + Add first & verify Vercel WhatsApp env vars.');
+    setTestingModule(moduleKey);
+    try {
+      const res = await whatsappApiMasterService.sendModuleNotification(
+        moduleKey,
+        `✅ Test Notification from OMLV WhatsApp API Master (${mod.label})`,
+        draftPhone ? [draftPhone] : []
+      );
+      if (res.sent > 0) {
+        alert(`Test message sent to ${res.sent} receiver(s)!`);
+      } else {
+        alert(res.error || res.skipped || 'No message sent. Click + Add first & verify Vercel WhatsApp env vars.');
+      }
+    } finally {
+      setTestingModule('');
     }
   };
 
@@ -113,9 +126,23 @@ export const WhatsAppApiMasterView = () => {
             <div className={styles.moduleTitle}>{mod.label}</div>
             <div className={styles.moduleDesc}>{mod.desc}</div>
           </div>
-          <button type="button" className={styles.btnSecondary} onClick={() => handleTestModule(moduleKey)}>
-            <Send size={12} />
-            <span>Test</span>
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            onClick={() => handleTestModule(moduleKey)}
+            disabled={testingModule === moduleKey}
+          >
+            {testingModule === moduleKey ? (
+              <>
+                <Loader2 size={12} className={styles.spin} />
+                <span>Sending...</span>
+              </>
+            ) : (
+              <>
+                <Send size={12} />
+                <span>Test</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -134,9 +161,23 @@ export const WhatsAppApiMasterView = () => {
             value={draft.phone || ''}
             onChange={(e) => setDrafts((p) => ({ ...p, [moduleKey]: { ...p[moduleKey], phone: e.target.value } }))}
           />
-          <button type="button" className={styles.btnPrimary} onClick={() => handleAddReceiver(moduleKey)}>
-            <Plus size={13} />
-            <span>Add</span>
+          <button
+            type="button"
+            className={styles.btnPrimary}
+            onClick={() => handleAddReceiver(moduleKey)}
+            disabled={addingModule === moduleKey}
+          >
+            {addingModule === moduleKey ? (
+              <>
+                <Loader2 size={13} className={styles.spin} />
+                <span>Adding...</span>
+              </>
+            ) : (
+              <>
+                <Plus size={13} />
+                <span>Add</span>
+              </>
+            )}
           </button>
         </div>
 
@@ -184,7 +225,7 @@ export const WhatsAppApiMasterView = () => {
           </p>
         </div>
         <button type="button" className={styles.btnPrimary} onClick={() => handleSaveAll()} disabled={saving}>
-          <Save size={14} />
+          {saving ? <Loader2 size={14} className={styles.spin} /> : <Save size={14} />}
           <span>{saving ? 'Saving...' : 'Save All Settings'}</span>
         </button>
       </div>
