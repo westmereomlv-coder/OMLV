@@ -121,7 +121,12 @@ export const whatsappApiMasterService = {
             to,
             text,
             senderKey: sender.key,
-            phoneNumberId: sender.phoneNumberId || undefined
+            phoneNumberId: sender.phoneNumberId || undefined,
+            templateName: mod.templateName || cfg.defaultTemplateName || '',
+            templateLanguage: mod.templateLanguage || cfg.defaultTemplateLanguage || 'en_US',
+            templateParams: mod.templateName || cfg.defaultTemplateName
+              ? (String(mod.templateName || cfg.defaultTemplateName).trim() === 'hello_world' ? [] : [text])
+              : []
           })
         }).catch((err) => {
           lastError = err?.message || 'Network error';

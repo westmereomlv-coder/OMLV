@@ -25,7 +25,10 @@ export default async function handler(req, res) {
     mediaBase64 = '',
     mediaName = '',
     mediaKind = '', // 'image' | 'document' | 'audio'
-    qrImageBase64 = '' // backwards compatibility
+    qrImageBase64 = '', // backwards compatibility
+    templateName = '',
+    templateLanguage = 'en_US',
+    templateParams = []
   } = req.body || {};
 
   const phoneNumberId = explicitPhoneId || (senderKey === 'secondary' ? secondaryPhoneId : primaryPhoneId);
@@ -143,6 +146,29 @@ export default async function handler(req, res) {
         to: recipient,
         type: 'audio',
         audio: { id: mediaId }
+      };
+    } else if (templateName) {
+      const cleanParams = (Array.isArray(templateParams) ? templateParams : [])
+        .map((p) => String(p ?? '').replace(/[\r\n\t]+/g, ' | ').trim().slice(0, 1000))
+        .filter(Boolean);
+      messagePayload = {
+        messaging_product: 'whatsapp',
+        to: recipient,
+        type: 'template',
+        template: {
+          name: String(templateName).trim(),
+          language: { code: String(templateLanguage || 'en_US').trim() },
+          ...(cleanParams.length > 0
+            ? {
+                components: [
+                  {
+                    type: 'body',
+                    parameters: cleanParams.map((val) => ({ type: 'text', text: val }))
+                  }
+                ]
+              }
+            : {})
+        }
       };
     } else {
       messagePayload = {

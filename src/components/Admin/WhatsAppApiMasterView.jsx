@@ -237,6 +237,34 @@ export const WhatsAppApiMasterView = () => {
         </div>
       )}
 
+      {/* First-Time Delivery Template Config */}
+      <div className={styles.moduleBox} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '4px' }}>
+        <div style={{ flex: '1 1 280px' }}>
+          <div className={styles.moduleTitle}>Meta Approved Template (First-Time Delivery without &quot;Hi&quot;)</div>
+          <div className={styles.moduleDesc}>
+            Enter an approved Meta template name (e.g. <code>hello_world</code> to test, or your Utility template with <code>{'{{1}}'}</code> body variable). Leave blank for 24h free-form text.
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            className={styles.input}
+            style={{ width: '210px' }}
+            placeholder="Template (e.g. hello_world)"
+            value={config.defaultTemplateName || ''}
+            onChange={(e) => setConfig((prev) => ({ ...prev, defaultTemplateName: e.target.value }))}
+          />
+          <input
+            type="text"
+            className={styles.input}
+            style={{ width: '95px' }}
+            placeholder="en_US"
+            value={config.defaultTemplateLanguage || 'en_US'}
+            onChange={(e) => setConfig((prev) => ({ ...prev, defaultTemplateLanguage: e.target.value }))}
+          />
+        </div>
+      </div>
+
       <div className={styles.channelGrid}>
         {/* SENDER 1 */}
         <div className={styles.channelCard}>
