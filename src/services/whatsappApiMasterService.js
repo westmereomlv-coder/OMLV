@@ -112,6 +112,7 @@ export const whatsappApiMasterService = {
       if (allTargets.length === 0) return { sent: 0, skipped: 'No receivers configured' };
 
       let sent = 0;
+      let lastError = '';
       for (const to of allTargets) {
         const res = await fetch('/api/whatsapp-send', {
           method: 'POST',
@@ -122,10 +123,20 @@ export const whatsappApiMasterService = {
             senderKey: sender.key,
             phoneNumberId: sender.phoneNumberId || undefined
           })
-        }).catch(() => null);
-        if (res && res.ok) sent++;
+        }).catch((err) => {
+          lastError = err?.message || 'Network error';
+          return null;
+        });
+        if (res) {
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data?.ok) {
+            sent++;
+          } else {
+            lastError = data?.error || data?.message || `HTTP ${res.status}`;
+          }
+        }
       }
-      return { sent, total: allTargets.length };
+      return { sent, total: allTargets.length, error: lastError || undefined };
     } catch (err) {
       console.warn('[whatsappApiMaster] Notification skipped:', err?.message);
       return { sent: 0, error: err?.message };

@@ -85,14 +85,16 @@ export const WhatsAppApiMasterView = () => {
 
   const handleTestModule = async (moduleKey) => {
     const mod = config.modules[moduleKey];
+    const draftPhone = String(drafts[moduleKey]?.phone || '').trim();
     const res = await whatsappApiMasterService.sendModuleNotification(
       moduleKey,
-      `✅ Test Notification from OMLV WhatsApp API Master (${mod.label})`
+      `✅ Test Notification from OMLV WhatsApp API Master (${mod.label})`,
+      draftPhone ? [draftPhone] : []
     );
     if (res.sent > 0) {
       alert(`Test message sent to ${res.sent} receiver(s)!`);
     } else {
-      alert(res.skipped || res.error || 'No message sent. Add receiver numbers & verify Vercel WhatsApp env vars.');
+      alert(res.error || res.skipped || 'No message sent. Click + Add first & verify Vercel WhatsApp env vars.');
     }
   };
 
