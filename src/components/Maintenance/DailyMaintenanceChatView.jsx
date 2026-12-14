@@ -6,6 +6,7 @@ import {
 } from '../../services/maintenanceChatService';
 import { ttService } from '../../services/ttService';
 import { whatsappService } from '../../services/whatsappService';
+import { whatsappApiMasterService } from '../../services/whatsappApiMasterService';
 import { db } from '../../config/firebase';
 import { doc, getDoc } from 'firebase/firestore';
 import * as lamejs from '@breezystack/lamejs';
@@ -36,7 +37,6 @@ import {
   Minimize2,
   SmilePlus,
   IndianRupee,
-  Settings,
   FileText,
   Image as ImageIcon,
   UploadCloud
@@ -217,9 +217,7 @@ export const DailyMaintenanceChatView = ({
   const [activeReactionMsgId, setActiveReactionMsgId] = useState(null);
   const [activeChannel, setActiveChannel] = useState('whatsapp'); // 'whatsapp' (Daily Maintenance) | 'maint' (Team Chat)
   const [waMessages, setWaMessages] = useState([]);
-  const [waPayerPhone, setWaPayerPhone] = useState('');
-  const [isWaSettingsOpen, setIsWaSettingsOpen] = useState(false);
-  const [waPayerDraft, setWaPayerDraft] = useState('');
+  const [waReceivers, setWaReceivers] = useState([]);
   const [waAmount, setWaAmount] = useState('');
   const [waStatusBanner, setWaStatusBanner] = useState('');
   const [attachmentDocument, setAttachmentDocument] = useState('');
@@ -257,17 +255,19 @@ export const DailyMaintenanceChatView = ({
   const loadInitial = async () => {
     setIsLoading(true);
     try {
-      const [msgs, waList, savedPayerPhone, eligibleUsers, ttList] = await Promise.all([
+      const [msgs, waList, waMasterCfg, eligibleUsers, ttList] = await Promise.all([
         maintenanceChatService.listMessages(),
         whatsappService.listMessages().catch(() => []),
-        whatsappService.getPayerPhone().catch(() => ''),
+        whatsappApiMasterService.getConfig().catch(() => null),
         maintenanceChatService.listEligibleMembers(),
         ttService.listTTs({}, false).catch(() => [])
       ]);
       setMessages(msgs);
       setWaMessages(waList);
-      setWaPayerPhone(savedPayerPhone);
-      setWaPayerDraft(savedPayerPhone);
+      const activeDailyRx = (waMasterCfg?.modules?.['daily-maintenance']?.receivers || []).filter(
+        (r) => r.active !== false && r.phone
+      );
+      setWaReceivers(activeDailyRx);
       setMembers(eligibleUsers);
       setTts((ttList || []).filter(t => t.isActive !== false && t.status !== 'Sold' && t.status !== 'Scrap'));
     } catch (err) {
@@ -517,7 +517,6 @@ export const DailyMaintenanceChatView = ({
         });
 
         const waRes = await whatsappService.sendPaymentRequest({
-          to: waPayerPhone,
           requestId,
           amount: waAmount,
           ttNumber: selectedTT,
@@ -701,7 +700,7 @@ export const DailyMaintenanceChatView = ({
               <div className={styles.memberMeta}>
                 <div className={styles.memberName}>Daily Maintenance</div>
                 <div className={styles.memberRole}>
-                  {waPayerPhone ? `+${waPayerPhone}` : 'API Channel'} &bull; {waMessages.length} Msg(s)
+                  {waReceivers.length > 0 ? `${waReceivers.length} Receiver(s)` : 'API Master'} &bull; {waMessages.length} Msg(s)
                 </div>
               </div>
             </button>
@@ -889,27 +888,13 @@ export const DailyMaintenanceChatView = ({
               </div>
               <div className={styles.chatTitleSub}>
                 {activeChannel === 'whatsapp'
-                  ? `Payer: ${waPayerPhone ? `+${waPayerPhone}` : 'Default (.env)'} • ${filteredMessages.length} Msg(s)`
+                  ? `${waReceivers.length > 0 ? `${waReceivers.length} Receiver(s) via WhatsApp API Master` : 'Configure receivers in WhatsApp API Master'} • ${filteredMessages.length} Msg(s)`
                   : `${members.length} Team Members • ${filteredMessages.length} Msg(s)`}
               </div>
             </div>
           </div>
 
           <div className={styles.chatTopBarActions}>
-            {activeChannel === 'whatsapp' && (
-              <button
-                type="button"
-                className={styles.miniActionBtn}
-                style={{ padding: '7px 9px' }}
-                onClick={() => {
-                  setWaPayerDraft(waPayerPhone);
-                  setIsWaSettingsOpen(true);
-                }}
-                title="Change Payer WhatsApp Number"
-              >
-                <Settings size={14} />
-              </button>
-            )}
             {hasActiveFilters && (
               <button
                 type="button"
@@ -1431,49 +1416,6 @@ export const DailyMaintenanceChatView = ({
               </a>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Payer Phone Settings Modal */}
-      {isWaSettingsOpen && (
-        <div className={styles.lightboxOverlay} onClick={() => setIsWaSettingsOpen(false)}>
-          <form
-            style={{ maxWidth: '380px', width: '92%', background: 'var(--bg-surface)', borderRadius: '16px', padding: '20px', border: '1px solid var(--border-color)', boxShadow: '0 20px 50px rgba(15,23,42,0.25)', display: 'flex', flexDirection: 'column', gap: '12px' }}
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const saved = await whatsappService.setPayerPhone(waPayerDraft);
-              setWaPayerPhone(saved);
-              setIsWaSettingsOpen(false);
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>Payer WhatsApp Settings</span>
-              <button type="button" onClick={() => setIsWaSettingsOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
-                <X size={17} />
-              </button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-              <label style={{ fontSize: '11.5px', fontWeight: '700', color: 'var(--text-secondary)' }}>
-                Payer WhatsApp Number (with country code, e.g. 919876543210)
-              </label>
-              <input
-                type="text"
-                className={styles.smallInput}
-                placeholder="Leave blank to use .env default"
-                value={waPayerDraft}
-                onChange={(e) => setWaPayerDraft(e.target.value)}
-              />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button type="button" className={styles.miniActionBtn} style={{ padding: '7px 12px' }} onClick={() => setIsWaSettingsOpen(false)}>
-                Cancel
-              </button>
-              <button type="submit" className={styles.sendBtn}>
-                Save Number
-              </button>
-            </div>
-          </form>
         </div>
       )}
     </div>

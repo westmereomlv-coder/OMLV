@@ -1,6 +1,7 @@
 import { dbHelper } from './dbHelper';
 import { db } from '../config/firebase';
 import { collection, onSnapshot, query, doc, getDoc, setDoc } from 'firebase/firestore';
+import { whatsappApiMasterService } from './whatsappApiMasterService';
 
 export const WA_CHAT_COLLECTION = 'whatsappPaymentMessages';
 const PAYER_PHONE_LS_KEY = 'omlv_wa_payer_phone';
@@ -124,32 +125,69 @@ export const whatsappService = {
     qrImageBase64 = ''
   }) => {
     try {
-      const response = await fetch('/api/whatsapp-send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          to,
-          requestId,
-          amount,
-          ttNumber,
-          companyName,
-          note,
-          senderName,
-          mediaBase64: mediaBase64 || qrImageBase64,
-          mediaName,
-          mediaKind
-        })
-      });
+      const waCfg = await whatsappApiMasterService.getConfig().catch(() => null);
+      const dailyMod = waCfg?.modules?.['daily-maintenance'];
+      const sender = waCfg?.senders?.[dailyMod?.senderKey || 'secondary'] || waCfg?.senders?.secondary;
+      const configuredReceivers = (dailyMod?.receivers || [])
+        .filter((r) => r.active !== false && r.phone)
+        .map((r) => String(r.phone).trim());
 
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      const targets = to
+        ? [String(to).trim()]
+        : configuredReceivers.length > 0
+          ? Array.from(new Set(configuredReceivers))
+          : [];
+
+      if (targets.length === 0) {
         return {
           ok: false,
-          configured: data?.configured ?? true,
-          error: data?.error || 'Failed to send WhatsApp message.'
+          configured: true,
+          error: 'No Daily Maintenance receivers configured in WhatsApp API Master.'
         };
       }
-      return data;
+
+      let lastData = null;
+      let lastError = '';
+      let sentCount = 0;
+
+      for (const targetPhone of targets) {
+        const response = await fetch('/api/whatsapp-send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: targetPhone,
+            senderKey: sender?.key || 'secondary',
+            phoneNumberId: sender?.phoneNumberId || undefined,
+            requestId,
+            amount,
+            ttNumber,
+            companyName,
+            note,
+            senderName,
+            mediaBase64: mediaBase64 || qrImageBase64,
+            mediaName,
+            mediaKind
+          })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        lastData = data;
+        if (response.ok && data?.ok !== false) {
+          sentCount++;
+        } else {
+          lastError = data?.error || data?.message || 'Failed to send WhatsApp message.';
+        }
+      }
+
+      if (sentCount === 0) {
+        return {
+          ok: false,
+          configured: lastData?.configured ?? true,
+          error: lastError || 'Failed to send WhatsApp message.'
+        };
+      }
+
+      return { ...(lastData || {}), ok: true, sentCount, totalTargets: targets.length };
     } catch (err) {
       return {
         ok: false,
