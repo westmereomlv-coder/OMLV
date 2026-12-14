@@ -97,7 +97,7 @@ export const whatsappApiMasterService = {
     return dbHelper.create(COLLECTION, payload, CONFIG_DOC_ID);
   },
 
-  sendModuleNotification: async (moduleKey, text, extraReceivers = []) => {
+  sendModuleNotification: async (moduleKey, text, extraReceivers = [], options = {}) => {
     try {
       const cfg = await whatsappApiMasterService.getConfig();
       const mod = cfg.modules?.[moduleKey];
@@ -111,6 +111,13 @@ export const whatsappApiMasterService = {
 
       if (allTargets.length === 0) return { sent: 0, skipped: 'No receivers configured' };
 
+      const effectiveTemplate = String(
+        options.templateName ?? mod.templateName ?? cfg.defaultTemplateName ?? ''
+      ).trim();
+      const effectiveLang = String(
+        options.templateLanguage ?? mod.templateLanguage ?? cfg.defaultTemplateLanguage ?? 'en_US'
+      ).trim();
+
       let sent = 0;
       let lastError = '';
       for (const to of allTargets) {
@@ -122,10 +129,10 @@ export const whatsappApiMasterService = {
             text,
             senderKey: sender.key,
             phoneNumberId: sender.phoneNumberId || undefined,
-            templateName: mod.templateName || cfg.defaultTemplateName || '',
-            templateLanguage: mod.templateLanguage || cfg.defaultTemplateLanguage || 'en_US',
-            templateParams: mod.templateName || cfg.defaultTemplateName
-              ? (String(mod.templateName || cfg.defaultTemplateName).trim() === 'hello_world' ? [] : [text])
+            templateName: effectiveTemplate,
+            templateLanguage: effectiveLang,
+            templateParams: effectiveTemplate
+              ? (effectiveTemplate === 'hello_world' ? [] : [text])
               : []
           })
         }).catch((err) => {
@@ -141,7 +148,7 @@ export const whatsappApiMasterService = {
           }
         }
       }
-      return { sent, total: allTargets.length, error: lastError || undefined };
+      return { sent, total: allTargets.length, templateUsed: effectiveTemplate || null, error: lastError || undefined };
     } catch (err) {
       console.warn('[whatsappApiMaster] Notification skipped:', err?.message);
       return { sent: 0, error: err?.message };

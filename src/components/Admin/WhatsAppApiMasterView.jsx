@@ -99,10 +99,18 @@ export const WhatsAppApiMasterView = () => {
       const res = await whatsappApiMasterService.sendModuleNotification(
         moduleKey,
         `✅ Test Notification from OMLV WhatsApp API Master (${mod.label})`,
-        draftPhone ? [draftPhone] : []
+        draftPhone ? [draftPhone] : [],
+        {
+          templateName: config.defaultTemplateName || '',
+          templateLanguage: config.defaultTemplateLanguage || 'en_US'
+        }
       );
       if (res.sent > 0) {
-        alert(`Test message sent to ${res.sent} receiver(s)!`);
+        alert(
+          res.templateUsed
+            ? `Test template "${res.templateUsed}" sent to ${res.sent} receiver(s)!`
+            : `Test text sent to ${res.sent} receiver(s)!`
+        );
       } else {
         alert(res.error || res.skipped || 'No message sent. Click + Add first & verify Vercel WhatsApp env vars.');
       }
