@@ -1,4 +1,5 @@
 import { dbHelper, generateId } from './dbHelper.js';
+import { whatsappApiMasterService } from './whatsappApiMasterService.js';
 import { vendorService } from './vendorService.js';
 import { garageService } from './garageService.js';
 import { spareService } from './spareService.js';
@@ -378,6 +379,15 @@ export const ledgerService = {
           closingBalance: nextClosing,
           updatedAt: new Date().toISOString()
         });
+
+        const catLower = String(disb.vendorCategory || '').toLowerCase();
+        const waMod = catLower.includes('spare') ? 'spare' : catLower.includes('garage') ? 'garage' : 'hsd-pump';
+        const prevDue = Math.max(0, opening + purchase - Number(matchedLedger.payment || 0));
+        const remBal = Math.max(0, nextClosing);
+        whatsappApiMasterService.sendModuleNotification(
+          waMod,
+          `💳 *Payment Processed*\nDear *${disb.vendorName}*,\nWe have processed a payment of *₹${disb.amount.toLocaleString('en-IN')}* from our end against your previous due of *₹${prevDue.toLocaleString('en-IN')}*.\nPaid Amount: *₹${disb.amount.toLocaleString('en-IN')}*\nRemaining Balance: *₹${remBal.toLocaleString('en-IN')}*\n\nPlease confirm receipt (Reply: *Received* / *Not Received*). — *OMM MAA Logiventures*`
+        ).catch(() => {});
       }
     } catch (err) {
       console.warn('Ledger Master sync failed on disbursement:', err);

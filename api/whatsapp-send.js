@@ -6,12 +6,16 @@ export default async function handler(req, res) {
   }
 
   const accessToken = process.env.WHATSAPP_ACCESS_TOKEN || '';
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
+  const primaryPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID || '';
+  const secondaryPhoneId = process.env.WHATSAPP_PHONE_NUMBER_ID_2 || '1537246492803716';
   const apiVersion = process.env.WHATSAPP_API_VERSION || 'v21.0';
   const defaultPayerPhone = process.env.WHATSAPP_PAYER_PHONE || '';
 
   const {
     to,
+    text = '',
+    senderKey = 'primary',
+    phoneNumberId: explicitPhoneId = '',
     requestId = `REQ-${Date.now().toString().slice(-6)}`,
     amount = '',
     ttNumber = '',
@@ -23,6 +27,8 @@ export default async function handler(req, res) {
     mediaKind = '', // 'image' | 'document' | 'audio'
     qrImageBase64 = '' // backwards compatibility
   } = req.body || {};
+
+  const phoneNumberId = explicitPhoneId || (senderKey === 'secondary' ? secondaryPhoneId : primaryPhoneId);
 
   const recipient = String(to || defaultPayerPhone).replace(/[^\d]/g, '');
 
@@ -45,13 +51,15 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'Payer WhatsApp phone number is missing.' });
   }
 
-  const captionLines = [
-    amount ? `*${companyName ? `${companyName} ` : ''}Payment Request*` : null,
-    amount ? `Amount: *₹${amount}*` : null,
-    ttNumber ? `TT No: *${ttNumber}${companyName ? ` (${companyName})` : ''}*` : null,
-    note ? note : null,
-    `— ${senderName}`
-  ].filter(Boolean);
+  const captionLines = text
+    ? [text]
+    : [
+        amount ? `*${companyName ? `${companyName} ` : ''}Payment Request*` : null,
+        amount ? `Amount: *₹${amount}*` : null,
+        ttNumber ? `TT No: *${ttNumber}${companyName ? ` (${companyName})` : ''}*` : null,
+        note ? note : null,
+        `— ${senderName}`
+      ].filter(Boolean);
 
   const caption = captionLines.join('\n') || `Message from ${senderName}`;
   const graphBase = `https://graph.facebook.com/${apiVersion}/${phoneNumberId}`;

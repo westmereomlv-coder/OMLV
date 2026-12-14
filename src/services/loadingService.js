@@ -4,6 +4,7 @@ import { plantService } from './plantService.js';
 import { roService } from './roService.js';
 import { freightService } from './freightService.js';
 import { hsdBalanceService } from './hsdBalanceService.js';
+import { whatsappApiMasterService } from './whatsappApiMasterService.js';
 
 // Default initial loading dispatches for BPCL, KCCL, and Reliance
 const DEFAULT_SAMPLE_LOADINGS = [];
@@ -210,6 +211,27 @@ export const loadingService = {
       } catch (err) {
         console.warn('[loadingService] Direct ledger sync note:', err);
       }
+    }
+
+    // Dual-Sender WhatsApp Notification (Sender 1: +91 97775 12555 -> tt-loading)
+    try {
+      const driverPhone = data.driverMobile || data.driverPhone || matchedTT?.driverMobile || matchedTT?.driverPhone || '-';
+      const fromLoc = data.fromLocation || data.from || data.plantName || '-';
+      const toLoc = data.toLocation || data.to || data.roName || data.depoName || '-';
+      const waMsg = [
+        `🚛 *TT Loading Dispatch*`,
+        `TT No: *${newLoading.ttNumber}*`,
+        `Driver: ${newLoading.driverName} (${driverPhone})`,
+        `Company: ${newLoading.company}${newLoading.subCompany ? ` / ${newLoading.subCompany}` : ''}`,
+        `Route: ${fromLoc} → ${toLoc}`,
+        `RTKM: ${newLoading.rtkm} km`,
+        `Est. Freight: ₹${Number(newLoading.estimatedFreight || 0).toLocaleString('en-IN')}`
+      ].join('\n');
+      whatsappApiMasterService.sendModuleNotification('tt-loading', waMsg).catch((e) => {
+        console.warn('[loadingService] WA notification skipped:', e?.message || e);
+      });
+    } catch (waErr) {
+      console.warn('[loadingService] WA notification error:', waErr);
     }
 
     return newLoading;

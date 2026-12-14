@@ -1,4 +1,5 @@
 import { dbHelper } from './dbHelper.js';
+import { whatsappApiMasterService } from './whatsappApiMasterService.js';
 
 const CARDS_COLLECTION = 'otpFuelCards';
 const RECHARGES_COLLECTION = 'otpCardRecharges';
@@ -352,6 +353,11 @@ export const otpFuelService = {
     } catch (err) {
       console.warn('[otpFuelService] Direct ledger sync note:', err);
     }
+
+    whatsappApiMasterService.sendModuleNotification(
+      'otp-hsd',
+      `⛽ *OTP - HSD Fueling Alert*\nTT No. *${entry.ttNumber}* has fuelled *${entry.litres} L* (₹${Number(entry.amount || 0).toLocaleString('en-IN')}) through OTP by Card *${entry.cardName || entry.cardNumber || entry.cardId}*`
+    ).catch(() => {});
 
     return entry;
   },

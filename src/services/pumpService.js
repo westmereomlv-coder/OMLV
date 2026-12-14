@@ -1,5 +1,6 @@
 import { dbHelper, generateId } from './dbHelper.js';
 import { userService } from './userService.js';
+import { whatsappApiMasterService } from './whatsappApiMasterService.js';
 
 export const DEFAULT_PETROL_PUMPS = [];
 
@@ -253,7 +254,32 @@ export const pumpService = {
       createdAt: new Date().toISOString()
     };
 
-    return dbHelper.create('fuelRequests', newRequest, docId);
+    const created = await dbHelper.create('fuelRequests', newRequest, docId);
+
+    // Dual-Sender WhatsApp Notification (Sender 1: +91 97775 12555 -> hsd-pump)
+    try {
+      const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+      const pumpDashboardLink = origin ? `${origin}/?page=petrol-pump-management` : 'Open OMLV Pump Dashboard';
+      const hsdLabel = newRequest.isTankFull ? 'Full Tank' : `${newRequest.requestedHsd} L`;
+      const waMsg = [
+        `⛽ *HSD Fuel Request*`,
+        `Pump: *${newRequest.pumpName}*`,
+        `TT No: *${newRequest.ttNumber}*`,
+        `HSD Requested: *${hsdLabel}*`,
+        newRequest.requestedUreaBuckets > 0 ? `Urea Buckets: ${newRequest.requestedUreaBuckets}` : null,
+        `Request No: ${newRequest.requestNo}`,
+        `After fueling, please fill the litres in our software:`,
+        `🔗 ${pumpDashboardLink}`
+      ].filter(Boolean).join('\n');
+      const extraReceivers = matchedPump?.mobile || matchedPump?.phone ? [matchedPump.mobile || matchedPump.phone] : [];
+      whatsappApiMasterService.sendModuleNotification('hsd-pump', waMsg, extraReceivers).catch((e) => {
+        console.warn('[pumpService] WA notification skipped:', e?.message || e);
+      });
+    } catch (waErr) {
+      console.warn('[pumpService] WA notification error:', waErr);
+    }
+
+    return created;
   },
 
   // Step 2: Pump Vendor Confirmation Card (Image 2)

@@ -44,6 +44,7 @@ import { BankReconciliationView } from './components/Accounts/BankReconciliation
 import { BankFlowDiagramView } from './components/Accounts/BankFlowDiagramView';
 import { IconDashboardView } from './components/Dashboard/IconDashboardView';
 import { SoftwareFlowMapView } from './components/Dashboard/SoftwareFlowMapView';
+import { WhatsAppApiMasterView } from './components/Admin/WhatsAppApiMasterView';
 import { MobileAppHome } from './components/Mobile/MobileAppHome';
 import mobileStyles from './components/Mobile/MobileAppHome.module.css';
 import { MinakiAgroView } from './components/Agro/MinakiAgroView';
@@ -784,6 +785,8 @@ export function App() {
             <IconDashboardView onNavigate={handleSelectPage} />
           ) : activePage === 'software-flow-map' ? (
             <SoftwareFlowMapView onNavigate={handleSelectPage} />
+          ) : activePage === 'whatsapp-api-master' ? (
+            <WhatsAppApiMasterView />
           ) : activePage === 'minaki-agro' ? (
             <MinakiAgroView />
           ) : activePage === 'account-admin-suite' || activePage === 'payment-received' || activePage === 'credit-ledger' || activePage === 'vendor-payments' || activePage === 'petrol-pump-management' || activePage === 'emi-payment-index' ? (

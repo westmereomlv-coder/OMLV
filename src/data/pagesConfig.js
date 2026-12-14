@@ -742,6 +742,13 @@ export const PAGES_CONFIG = {
     data: []
   },
 
+  'whatsapp-api-master': {
+    title: 'WhatsApp API Master',
+    category: 'User Setting',
+    columns: [],
+    data: []
+  },
+
   'minaki-agro': {
     title: 'Minaki Agro Agency',
     category: 'Separate Module',
