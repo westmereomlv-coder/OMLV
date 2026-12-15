@@ -276,7 +276,19 @@ export const pumpService = {
         `🔗 ${pumpDashboardLink}`
       ].filter(Boolean).join('\n');
       const extraReceivers = matchedPump?.mobile || matchedPump?.phone ? [matchedPump.mobile || matchedPump.phone] : [];
-      whatsappApiMasterService.sendModuleNotification('hsd-pump', waMsg, extraReceivers).catch((e) => {
+      whatsappApiMasterService.sendModuleNotification('hsd-pump', waMsg, extraReceivers, {
+        variables: {
+          pumpName: newRequest.pumpName,
+          ttNumber: newRequest.ttNumber,
+          hsdLitres: hsdLabel,
+          ureaBuckets: String(newRequest.requestedUreaBuckets || 0),
+          requestNo: newRequest.requestNo,
+          dashboardLink,
+          paidAmount: '-',
+          previousDue: '-',
+          remainingBalance: '-'
+        }
+      }).catch((e) => {
         console.warn('[pumpService] WA notification skipped:', e?.message || e);
       });
     } catch (waErr) {

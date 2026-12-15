@@ -227,9 +227,23 @@ export const loadingService = {
         `RTKM: ${newLoading.rtkm} km`,
         `Est. Freight: ₹${Number(newLoading.estimatedFreight || 0).toLocaleString('en-IN')}`
       ].join('\n');
-      whatsappApiMasterService.sendModuleNotification('tt-loading', waMsg).catch((e) => {
-        console.warn('[loadingService] WA notification skipped:', e?.message || e);
-      });
+      whatsappApiMasterService
+        .sendModuleNotification('tt-loading', waMsg, [], {
+          variables: {
+            ttNumber: newLoading.ttNumber,
+            driverName: newLoading.driverName,
+            driverPhone,
+            company: newLoading.company,
+            subCompany: newLoading.subCompany || '-',
+            fromLocation: fromLoc,
+            toLocation: toLoc,
+            rtkm: newLoading.rtkm,
+            estimatedFreight: `₹${Number(newLoading.estimatedFreight || 0).toLocaleString('en-IN')}`
+          }
+        })
+        .catch((e) => {
+          console.warn('[loadingService] WA notification skipped:', e?.message || e);
+        });
 
       // Sender 2 (+91 81148 84777 -> ro-master): Polished TT Dispatch Alert to Destination RO / Pump
       const allROs = await roService.listROs({}, false).catch(() => []);
@@ -256,7 +270,16 @@ export const loadingService = {
         `Please coordinate with the driver for smooth unloading.`
       ].join('\n');
       whatsappApiMasterService
-        .sendModuleNotification('ro-master', roMsg, roPumpPhone ? [roPumpPhone] : [])
+        .sendModuleNotification('ro-master', roMsg, roPumpPhone ? [roPumpPhone] : [], {
+          variables: {
+            roName: matchedRO?.roName || toLoc || 'Destination Pump',
+            ttNumber: newLoading.ttNumber,
+            driverName: newLoading.driverName,
+            driverPhone,
+            managerPhone,
+            officePhone
+          }
+        })
         .catch((e) => {
           console.warn('[loadingService] RO Master WA notification skipped:', e?.message || e);
         });

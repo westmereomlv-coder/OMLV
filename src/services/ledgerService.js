@@ -386,7 +386,19 @@ export const ledgerService = {
         const remBal = Math.max(0, nextClosing);
         whatsappApiMasterService.sendModuleNotification(
           waMod,
-          `💳 *Payment Processed*\nDear *${disb.vendorName}*,\nWe have processed a payment of *₹${disb.amount.toLocaleString('en-IN')}* from our end against your previous due of *₹${prevDue.toLocaleString('en-IN')}*.\nPaid Amount: *₹${disb.amount.toLocaleString('en-IN')}*\nRemaining Balance: *₹${remBal.toLocaleString('en-IN')}*\n\nPlease confirm receipt (Reply: *Received* / *Not Received*). — *OMM MAA Logiventures*`
+          `💳 *Payment Processed*\nDear *${disb.vendorName}*,\nWe have processed a payment of *₹${disb.amount.toLocaleString('en-IN')}* from our end against your previous due of *₹${prevDue.toLocaleString('en-IN')}*.\nPaid Amount: *₹${disb.amount.toLocaleString('en-IN')}*\nRemaining Balance: *₹${remBal.toLocaleString('en-IN')}*\n\nPlease confirm receipt (Reply: *Received* / *Not Received*). — *OMM MAA Logiventures*`,
+          [],
+          {
+            variables: {
+              vendorName: disb.vendorName,
+              pumpName: disb.vendorName,
+              billNo: disb.referenceNo || disb.id || '-',
+              previousDue: `₹${prevDue.toLocaleString('en-IN')}`,
+              paidAmount: `₹${disb.amount.toLocaleString('en-IN')}`,
+              remainingBalance: `₹${remBal.toLocaleString('en-IN')}`,
+              companyName: 'OMM MAA Logiventures'
+            }
+          }
         ).catch(() => {});
       }
     } catch (err) {

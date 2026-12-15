@@ -1,7 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import styles from './WhatsAppApiMasterView.module.css';
-import { whatsappApiMasterService, DEFAULT_WA_MASTER_CONFIG } from '../../services/whatsappApiMasterService';
-import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone, Loader2, RefreshCw, Pencil, Check, X } from 'lucide-react';
+import {
+  whatsappApiMasterService,
+  DEFAULT_WA_MASTER_CONFIG,
+  WA_MODULE_FIELDS,
+  interpolateWaTemplate
+} from '../../services/whatsappApiMasterService';
+import { RightDetailsDrawer } from '../Common/RightDetailsDrawer';
+import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone, Loader2, RefreshCw, Pencil, Check, X, FileCode2, RotateCcw } from 'lucide-react';
 
 export const WhatsAppApiMasterView = () => {
   const [config, setConfig] = useState(DEFAULT_WA_MASTER_CONFIG);
@@ -11,6 +17,9 @@ export const WhatsAppApiMasterView = () => {
   const [testingModule, setTestingModule] = useState('');
   const [addingModule, setAddingModule] = useState('');
   const [editingRx, setEditingRx] = useState(null); // { moduleKey, id, name, phone }
+  const [templateEditorKey, setTemplateEditorKey] = useState('');
+  const [templateDraft, setTemplateDraft] = useState({ messageTemplate: '', templateName: '', templateLanguage: 'en' });
+  const templateTextareaRef = useRef(null);
   const [statusMsg, setStatusMsg] = useState('');
 
   useEffect(() => {
@@ -168,6 +177,58 @@ export const WhatsAppApiMasterView = () => {
     }
   };
 
+  const openTemplateEditor = (moduleKey) => {
+    const mod = config.modules[moduleKey];
+    const meta = WA_MODULE_FIELDS[moduleKey];
+    setTemplateEditorKey(moduleKey);
+    setTemplateDraft({
+      messageTemplate: mod?.messageTemplate || meta?.defaultFormat || '',
+      templateName: mod?.templateName || '',
+      templateLanguage: mod?.templateLanguage || config.defaultTemplateLanguage || 'en'
+    });
+  };
+
+  const insertFieldToken = (fieldKey) => {
+    const token = `{${fieldKey}}`;
+    const el = templateTextareaRef.current;
+    if (el && typeof el.selectionStart === 'number') {
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const prev = templateDraft.messageTemplate || '';
+      const next = prev.slice(0, start) + token + prev.slice(end);
+      setTemplateDraft((p) => ({ ...p, messageTemplate: next }));
+      setTimeout(() => {
+        el.focus();
+        el.setSelectionRange(start + token.length, start + token.length);
+      }, 0);
+    } else {
+      setTemplateDraft((p) => ({
+        ...p,
+        messageTemplate: (p.messageTemplate ? `${p.messageTemplate} ` : '') + token
+      }));
+    }
+  };
+
+  const handleSaveTemplate = async () => {
+    if (!templateEditorKey) return;
+    const mod = config.modules[templateEditorKey];
+    const nextConfig = {
+      ...config,
+      modules: {
+        ...config.modules,
+        [templateEditorKey]: {
+          ...mod,
+          messageTemplate: templateDraft.messageTemplate,
+          templateName: templateDraft.templateName.trim(),
+          templateLanguage: templateDraft.templateLanguage.trim() || 'en'
+        }
+      }
+    };
+    setConfig(nextConfig);
+    await handleSaveAll(nextConfig);
+    setTemplateEditorKey('');
+  };
+
   const primaryModules = ['tt-loading', 'otp-hsd', 'hsd-pump', 'tt-document-expiry'];
   const secondaryModules = ['daily-maintenance', 'spare', 'garage', 'ro-master'];
 
@@ -183,24 +244,35 @@ export const WhatsAppApiMasterView = () => {
             <div className={styles.moduleTitle}>{mod.label}</div>
             <div className={styles.moduleDesc}>{mod.desc}</div>
           </div>
-          <button
-            type="button"
-            className={styles.btnSecondary}
-            onClick={() => handleTestModule(moduleKey)}
-            disabled={testingModule === moduleKey}
-          >
-            {testingModule === moduleKey ? (
-              <>
-                <Loader2 size={12} className={styles.spin} />
-                <span>Sending...</span>
-              </>
-            ) : (
-              <>
-                <Send size={12} />
-                <span>Test</span>
-              </>
-            )}
-          </button>
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexShrink: 0 }}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => openTemplateEditor(moduleKey)}
+              title="Customize message template & dynamic fields"
+            >
+              <FileCode2 size={12} />
+              <span>Template</span>
+            </button>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() => handleTestModule(moduleKey)}
+              disabled={testingModule === moduleKey}
+            >
+              {testingModule === moduleKey ? (
+                <>
+                  <Loader2 size={12} className={styles.spin} />
+                  <span>Sending...</span>
+                </>
+              ) : (
+                <>
+                  <Send size={12} />
+                  <span>Test</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <div className={styles.addRow}>
@@ -442,6 +514,137 @@ export const WhatsAppApiMasterView = () => {
           </div>
         </div>
       </div>
+
+      {/* Right-Side Split Template Builder Drawer */}
+      <RightDetailsDrawer
+        open={Boolean(templateEditorKey)}
+        onClose={() => setTemplateEditorKey('')}
+        title={`Template Builder — ${config.modules?.[templateEditorKey]?.label || ''}`}
+        subtitle="Type message on the left, click any {field} on the right to insert dynamic data"
+        width="min(760px, 96vw)"
+      >
+        {templateEditorKey && (() => {
+          const meta = WA_MODULE_FIELDS[templateEditorKey] || { fields: [], defaultFormat: '' };
+          const sampleVars = Object.fromEntries((meta.fields || []).map((f) => [f.key, f.sample]));
+          const previewText = interpolateWaTemplate(templateDraft.messageTemplate, sampleVars);
+
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(210px, 1fr)', gap: '16px', alignItems: 'start' }}>
+              {/* Left: Message Text & Preview */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: '8px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      Meta Approved Template (Optional override)
+                    </label>
+                    <input
+                      type="text"
+                      className={styles.input}
+                      placeholder={config.defaultTemplateName || 'omlv_alert'}
+                      value={templateDraft.templateName}
+                      onChange={(e) => setTemplateDraft((p) => ({ ...p, templateName: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      Language
+                    </label>
+                    <input
+                      type="text"
+                      className={styles.input}
+                      placeholder="en"
+                      value={templateDraft.templateLanguage}
+                      onChange={(e) => setTemplateDraft((p) => ({ ...p, templateLanguage: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                      Dynamic Message Content (Text + {'{fields}'})
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setTemplateDraft((p) => ({ ...p, messageTemplate: meta.defaultFormat || '' }))}
+                      style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '11px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                    >
+                      <RotateCcw size={11} />
+                      <span>Reset Default</span>
+                    </button>
+                  </div>
+                  <textarea
+                    ref={templateTextareaRef}
+                    rows={6}
+                    className={styles.input}
+                    style={{ width: '100%', resize: 'vertical', lineHeight: 1.5, fontFamily: 'inherit' }}
+                    placeholder="Type message text and click fields on the right to insert..."
+                    value={templateDraft.messageTemplate}
+                    onChange={(e) => setTemplateDraft((p) => ({ ...p, messageTemplate: e.target.value }))}
+                  />
+                </div>
+
+                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px 12px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#166534', textTransform: 'uppercase', marginBottom: '4px' }}>
+                    Live Preview (Sample Data)
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#0f172a', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>
+                    {previewText || 'Start typing to see preview...'}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '4px' }}>
+                  <button type="button" className={styles.btnSecondary} onClick={() => setTemplateEditorKey('')}>
+                    Cancel
+                  </button>
+                  <button type="button" className={styles.btnPrimary} onClick={handleSaveTemplate} disabled={saving}>
+                    {saving ? <Loader2 size={13} className={styles.spin} /> : <Save size={13} />}
+                    <span>Save Template</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Right: Clickable Connected Dynamic Fields */}
+              <div style={{ background: 'var(--bg-app)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                  Connected Fields (Click to Insert)
+                </div>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginBottom: '2px' }}>
+                  Click any field below to insert <code>{'{field}'}</code> into your message:
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {(meta.fields || []).map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => insertFieldToken(f.key)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        padding: '7px 10px',
+                        borderRadius: '5px',
+                        border: '1px solid var(--border-color)',
+                        background: 'var(--bg-surface)',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        fontSize: '12px',
+                        color: 'var(--text-primary)'
+                      }}
+                    >
+                      <span style={{ fontWeight: 600 }}>{f.label}</span>
+                      <code style={{ fontSize: '11px', color: 'var(--primary)', background: 'var(--primary-light)', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                        {`{${f.key}}`}
+                      </code>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+      </RightDetailsDrawer>
     </div>
   );
 };

@@ -356,7 +356,19 @@ export const otpFuelService = {
 
     whatsappApiMasterService.sendModuleNotification(
       'otp-hsd',
-      `⛽ *OTP - HSD Fueling Alert*\nTT No. *${entry.ttNumber}* has fuelled *${entry.litres} L* (₹${Number(entry.amount || 0).toLocaleString('en-IN')}) through OTP by Card *${entry.cardName || entry.cardNumber || entry.cardId}*`
+      `⛽ *OTP - HSD Fueling Alert*\nTT No. *${entry.ttNumber}* has fuelled *${entry.litres} L* (₹${Number(entry.amount || 0).toLocaleString('en-IN')}) through OTP by Card *${entry.cardName || entry.cardNumber || entry.cardId}*`,
+      [],
+      {
+        variables: {
+          ttNumber: entry.ttNumber,
+          litres: `${entry.litres} L`,
+          amount: `₹${Number(entry.amount || 0).toLocaleString('en-IN')}`,
+          cardName: entry.cardName || '-',
+          cardNumber: entry.cardNumber || entry.cardId || '-',
+          company: entry.company || '-',
+          pumpName: entry.pumpName || '-'
+        }
+      }
     ).catch(() => {});
 
     return entry;

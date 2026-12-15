@@ -26,8 +26,123 @@ const classifyVendorModules = (vendor) => {
   return ['spare', 'garage'];
 };
 
+export const WA_MODULE_FIELDS = {
+  'tt-loading': {
+    fields: [
+      { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
+      { key: 'driverName', label: 'Driver Name', sample: 'Ramesh Kumar' },
+      { key: 'driverPhone', label: 'Driver Number', sample: '919876543210' },
+      { key: 'company', label: 'Company', sample: 'OMM MAA LOGIVENTURE' },
+      { key: 'subCompany', label: 'Sub-Company', sample: 'BPCL PARADEEP' },
+      { key: 'fromLocation', label: 'From Location', sample: 'Paradeep Plant' },
+      { key: 'toLocation', label: 'To Location', sample: 'Cuttack RO' },
+      { key: 'rtkm', label: 'RTKM', sample: '185' },
+      { key: 'estimatedFreight', label: 'Estimated Freight', sample: '₹24,500' }
+    ],
+    defaultFormat:
+      'TT Loading Dispatch | TT: {ttNumber} | Driver: {driverName} ({driverPhone}) | {company} / {subCompany} | Route: {fromLocation} -> {toLocation} | RTKM: {rtkm} km | Est. Freight: {estimatedFreight}'
+  },
+  'otp-hsd': {
+    fields: [
+      { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
+      { key: 'litres', label: 'Litres Fuelled', sample: '120 L' },
+      { key: 'amount', label: 'Amount', sample: '₹10,740' },
+      { key: 'cardName', label: 'Card Name', sample: 'BPCL Fleet Card 01' },
+      { key: 'cardNumber', label: 'Card ID / No', sample: '7012-XXXX-4410' },
+      { key: 'company', label: 'Company', sample: 'OMLV' },
+      { key: 'pumpName', label: 'Pump Name', sample: 'Maa Tarini Fuels' }
+    ],
+    defaultFormat:
+      'OTP - HSD Fueling | TT: {ttNumber} fuelled {litres} ({amount}) via Card {cardName} ({cardNumber})'
+  },
+  'hsd-pump': {
+    fields: [
+      { key: 'pumpName', label: 'Pump / Vendor Name', sample: 'Maa Tarini Fuels' },
+      { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
+      { key: 'hsdLitres', label: 'HSD Litres', sample: '150 L' },
+      { key: 'ureaBuckets', label: 'Urea Buckets', sample: '2' },
+      { key: 'requestNo', label: 'Request No', sample: 'FL-REQ-1042' },
+      { key: 'dashboardLink', label: 'Pump Dashboard Link', sample: 'https://omlv.in/?page=petrol-pump-management' },
+      { key: 'paidAmount', label: 'Paid Amount', sample: '₹25,000' },
+      { key: 'previousDue', label: 'Previous Due', sample: '₹40,000' },
+      { key: 'remainingBalance', label: 'Remaining Balance', sample: '₹15,000' }
+    ],
+    defaultFormat:
+      'HSD Pump Update | Pump: {pumpName} | TT: {ttNumber} | HSD: {hsdLitres} | Req: {requestNo} | Link: {dashboardLink}'
+  },
+  'tt-document-expiry': {
+    fields: [
+      { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
+      { key: 'documentType', label: 'Document Type', sample: 'National Permit' },
+      { key: 'expiryDate', label: 'Expiry Date', sample: '25-12-2026' },
+      { key: 'daysRemaining', label: 'Days Remaining', sample: '7 days' },
+      { key: 'status', label: 'Status', sample: 'Expiring Soon' }
+    ],
+    defaultFormat:
+      'TT Document Expiry Alert | TT: {ttNumber} | Document: {documentType} | Expiry: {expiryDate} ({daysRemaining}) | Status: {status}'
+  },
+  'daily-maintenance': {
+    fields: [
+      { key: 'companyName', label: 'Company Name', sample: 'OMM MAA LOGIVENTURE' },
+      { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
+      { key: 'amount', label: 'Amount', sample: '₹1,500' },
+      { key: 'note', label: 'Note / Purpose', sample: 'Tyre puncture & grease repair' },
+      { key: 'senderName', label: 'Sender Name', sample: 'Daily Maint Admin' },
+      { key: 'requestId', label: 'Request ID', sample: 'REQ-882101' }
+    ],
+    defaultFormat:
+      'Daily Maintenance | {companyName} | TT: {ttNumber} | Amount: {amount} | Note: {note} | By: {senderName}'
+  },
+  spare: {
+    fields: [
+      { key: 'vendorName', label: 'Spare Vendor Name', sample: 'Kalinga Auto Spares' },
+      { key: 'billNo', label: 'Bill / Serial No', sample: 'SPR-2026-19' },
+      { key: 'previousDue', label: 'Previous Due', sample: '₹18,000' },
+      { key: 'paidAmount', label: 'Paid Amount', sample: '₹10,000' },
+      { key: 'remainingBalance', label: 'Remaining Balance', sample: '₹8,000' },
+      { key: 'companyName', label: 'Company Name', sample: 'OMM MAA Logiventures' }
+    ],
+    defaultFormat:
+      'Spare Payment Processed | Vendor: {vendorName} | Previous Due: {previousDue} | Paid: {paidAmount} | Remaining: {remainingBalance} | Confirm Received/Not Received - {companyName}'
+  },
+  garage: {
+    fields: [
+      { key: 'vendorName', label: 'Garage Name', sample: 'Shree Sai Diesel Garage' },
+      { key: 'billNo', label: 'Bill / Serial No', sample: 'GRG-2026-08' },
+      { key: 'previousDue', label: 'Previous Due', sample: '₹22,000' },
+      { key: 'paidAmount', label: 'Paid Amount', sample: '₹12,000' },
+      { key: 'remainingBalance', label: 'Remaining Balance', sample: '₹10,000' },
+      { key: 'companyName', label: 'Company Name', sample: 'OMM MAA Logiventures' }
+    ],
+    defaultFormat:
+      'Garage Payment Processed | Garage: {vendorName} | Previous Due: {previousDue} | Paid: {paidAmount} | Remaining: {remainingBalance} | Confirm Received/Not Received - {companyName}'
+  },
+  'ro-master': {
+    fields: [
+      { key: 'roName', label: 'RO / Pump Name', sample: 'BPCL Highway Fuel Station' },
+      { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
+      { key: 'driverName', label: 'Driver Name', sample: 'Ramesh Kumar' },
+      { key: 'driverPhone', label: 'Driver Number', sample: '919876543210' },
+      { key: 'managerPhone', label: 'Manager Number', sample: '919876500001' },
+      { key: 'officePhone', label: 'Office Number', sample: '+91 97775 12555' }
+    ],
+    defaultFormat:
+      'TT Dispatch to {roName} | TT No: {ttNumber} | Driver: {driverName} ({driverPhone}) | Manager: {managerPhone} | Office: {officePhone} | This TT has been loaded and dispatched to your pump.'
+  }
+};
+
+export const interpolateWaTemplate = (templateStr, variables = {}) => {
+  if (!templateStr) return '';
+  return String(templateStr).replace(/\{(\w+)\}/g, (_, key) => {
+    const val = variables?.[key];
+    return val !== undefined && val !== null && val !== '' ? String(val) : '-';
+  });
+};
+
 export const DEFAULT_WA_MASTER_CONFIG = {
   id: CONFIG_DOC_ID,
+  defaultTemplateName: 'omlv_alert',
+  defaultTemplateLanguage: 'en',
   senders: {
     primary: {
       key: 'primary',
@@ -144,8 +259,13 @@ export const whatsappApiMasterService = {
         options.templateName ?? mod.templateName ?? cfg.defaultTemplateName ?? ''
       ).trim();
       const effectiveLang = String(
-        options.templateLanguage ?? mod.templateLanguage ?? cfg.defaultTemplateLanguage ?? 'en_US'
+        options.templateLanguage ?? mod.templateLanguage ?? cfg.defaultTemplateLanguage ?? 'en'
       ).trim();
+
+      const resolvedText =
+        mod.messageTemplate && options.variables
+          ? interpolateWaTemplate(mod.messageTemplate, options.variables)
+          : text;
 
       let sent = 0;
       let lastError = '';
@@ -155,13 +275,13 @@ export const whatsappApiMasterService = {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             to,
-            text,
+            text: resolvedText,
             senderKey: sender.key,
             phoneNumberId: sender.phoneNumberId || undefined,
             templateName: effectiveTemplate,
             templateLanguage: effectiveLang,
             templateParams: effectiveTemplate
-              ? (effectiveTemplate === 'hello_world' ? [] : [text])
+              ? (effectiveTemplate === 'hello_world' ? [] : [resolvedText])
               : []
           })
         }).catch((err) => {
