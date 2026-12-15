@@ -84,6 +84,12 @@ export const DEFAULT_WA_MASTER_CONFIG = {
       label: 'Garage Bill & Payment',
       desc: 'Approved bill summary (prev + current bill) & Payment Processed confirmation',
       receivers: []
+    },
+    'ro-master': {
+      senderKey: 'secondary',
+      label: 'RO Master (TO) — Pump Dispatch Alert',
+      desc: 'Sends TT No, Driver Name & Number, Manager & Office Number when TT is loaded to destination RO/Pump',
+      receivers: []
     }
   }
 };
@@ -188,11 +194,12 @@ export const whatsappApiMasterService = {
     const dismissed = new Set(Array.isArray(cfg.dismissedAutoKeys) ? cfg.dismissedAutoKeys : []);
     if (force) dismissed.clear();
 
-    const [vendors, tts, employees, pumps] = await Promise.all([
+    const [vendors, tts, employees, pumps, ros] = await Promise.all([
       dbHelper.list('vendors', {}, 'createdAt', 'desc', { silent: true }).catch(() => []),
       dbHelper.list('tts', {}, 'createdAt', 'desc', { silent: true }).catch(() => []),
       dbHelper.list('employees', {}, 'createdAt', 'desc', { silent: true }).catch(() => []),
-      dbHelper.list('petrolPumps', {}, 'createdAt', 'desc', { silent: true }).catch(() => [])
+      dbHelper.list('petrolPumps', {}, 'createdAt', 'desc', { silent: true }).catch(() => []),
+      dbHelper.list('ros', {}, 'createdAt', 'desc', { silent: true }).catch(() => [])
     ]);
 
     const empMap = new Map();
@@ -206,7 +213,8 @@ export const whatsappApiMasterService = {
       'tt-document-expiry': [],
       'hsd-pump': [],
       spare: [],
-      garage: []
+      garage: [],
+      'ro-master': []
     };
 
     // 1. TT Master -> Driver numbers
@@ -259,6 +267,20 @@ export const whatsappApiMasterService = {
           source: 'Vendor Master',
           sourceKey: `${modKey}:vendor:${v.id || label}`
         });
+      });
+    });
+
+    // 4. RO Master -> ro-master
+    (ros || []).forEach((ro) => {
+      if (ro?.isActive === false || ro?.status === 'Inactive') return;
+      const phone = normalizePhoneDigits(ro.mobile || ro.phone || ro.contactNumber || ro.whatsapp || '');
+      if (!phone) return;
+      const label = ro.roName ? (ro.roCode ? `${ro.roName} (${ro.roCode})` : ro.roName) : (ro.roCode || 'RO Pump');
+      candidatesByMod['ro-master'].push({
+        name: label,
+        phone,
+        source: 'RO Master',
+        sourceKey: `ro-master:ro:${ro.id || ro.roCode || label}`
       });
     });
 
@@ -380,6 +402,18 @@ export const whatsappApiMasterService = {
       phone,
       source: 'Petrol Pump',
       sourceKey: `pump:${pump.id || pump.name}`
+    });
+  },
+
+  syncROToWaMaster: async (ro) => {
+    const phone = ro?.mobile || ro?.phone || ro?.contactNumber || ro?.whatsapp || '';
+    if (!phone) return;
+    const label = ro.roName ? (ro.roCode ? `${ro.roName} (${ro.roCode})` : ro.roName) : (ro.roCode || 'RO Pump');
+    await whatsappApiMasterService.upsertAutoReceiver(['ro-master'], {
+      name: label,
+      phone,
+      source: 'RO Master',
+      sourceKey: `ro:${ro.id || ro.roCode || label}`
     });
   }
 };

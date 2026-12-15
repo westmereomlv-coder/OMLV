@@ -1,6 +1,7 @@
 import { dbHelper } from './dbHelper.js';
 import { plantService } from './plantService.js';
 import { RO_MASTER_SEED_DATA } from '../data/roSeedData.js';
+import { whatsappApiMasterService } from './whatsappApiMasterService.js';
 
 export const roService = {
   isRelianceRO: (r) => {
@@ -60,7 +61,7 @@ export const roService = {
       if (plant) resolvedPlantName = plant.plantCode ? `${plant.plantCode}${plant.location ? ' - ' + plant.location : ''}` : (plant.location || plant.plantName || '');
     }
 
-    return dbHelper.create('ros', {
+    const created = await dbHelper.create('ros', {
       roCode: cleanCode,
       roName: roName.trim(),
       address: address.trim(),
@@ -72,6 +73,8 @@ export const roService = {
       depoName: depoName || '',
       isActive: true
     }, cleanCode);
+    whatsappApiMasterService.syncROToWaMaster(created).catch(() => {});
+    return created;
   },
 
   updateRO: async (id, updates) => {
@@ -80,7 +83,9 @@ export const roService = {
       const plant = await plantService.getPlant(updates.plantId);
       if (plant) updates.plantName = plant.plantCode ? `${plant.plantCode}${plant.location ? ' - ' + plant.location : ''}` : (plant.location || plant.plantName || '');
     }
-    return dbHelper.update('ros', id, updates);
+    const updated = await dbHelper.update('ros', id, updates);
+    whatsappApiMasterService.syncROToWaMaster(updated).catch(() => {});
+    return updated;
   },
 
   deleteRO: async (id, soft = true) => {

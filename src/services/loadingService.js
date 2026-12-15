@@ -230,6 +230,36 @@ export const loadingService = {
       whatsappApiMasterService.sendModuleNotification('tt-loading', waMsg).catch((e) => {
         console.warn('[loadingService] WA notification skipped:', e?.message || e);
       });
+
+      // Sender 2 (+91 81148 84777 -> ro-master): Polished TT Dispatch Alert to Destination RO / Pump
+      const allROs = await roService.listROs({}, false).catch(() => []);
+      const destCode = String(data.roCode || '').trim().toUpperCase();
+      const destName = String(data.roName || data.toLocation || data.to || '').trim().toUpperCase();
+      const matchedRO = (allROs || []).find(
+        (r) =>
+          (data.roId && r.id === data.roId) ||
+          (destCode && String(r.roCode || '').toUpperCase() === destCode) ||
+          (destName && String(r.roName || '').toUpperCase() === destName)
+      );
+      const roPumpPhone = matchedRO?.mobile || matchedRO?.phone || matchedRO?.contactNumber || '';
+      const managerPhone = data.managerMobile || data.managerPhone || '-';
+      const officePhone = data.officeMobile || data.officePhone || '+91 97775 12555';
+      const roMsg = [
+        `🚛 *TT Dispatch Notification — OMM MAA LOGIVENTURE*`,
+        `Dear Partner,`,
+        `This TT has been loaded and dispatched to your pump${matchedRO?.roName ? ` (*${matchedRO.roName}*)` : ''}:`,
+        `• *TT Number:* ${newLoading.ttNumber}`,
+        `• *Driver Name:* ${newLoading.driverName}`,
+        `• *Driver Number:* ${driverPhone}`,
+        `• *Manager Number:* ${managerPhone}`,
+        `• *Office Number:* ${officePhone}`,
+        `Please coordinate with the driver for smooth unloading.`
+      ].join('\n');
+      whatsappApiMasterService
+        .sendModuleNotification('ro-master', roMsg, roPumpPhone ? [roPumpPhone] : [])
+        .catch((e) => {
+          console.warn('[loadingService] RO Master WA notification skipped:', e?.message || e);
+        });
     } catch (waErr) {
       console.warn('[loadingService] WA notification error:', waErr);
     }

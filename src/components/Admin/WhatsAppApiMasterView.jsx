@@ -169,7 +169,7 @@ export const WhatsAppApiMasterView = () => {
   };
 
   const primaryModules = ['tt-loading', 'otp-hsd', 'hsd-pump', 'tt-document-expiry'];
-  const secondaryModules = ['daily-maintenance', 'spare', 'garage'];
+  const secondaryModules = ['daily-maintenance', 'spare', 'garage', 'ro-master'];
 
   const renderModuleCard = (moduleKey) => {
     const mod = config.modules[moduleKey];
