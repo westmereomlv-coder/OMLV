@@ -138,6 +138,17 @@ export const loadingService = {
     const isReliance = isRelianceLoadingRecord(data);
     const loadingId = `load_${Date.now()}`;
 
+    // Auto Trip Serial No for this TT (Trip #1, Trip #2, Trip #3...)
+    const existingTTLoadings = await dbHelper.list('ttLoadings', {}, 'createdAt', 'desc', { silent: true }).catch(() => []);
+    const ttTripCount = (existingTTLoadings || []).reduce((acc, item) => {
+      if (String(item?.ttNumber || '').toUpperCase() === cleanTT) {
+        return acc + 1 + (item?.hasSupplyTrip ? 1 : 0);
+      }
+      return acc;
+    }, 0);
+    const tripNumber = ttTripCount + 1;
+    const tripSerialNo = `Trip #${tripNumber}`;
+
     // Cycle TT Fuel Balance Master (prevBal + hsdGiven - hsdReq)
     let balanceResult = { previousBalance: 0, netToGive: hsdReq, newBalance: 0 };
     try {
@@ -178,6 +189,8 @@ export const loadingService = {
       msLoadKL,
       netLoadKL,
       estimatedFreight,
+      tripNumber,
+      tripSerialNo,
       status: data.status || 'In Transit',
       shortageBooked: false,
       fuelIndentStatus: data.fuelIndentStatus || 'Pending Fuel Fill',
@@ -219,7 +232,8 @@ export const loadingService = {
       const fromLoc = data.fromLocation || data.from || data.plantName || '-';
       const toLoc = data.toLocation || data.to || data.roName || data.depoName || '-';
       const waMsg = [
-        `🚛 *TT Loading Dispatch*`,
+        `🚛 *TT Loading Dispatch (${tripSerialNo})*`,
+        `Trip: *${tripSerialNo}*`,
         `TT No: *${newLoading.ttNumber}*`,
         `Driver: ${newLoading.driverName} (${driverPhone})`,
         `Company: ${newLoading.company}${newLoading.subCompany ? ` / ${newLoading.subCompany}` : ''}`,
@@ -230,6 +244,7 @@ export const loadingService = {
       whatsappApiMasterService
         .sendModuleNotification('tt-loading', waMsg, [], {
           variables: {
+            tripSerialNo,
             ttNumber: newLoading.ttNumber,
             driverName: newLoading.driverName,
             driverPhone,
@@ -259,9 +274,9 @@ export const loadingService = {
       const managerPhone = data.managerMobile || data.managerPhone || '-';
       const officePhone = data.officeMobile || data.officePhone || '+91 97775 12555';
       const roMsg = [
-        `🚛 *TT Dispatch Notification — OMM MAA LOGIVENTURE*`,
+        `🚛 *TT Dispatch Notification (${tripSerialNo}) — OMM MAA LOGIVENTURE*`,
         `Dear Partner,`,
-        `This TT has been loaded and dispatched to your pump${matchedRO?.roName ? ` (*${matchedRO.roName}*)` : ''}:`,
+        `This TT (*${tripSerialNo}*) has been loaded and dispatched to your pump${matchedRO?.roName ? ` (*${matchedRO.roName}*)` : ''}:`,
         `• *TT Number:* ${newLoading.ttNumber}`,
         `• *Driver Name:* ${newLoading.driverName}`,
         `• *Driver Number:* ${driverPhone}`,
@@ -272,6 +287,7 @@ export const loadingService = {
       whatsappApiMasterService
         .sendModuleNotification('ro-master', roMsg, roPumpPhone ? [roPumpPhone] : [], {
           variables: {
+            tripSerialNo,
             roName: matchedRO?.roName || toLoc || 'Destination Pump',
             ttNumber: newLoading.ttNumber,
             driverName: newLoading.driverName,
@@ -335,8 +351,19 @@ export const loadingService = {
     const kl = Number(parentLoading.capacityKL || 20);
     const supplyFreight = Number(supplyData.supplyEstimatedFreight || Math.round(highestRtkm * kl * rate));
 
+    const allLoadings = await dbHelper.list('ttLoadings', {}, 'createdAt', 'desc', { silent: true }).catch(() => []);
+    const cleanTT = String(parentLoading.ttNumber || '').toUpperCase();
+    const ttTripCount = (allLoadings || []).reduce((acc, item) => {
+      if (String(item?.ttNumber || '').toUpperCase() === cleanTT) {
+        return acc + 1 + (item?.hasSupplyTrip ? 1 : 0);
+      }
+      return acc;
+    }, 0);
+    const supplyTripSerialNo = `Trip #${ttTripCount + 1}`;
+
     const supplyPayload = {
       isSupplyTripAdded: true,
+      tripSerialNo: supplyTripSerialNo,
       supplyDate: supplyData.supplyDate || new Date().toISOString().slice(0, 10),
       previousFrom,
       previousTo,
@@ -347,15 +374,84 @@ export const loadingService = {
       highestRtkmApplied: highestRtkm,
       supplyHsdGiven: Number(supplyData.supplyHsdGiven || 0),
       supplyEstimatedFreight: supplyFreight,
-      supplyTollsAllocated: Number(supplyData.supplyTollsAllocated || 0),
+      supplyTollsAllocated: Number(supplyData.supplyTollAmount ? supplyData.supplyTollsAllocated || 0 : supplyData.supplyTollsAllocated || 0),
       supplyTollAmount: Number(supplyData.supplyTollAmount || 0),
       updatedAt: new Date().toISOString()
     };
 
-    return dbHelper.update('ttLoadings', loadingId, {
+    const updatedParent = await dbHelper.update('ttLoadings', loadingId, {
       supplyTrip: supplyPayload,
       hasSupplyTrip: true
     });
+
+    // Reliance Supply Trip WhatsApp Alerts (tt-loading + ro-master)
+    try {
+      const matchedTT = (await ttService.listTTs({}, true).catch(() => [])).find(
+        (t) => String(t.ttNumber || t.id).toUpperCase() === cleanTT
+      );
+      const driverPhone = parentLoading.driverMobile || parentLoading.driverPhone || matchedTT?.driverMobile || matchedTT?.driverPhone || '-';
+      const driverName = parentLoading.driverName || matchedTT?.driverName || 'Assigned Driver';
+      const supplyMsg = [
+        `🚛 *Reliance TT Supply Dispatch (${supplyTripSerialNo})*`,
+        `Trip: *${supplyTripSerialNo}*`,
+        `TT No: *${cleanTT}*`,
+        `Driver: ${driverName} (${driverPhone})`,
+        `Company: ${parentLoading.company || 'RELIANCE'}${parentLoading.subCompany ? ` / ${parentLoading.subCompany}` : ''}`,
+        `Route: ${supplyPayload.supplyFrom} → ${supplyPayload.supplyTo}`,
+        `RTKM: ${supplyRtkm} km`,
+        `Est. Freight: ₹${supplyFreight.toLocaleString('en-IN')}`
+      ].join('\n');
+
+      whatsappApiMasterService
+        .sendModuleNotification('tt-loading', supplyMsg, [], {
+          variables: {
+            tripSerialNo: supplyTripSerialNo,
+            ttNumber: cleanTT,
+            driverName,
+            driverPhone,
+            company: parentLoading.company || 'RELIANCE',
+            subCompany: parentLoading.subCompany || 'RELIANCE',
+            fromLocation: supplyPayload.supplyFrom || '-',
+            toLocation: supplyPayload.supplyTo || '-',
+            rtkm: supplyRtkm,
+            estimatedFreight: `₹${supplyFreight.toLocaleString('en-IN')}`
+          }
+        })
+        .catch(() => {});
+
+      const allROs = await roService.listROs({}, false).catch(() => []);
+      const destUpper = String(supplyPayload.supplyTo || '').trim().toUpperCase();
+      const matchedRO = (allROs || []).find(
+        (r) => String(r.roCode || '').toUpperCase() === destUpper || String(r.roName || '').toUpperCase() === destUpper
+      );
+      const roPumpPhone = matchedRO?.mobile || matchedRO?.phone || matchedRO?.contactNumber || '';
+      const roMsg = [
+        `🚛 *Reliance TT Supply Alert (${supplyTripSerialNo}) — OMM MAA LOGIVENTURE*`,
+        `Dear Partner,`,
+        `This TT (*${supplyTripSerialNo}*) has been dispatched to your pump${matchedRO?.roName ? ` (*${matchedRO.roName}*)` : ''}:`,
+        `• *TT Number:* ${cleanTT}`,
+        `• *Driver Name:* ${driverName}`,
+        `• *Driver Number:* ${driverPhone}`,
+        `• *Office Number:* +91 97775 12555`
+      ].join('\n');
+      whatsappApiMasterService
+        .sendModuleNotification('ro-master', roMsg, roPumpPhone ? [roPumpPhone] : [], {
+          variables: {
+            tripSerialNo: supplyTripSerialNo,
+            roName: matchedRO?.roName || supplyPayload.supplyTo || 'Destination Pump',
+            ttNumber: cleanTT,
+            driverName,
+            driverPhone,
+            managerPhone: '-',
+            officePhone: '+91 97775 12555'
+          }
+        })
+        .catch(() => {});
+    } catch (e) {
+      console.warn('[loadingService] Reliance supply WA error:', e);
+    }
+
+    return updatedParent;
   },
 
   // 3. BOOK SHORTAGE & DECANTATION LOSS REPORT (Trip End -> Dashboard)

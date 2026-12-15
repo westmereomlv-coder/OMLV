@@ -29,18 +29,19 @@ const classifyVendorModules = (vendor) => {
 export const WA_MODULE_FIELDS = {
   'tt-loading': {
     fields: [
+      { key: 'tripSerialNo', label: 'Trip Serial No', sample: 'Trip #1' },
       { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
       { key: 'driverName', label: 'Driver Name', sample: 'Ramesh Kumar' },
       { key: 'driverPhone', label: 'Driver Number', sample: '919876543210' },
       { key: 'company', label: 'Company', sample: 'OMM MAA LOGIVENTURE' },
-      { key: 'subCompany', label: 'Sub-Company', sample: 'BPCL PARADEEP' },
+      { key: 'subCompany', label: 'Sub-Company', sample: 'BPCL PARADEEP / RELIANCE' },
       { key: 'fromLocation', label: 'From Location', sample: 'Paradeep Plant' },
       { key: 'toLocation', label: 'To Location', sample: 'Cuttack RO' },
       { key: 'rtkm', label: 'RTKM', sample: '185' },
       { key: 'estimatedFreight', label: 'Estimated Freight', sample: '₹24,500' }
     ],
     defaultFormat:
-      'TT Loading Dispatch | TT: {ttNumber} | Driver: {driverName} ({driverPhone}) | {company} / {subCompany} | Route: {fromLocation} -> {toLocation} | RTKM: {rtkm} km | Est. Freight: {estimatedFreight}'
+      'TT Loading ({tripSerialNo}) | TT: {ttNumber} | Driver: {driverName} ({driverPhone}) | {company} / {subCompany} | Route: {fromLocation} -> {toLocation} | RTKM: {rtkm} km | Est. Freight: {estimatedFreight}'
   },
   'otp-hsd': {
     fields: [
@@ -119,6 +120,7 @@ export const WA_MODULE_FIELDS = {
   },
   'ro-master': {
     fields: [
+      { key: 'tripSerialNo', label: 'Trip Serial No', sample: 'Trip #1' },
       { key: 'roName', label: 'RO / Pump Name', sample: 'BPCL Highway Fuel Station' },
       { key: 'ttNumber', label: 'TT No', sample: 'OD05AK5477' },
       { key: 'driverName', label: 'Driver Name', sample: 'Ramesh Kumar' },
@@ -127,7 +129,7 @@ export const WA_MODULE_FIELDS = {
       { key: 'officePhone', label: 'Office Number', sample: '+91 97775 12555' }
     ],
     defaultFormat:
-      'TT Dispatch to {roName} | TT No: {ttNumber} | Driver: {driverName} ({driverPhone}) | Manager: {managerPhone} | Office: {officePhone} | This TT has been loaded and dispatched to your pump.'
+      'TT Dispatch ({tripSerialNo}) to {roName} | TT No: {ttNumber} | Driver: {driverName} ({driverPhone}) | Manager: {managerPhone} | Office: {officePhone} | This TT has been loaded and dispatched to your pump.'
   }
 };
 
@@ -160,8 +162,8 @@ export const DEFAULT_WA_MASTER_CONFIG = {
   modules: {
     'tt-loading': {
       senderKey: 'primary',
-      label: 'TT Loading (2 Fixed Numbers)',
-      desc: 'Sends TT No, Driver Name & Number, Company, Sub-Company, From→To, RTKM & Est. Freight',
+      label: 'TT Loading & Reliance TT (Trip #1, #2...)',
+      desc: 'Sends Trip Serial No, TT No, Driver Name & Number, Company, Sub-Company, From→To, RTKM & Est. Freight',
       receivers: []
     },
     'otp-hsd': {
