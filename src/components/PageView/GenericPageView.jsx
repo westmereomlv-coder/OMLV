@@ -28,6 +28,7 @@ import {
   FolderOpen,
   ArrowLeft
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 import { authService } from '../../services/authService';
 import { activityLogService } from '../../services/activityLogService';
 import { excelHelper } from '../Excel/excelHelper';
@@ -225,6 +226,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
   const [salaryTTSearch, setSalaryTTSearch] = useState('');
   const [isNewSubModalOpen, setIsNewSubModalOpen] = useState(false);
   const [newSubName, setNewSubName] = useState('');
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   // Vendor category tab & pump intelligence modal
   const [selectedVendorType, setSelectedVendorType] = useState('ALL');
@@ -4326,6 +4328,9 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                 <span>New Entry</span>
               </button>
             )}
+            {((config.stats && config.stats.length > 0) || pageId === 'company-master') && (
+              <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
+            )}
           </>
         )}
       </div>
@@ -4771,9 +4776,17 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
       )}
 
 
+      {/* Right-Side More Details Drawer (Stats + Secondary Interactive Panels) */}
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title={`${config.title} — More Details`}
+        subtitle="Summary metrics & fleet allocation controls"
+        width={pageId === 'company-master' ? 'min(640px, 95vw)' : undefined}
+      >
       {/* Module Stats Summary Row */}
       {config.stats && config.stats.length > 0 && (
-        <div className={styles.statsRow}>
+        <div className={styles.statsRow} style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
           {config.stats.map((stat, idx) => (
             <div key={idx} className={styles.statCard}>
               <span className={styles.statLabel}>{stat.label}</span>
@@ -5003,6 +5016,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
           </div>
         </div>
       )}
+      </RightDetailsDrawer>
 
 
       {/* Freight Master Specialized Views, Folder Grid, or Standard Table Card */}

@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   ArrowRightLeft
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 export const BatteryManagementView = () => {
   const [batteries, setBatteries] = useState([]);
@@ -32,6 +33,7 @@ export const BatteryManagementView = () => {
   const [batteryToDate, setBatteryToDate] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   // Modals
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -210,10 +212,17 @@ export const BatteryManagementView = () => {
           <Plus size={15} />
           <span>Register New Battery</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="Battery Management — Summary"
+        subtitle="Fleet battery status, warranty & claim overview"
+      >
       {/* KPI Stats */}
-      <div className={styles.statsGrid}>
+      <div className={styles.statsGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.statCard}>
           <div>
             <div className={styles.statLabel}>Active on Fleet</div>
@@ -246,6 +255,7 @@ export const BatteryManagementView = () => {
           <Trash2 size={22} style={{ color: '#dc2626' }} />
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Table Card */}
       <div className={styles.tableCard}>

@@ -21,6 +21,7 @@ import {
   Building2,
   Droplet
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 const formatCleanCalc = (num) => {
   if (!Number.isFinite(num) || num <= 0) return '';
@@ -61,6 +62,7 @@ export const OtpFuelView = ({ currentUser }) => {
   const [editedOrder, setEditedOrder] = useState([]);
   const [autoField, setAutoField] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -369,8 +371,16 @@ export const OtpFuelView = ({ currentUser }) => {
           <Plus size={15} />
           <span>Add OTP Fuel Entry</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="OTP Fuel — Summary & Card Balances"
+        subtitle="Live card master balances & fuel spend KPIs"
+        width="min(560px, 94vw)"
+      >
       {/* Live Card Master Wallets Strip */}
       {cards.length > 0 && (
         <div>
@@ -462,6 +472,7 @@ export const OtpFuelView = ({ currentUser }) => {
           </div>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Filters Toolbar */}
       <div className={styles.toolbarCard}>

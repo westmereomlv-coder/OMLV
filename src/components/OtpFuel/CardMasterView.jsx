@@ -18,6 +18,7 @@ import {
   ArrowUpRight,
   Fuel
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 const CARD_THEMES = [
   styles.themeNavy,
@@ -33,6 +34,7 @@ export const CardMasterView = ({ currentUser }) => {
   const [otpEntries, setOtpEntries] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [bankAccounts, setBankAccounts] = useState([]);
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -296,10 +298,17 @@ export const CardMasterView = ({ currentUser }) => {
           <Plus size={15} />
           <span>Add New Card</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="Card Master — Summary"
+        subtitle="Fuel wallet balances, recharges & spend"
+      >
       {/* KPI Strip */}
-      <div className={styles.kpiGrid}>
+      <div className={styles.kpiGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.kpiCard}>
           <div>
             <div className={styles.kpiLabel}>Total Registered Cards</div>
@@ -344,6 +353,7 @@ export const CardMasterView = ({ currentUser }) => {
           </div>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Search & Refresh Toolbar */}
       <div className={styles.toolbarCard}>

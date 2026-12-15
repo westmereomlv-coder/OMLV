@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   Tag
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 export const VendorManagementView = ({ currentUser, onViewVendorPortal, onNavigateToUsers }) => {
   const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('omlv_tab_vendor_mgmt') || 'all');
@@ -34,6 +35,7 @@ export const VendorManagementView = ({ currentUser, onViewVendorPortal, onNaviga
   const [vendorFromDate, setVendorFromDate] = useState('');
   const [vendorToDate, setVendorToDate] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   useEffect(() => {
     sessionStorage.setItem('omlv_tab_vendor_mgmt', activeTab);
@@ -204,10 +206,17 @@ export const VendorManagementView = ({ currentUser, onViewVendorPortal, onNaviga
           <RefreshCw size={14} />
           <span>Refresh All</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="Vendor Management — Summary"
+        subtitle="Combined vendor outflow & partner counts"
+      >
       {/* Top Aggregated Metric Cards */}
-      <div className={styles.statsGrid}>
+      <div className={styles.statsGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.statCard}>
           <div className={styles.statInfo}>
             <span>TOTAL ACTIVE VENDORS</span>
@@ -263,6 +272,7 @@ export const VendorManagementView = ({ currentUser, onViewVendorPortal, onNaviga
           </div>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Category Tabs Bar */}
       <div className={styles.categoryTabs}>

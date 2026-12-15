@@ -17,6 +17,7 @@ import {
   Eye,
   Lock
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 const createEmptySerialRow = (defaultPrice = '') => ({
   srNo: '',
@@ -29,6 +30,7 @@ export const TyreMasterView = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [stockFilter, setStockFilter] = useState('ALL'); // 'ALL' | 'IN_STOCK' | 'OUT'
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   // Add / Edit SKU Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -367,10 +369,17 @@ export const TyreMasterView = () => {
           <Plus size={15} />
           <span>Add Tyre Stock</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="Tyre Master — Summary"
+        subtitle="Stock SKUs, mounted tyres & valuation"
+      >
       {/* KPI Grid */}
-      <div className={styles.statsGrid}>
+      <div className={styles.statsGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.statCard}>
           <span className={styles.statLabel}>Tyre SKUs in Master</span>
           <span className={styles.statValue}>{stats.totalSkus}</span>
@@ -395,6 +404,7 @@ export const TyreMasterView = () => {
           <span style={{ fontSize: '11px', color: '#64748b' }}>Warehouse tyre valuation</span>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Table Card */}
       <div className={styles.tableCard}>

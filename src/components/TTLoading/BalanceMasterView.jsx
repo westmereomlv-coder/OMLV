@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   ArrowRight
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 export const BalanceMasterView = ({ currentUser }) => {
   const [tts, setTts] = useState([]);
@@ -35,6 +36,7 @@ export const BalanceMasterView = ({ currentUser }) => {
 
   // Per-TT History Modal
   const [historyTTNo, setHistoryTTNo] = useState('');
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -182,10 +184,17 @@ export const BalanceMasterView = ({ currentUser }) => {
           <Plus size={15} />
           <span>Set Opening Balance</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="HSD Balance Master — Summary"
+        subtitle="Synced TTs, active fuel reserve & cycle logs"
+      >
       {/* Summary KPIs */}
-      <div className={styles.kpiGrid}>
+      <div className={styles.kpiGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.kpiCard}>
           <div>
             <div className={styles.kpiLabel}>Fleet TTs Synced</div>
@@ -230,6 +239,7 @@ export const BalanceMasterView = ({ currentUser }) => {
           </div>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Tabs */}
       <div className={styles.tabBar}>

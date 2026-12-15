@@ -18,6 +18,7 @@ import {
   IndianRupee,
   ArrowRight
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 export const AllotExtraHsdView = ({ currentUser }) => {
   const [tts, setTts] = useState([]);
@@ -30,6 +31,7 @@ export const AllotExtraHsdView = ({ currentUser }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   // Allot Extra HSD Modal
   const [modalRow, setModalRow] = useState(null);
@@ -228,10 +230,17 @@ export const AllotExtraHsdView = ({ currentUser }) => {
           <RefreshCw size={15} />
           <span>Sync TTs &amp; Balances</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="Allot Extra HSD — Summary"
+        subtitle="Fleet fuel allotment & balance pool metrics"
+      >
       {/* KPIs */}
-      <div className={styles.kpiGrid}>
+      <div className={styles.kpiGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.kpiCard}>
           <div>
             <div className={styles.kpiLabel}>Active Fleet TTs</div>
@@ -276,6 +285,7 @@ export const AllotExtraHsdView = ({ currentUser }) => {
           </div>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Tabs */}
       <div className={styles.tabBar}>

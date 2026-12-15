@@ -27,6 +27,7 @@ import {
   Eye,
   Download
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 export const TTDocumentsView = ({
   currentUser,
@@ -58,6 +59,7 @@ export const TTDocumentsView = ({
     quarterTaxExpiry: ''
   });
   const [isSavingDoc, setIsSavingDoc] = useState(false);
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   // Renew Document Modal
   const [renewModalTT, setRenewModalTT] = useState(null);
@@ -393,10 +395,17 @@ export const TTDocumentsView = ({
           <Plus size={15} />
           <span>Add TT Document</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
-      {/* KPIs */}
-      <div className={styles.kpiGrid}>
+      {/* Right-Side More Details Drawer (KPIs) */}
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="TT Documents — Summary"
+        subtitle="Document compliance & renewal overview"
+      >
+      <div className={styles.kpiGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.kpiCard}>
           <div>
             <div className={styles.kpiLabel}>Monitored Tankers</div>
@@ -441,6 +450,7 @@ export const TTDocumentsView = ({
           </div>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Tabs */}
       <div className={styles.tabBar}>

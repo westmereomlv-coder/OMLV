@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   Hash
 } from 'lucide-react';
+import { MoreDetailsButton, RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 
 const SPINE_THEMES = [
   styles.spineBlue,
@@ -47,6 +48,7 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
   const [haddiInput, setHaddiInput] = useState('');
   const [shelfInput, setShelfInput] = useState('');
   const [isSavingBinder, setIsSavingBinder] = useState(false);
+  const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
 
   // Upload / Replace Paper Modal (Supports Standard 9 Papers + Custom Paper)
   const [uploadTarget, setUploadTarget] = useState(null); // { ttNumber, docTypeKey, docTypeLabel, isCustom }
@@ -258,10 +260,17 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
           <RefreshCw size={15} />
           <span>Sync Vault</span>
         </button>
+        <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
       </div>
 
+      <RightDetailsDrawer
+        open={isMoreDetailsOpen}
+        onClose={() => setIsMoreDetailsOpen(false)}
+        title="TT Vault — Summary"
+        subtitle="Physical binder & scanned document counts"
+      >
       {/* KPI Strip */}
-      <div className={styles.kpiGrid}>
+      <div className={styles.kpiGrid} style={{ gridTemplateColumns: '1fr' }}>
         <div className={styles.kpiCard}>
           <div>
             <div className={styles.kpiLabel}>TT File Binders (Haddi)</div>
@@ -306,6 +315,7 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
           </div>
         </div>
       </div>
+      </RightDetailsDrawer>
 
       {/* Mode 1: Shelf of Physical Haddi Binders OR Mode 2: Inside an Open TT File */}
       {!activeBinder ? (
