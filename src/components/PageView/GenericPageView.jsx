@@ -4776,13 +4776,12 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
       )}
 
 
-      {/* Right-Side More Details Drawer (Stats + Secondary Interactive Panels) */}
+      {/* Right-Side More Details Drawer (Stats Summary) */}
       <RightDetailsDrawer
         open={isMoreDetailsOpen}
         onClose={() => setIsMoreDetailsOpen(false)}
         title={`${config.title} — More Details`}
-        subtitle="Summary metrics & fleet allocation controls"
-        width={pageId === 'company-master' ? 'min(640px, 95vw)' : undefined}
+        subtitle="Summary metrics"
       >
       {/* Module Stats Summary Row */}
       {config.stats && config.stats.length > 0 && (
@@ -4804,6 +4803,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
           ))}
         </div>
       )}
+      </RightDetailsDrawer>
 
 
       {/* Interactive Company & Sub-Company Fleet Allocation Panel (Per Handwritten Notes 1 & 2) */}
@@ -5016,7 +5016,6 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
           </div>
         </div>
       )}
-      </RightDetailsDrawer>
 
 
       {/* Freight Master Specialized Views, Folder Grid, or Standard Table Card */}
