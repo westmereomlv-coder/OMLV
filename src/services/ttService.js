@@ -1,6 +1,7 @@
 import { dbHelper } from './dbHelper.js';
 import { companyService } from './companyService.js';
 import { employeeService } from './employeeService.js';
+import { whatsappApiMasterService } from './whatsappApiMasterService.js';
 
 export const ttService = {
   listTTs: async (filters = {}, includeInactive = false) => {
@@ -121,6 +122,8 @@ export const ttService = {
       });
     }
 
+    whatsappApiMasterService.syncTTToWaMaster(newTT).catch(() => {});
+
     return newTT;
   },
 
@@ -180,6 +183,8 @@ export const ttService = {
         await dbHelper.update('employees', cleanUpdates.driverId, { ttId: id, ttNumber: targetTTNo }).catch(() => {});
       }
     }
+
+    whatsappApiMasterService.syncTTToWaMaster(updated).catch(() => {});
 
     return updated;
   },

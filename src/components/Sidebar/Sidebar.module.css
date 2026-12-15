@@ -1,5 +1,5 @@
 .sidebar {
-  width: 260px;
+  width: 248px;
   background-color: var(--bg-sidebar);
   color: var(--sidebar-text);
   display: flex;
@@ -47,8 +47,8 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 18px;
+  gap: 10px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--sidebar-border);
   cursor: pointer;
   position: relative;
@@ -120,7 +120,7 @@
 
 /* Quick Search in sidebar */
 .searchContainer {
-  padding: 12px 14px 6px;
+  padding: 8px 12px 4px;
 }
 
 .searchInputWrapper {
@@ -195,7 +195,7 @@
 
 .navItem.active {
   background-color: var(--bg-sidebar-active);
-  color: var(--primary);
+  color: #c2410c;
   font-weight: 700;
   box-shadow: inset 3px 0 0 0 var(--primary);
 }

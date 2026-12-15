@@ -130,6 +130,8 @@ export const pumpService = {
       console.warn('[pumpService] User sync error:', e);
     }
 
+    whatsappApiMasterService.syncPumpToWaMaster(newPump).catch(() => {});
+
     return newPump;
   },
 
@@ -160,6 +162,8 @@ export const pumpService = {
     } catch (e) {
       console.warn('[pumpService] User update sync error:', e);
     }
+
+    whatsappApiMasterService.syncPumpToWaMaster(updated).catch(() => {});
 
     return updated;
   },

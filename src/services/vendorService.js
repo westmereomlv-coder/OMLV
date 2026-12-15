@@ -1,5 +1,6 @@
 import { dbHelper, generateId } from './dbHelper.js';
 import { ledgerService } from './ledgerService.js';
+import { whatsappApiMasterService } from './whatsappApiMasterService.js';
 
 export const VENDOR_CATEGORIES = [
   'HSD/Pump Vendor',
@@ -186,6 +187,8 @@ export const vendorService = {
       console.error('[vendorService] Failed to auto-create ledger for vendor:', err);
     }
 
+    whatsappApiMasterService.syncVendorToWaMaster(newVendor).catch(() => {});
+
     return {
       vendor: newVendor,
       ledger: ledgerResult ? ledgerResult.ledger : null,
@@ -235,6 +238,8 @@ export const vendorService = {
         console.warn('[vendorService] Ledger sync failed:', err);
       }
     }
+
+    whatsappApiMasterService.syncVendorToWaMaster(updated).catch(() => {});
 
     return updated;
   },

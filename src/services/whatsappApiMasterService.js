@@ -3,6 +3,29 @@ import { dbHelper } from './dbHelper.js';
 const COLLECTION = 'whatsappApiMaster';
 const CONFIG_DOC_ID = 'omlv_wa_master_v1';
 
+export const normalizePhoneDigits = (raw) => {
+  const digits = String(raw || '').replace(/[^\d]/g, '');
+  if (!digits || digits.length < 10) return '';
+  if (digits.length === 10) return `91${digits}`;
+  return digits;
+};
+
+const classifyVendorModules = (vendor) => {
+  const cat = String(vendor?.vendorCategory || vendor?.vendorType || vendor?.category || '').toLowerCase();
+  const name = String(vendor?.name || vendor?.vendorName || '').toLowerCase();
+  const combined = `${cat} ${name}`;
+  if (combined.includes('pump') || combined.includes('petrol') || combined.includes('fuel') || combined.includes('hsd')) {
+    return ['hsd-pump'];
+  }
+  if (combined.includes('garage') || combined.includes('workshop') || combined.includes('mechanic') || combined.includes('body')) {
+    return ['garage'];
+  }
+  if (combined.includes('spare') || combined.includes('part') || combined.includes('tyre') || combined.includes('battery')) {
+    return ['spare'];
+  }
+  return ['spare', 'garage'];
+};
+
 export const DEFAULT_WA_MASTER_CONFIG = {
   id: CONFIG_DOC_ID,
   senders: {
@@ -153,5 +176,210 @@ export const whatsappApiMasterService = {
       console.warn('[whatsappApiMaster] Notification skipped:', err?.message);
       return { sent: 0, error: err?.message };
     }
+  },
+
+  /**
+   * Auto-sync phone numbers from TT Master (drivers), Vendor Master (spare/garage/pump),
+   * and Petrol Pumps into WhatsApp API Master modules.
+   * Daily Maintenance remains strictly manual.
+   */
+  syncFromMasters: async ({ force = false } = {}) => {
+    const cfg = await whatsappApiMasterService.getConfig();
+    const dismissed = new Set(Array.isArray(cfg.dismissedAutoKeys) ? cfg.dismissedAutoKeys : []);
+    if (force) dismissed.clear();
+
+    const [vendors, tts, employees, pumps] = await Promise.all([
+      dbHelper.list('vendors', {}, 'createdAt', 'desc', { silent: true }).catch(() => []),
+      dbHelper.list('tts', {}, 'createdAt', 'desc', { silent: true }).catch(() => []),
+      dbHelper.list('employees', {}, 'createdAt', 'desc', { silent: true }).catch(() => []),
+      dbHelper.list('petrolPumps', {}, 'createdAt', 'desc', { silent: true }).catch(() => [])
+    ]);
+
+    const empMap = new Map();
+    (employees || []).forEach((e) => {
+      if (e?.id) empMap.set(e.id, e);
+    });
+
+    const candidatesByMod = {
+      'tt-loading': [],
+      'otp-hsd': [],
+      'tt-document-expiry': [],
+      'hsd-pump': [],
+      spare: [],
+      garage: []
+    };
+
+    // 1. TT Master -> Driver numbers
+    (tts || []).forEach((tt) => {
+      if (tt?.isActive === false || tt?.status === 'Sold' || tt?.status === 'Scrap') return;
+      const emp = tt.driverId ? empMap.get(tt.driverId) : null;
+      const rawPhone =
+        tt.driverMobile ||
+        tt.driverPhone ||
+        emp?.mobile ||
+        emp?.phone ||
+        emp?.contactNumber ||
+        emp?.whatsapp ||
+        '';
+      const phone = normalizePhoneDigits(rawPhone);
+      if (!phone) return;
+      const driverLabel = tt.driverName || emp?.name || 'Driver';
+      const label = tt.ttNumber ? `${driverLabel} (${tt.ttNumber})` : driverLabel;
+      const sourceKey = `tt:${tt.id || tt.ttNumber}`;
+      ['tt-loading', 'otp-hsd', 'tt-document-expiry'].forEach((modKey) => {
+        candidatesByMod[modKey].push({ name: label, phone, source: 'TT Master', sourceKey: `${modKey}:${sourceKey}` });
+      });
+    });
+
+    // 2. Petrol Pumps -> hsd-pump
+    (pumps || []).forEach((pump) => {
+      if (pump?.isActive === false || pump?.status === 'Inactive') return;
+      const phone = normalizePhoneDigits(pump.mobile || pump.phone || pump.contactNumber || pump.whatsapp || '');
+      if (!phone) return;
+      const label = pump.name || pump.pumpName || 'Petrol Pump';
+      candidatesByMod['hsd-pump'].push({
+        name: label,
+        phone,
+        source: 'Petrol Pump',
+        sourceKey: `hsd-pump:pump:${pump.id || label}`
+      });
+    });
+
+    // 3. Vendor Master -> hsd-pump / spare / garage
+    (vendors || []).forEach((v) => {
+      if (v?.isActive === false || v?.status === 'Inactive') return;
+      const phone = normalizePhoneDigits(v.mobile || v.phone || v.contactNumber || v.whatsapp || '');
+      if (!phone) return;
+      const label = v.name || v.vendorName || 'Vendor';
+      const targetMods = classifyVendorModules(v);
+      targetMods.forEach((modKey) => {
+        candidatesByMod[modKey].push({
+          name: label,
+          phone,
+          source: 'Vendor Master',
+          sourceKey: `${modKey}:vendor:${v.id || label}`
+        });
+      });
+    });
+
+    let addedCount = 0;
+    const nextModules = { ...cfg.modules };
+
+    Object.entries(candidatesByMod).forEach(([modKey, items]) => {
+      const mod = nextModules[modKey];
+      if (!mod) return;
+      const existing = [...(mod.receivers || [])];
+      const existingPhones = new Set(existing.map((r) => normalizePhoneDigits(r.phone)));
+      const existingSourceKeys = new Set(existing.map((r) => r.sourceKey).filter(Boolean));
+
+      items.forEach((item) => {
+        if (dismissed.has(item.sourceKey)) return;
+        if (existingSourceKeys.has(item.sourceKey) || existingPhones.has(item.phone)) return;
+        existing.push({
+          id: `auto_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          name: item.name,
+          phone: item.phone,
+          active: true,
+          source: item.source,
+          sourceKey: item.sourceKey
+        });
+        existingPhones.add(item.phone);
+        existingSourceKeys.add(item.sourceKey);
+        addedCount++;
+      });
+
+      nextModules[modKey] = { ...mod, receivers: existing };
+    });
+
+    const nextCfg = {
+      ...cfg,
+      dismissedAutoKeys: force ? [] : Array.from(dismissed),
+      modules: nextModules
+    };
+
+    if (addedCount > 0 || force) {
+      await whatsappApiMasterService.saveConfig(nextCfg);
+    }
+    return { config: nextCfg, addedCount };
+  },
+
+  upsertAutoReceiver: async (moduleKeys, { name, phone, source, sourceKey }) => {
+    const normalizedPhone = normalizePhoneDigits(phone);
+    if (!normalizedPhone) return;
+    const cfg = await whatsappApiMasterService.getConfig();
+    const nextModules = { ...cfg.modules };
+    let changed = false;
+
+    (Array.isArray(moduleKeys) ? moduleKeys : [moduleKeys]).forEach((modKey) => {
+      const mod = nextModules[modKey];
+      if (!mod) return;
+      const fullSourceKey = `${modKey}:${sourceKey}`;
+      const list = [...(mod.receivers || [])];
+      const idx = list.findIndex((r) => r.sourceKey === fullSourceKey);
+      if (idx >= 0) {
+        if (list[idx].phone !== normalizedPhone || list[idx].name !== name) {
+          list[idx] = { ...list[idx], name, phone: normalizedPhone };
+          changed = true;
+        }
+      } else if (!list.some((r) => normalizePhoneDigits(r.phone) === normalizedPhone)) {
+        list.push({
+          id: `auto_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          phone: normalizedPhone,
+          active: true,
+          source,
+          sourceKey: fullSourceKey
+        });
+        changed = true;
+      }
+      nextModules[modKey] = { ...mod, receivers: list };
+    });
+
+    if (changed) {
+      await whatsappApiMasterService.saveConfig({ ...cfg, modules: nextModules });
+    }
+  },
+
+  syncVendorToWaMaster: async (vendor) => {
+    const phone = vendor?.mobile || vendor?.phone || vendor?.contactNumber || vendor?.whatsapp || '';
+    if (!phone) return;
+    const targetMods = classifyVendorModules(vendor);
+    await whatsappApiMasterService.upsertAutoReceiver(targetMods, {
+      name: vendor.name || vendor.vendorName || 'Vendor',
+      phone,
+      source: 'Vendor Master',
+      sourceKey: `vendor:${vendor.id || vendor.name}`
+    });
+  },
+
+  syncTTToWaMaster: async (tt) => {
+    let rawPhone = tt?.driverMobile || tt?.driverPhone || '';
+    let driverName = tt?.driverName || 'Driver';
+    if (!rawPhone && tt?.driverId) {
+      const emp = await dbHelper.get('employees', tt.driverId).catch(() => null);
+      if (emp) {
+        rawPhone = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || '';
+        if (!tt?.driverName && emp.name) driverName = emp.name;
+      }
+    }
+    if (!rawPhone) return;
+    const label = tt?.ttNumber ? `${driverName} (${tt.ttNumber})` : driverName;
+    await whatsappApiMasterService.upsertAutoReceiver(['tt-loading', 'otp-hsd', 'tt-document-expiry'], {
+      name: label,
+      phone: rawPhone,
+      source: 'TT Master',
+      sourceKey: `tt:${tt.id || tt.ttNumber}`
+    });
+  },
+
+  syncPumpToWaMaster: async (pump) => {
+    const phone = pump?.mobile || pump?.phone || pump?.contactNumber || pump?.whatsapp || '';
+    if (!phone) return;
+    await whatsappApiMasterService.upsertAutoReceiver(['hsd-pump'], {
+      name: pump.name || pump.pumpName || 'Petrol Pump',
+      phone,
+      source: 'Petrol Pump',
+      sourceKey: `pump:${pump.id || pump.name}`
+    });
   }
 };

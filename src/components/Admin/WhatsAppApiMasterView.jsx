@@ -1,23 +1,44 @@
 import React, { useState, useEffect } from 'react';
 import styles from './WhatsAppApiMasterView.module.css';
 import { whatsappApiMasterService, DEFAULT_WA_MASTER_CONFIG } from '../../services/whatsappApiMasterService';
-import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone, Loader2 } from 'lucide-react';
+import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone, Loader2, RefreshCw, Pencil, Check, X } from 'lucide-react';
 
 export const WhatsAppApiMasterView = () => {
   const [config, setConfig] = useState(DEFAULT_WA_MASTER_CONFIG);
   const [drafts, setDrafts] = useState({});
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [testingModule, setTestingModule] = useState('');
   const [addingModule, setAddingModule] = useState('');
+  const [editingRx, setEditingRx] = useState(null); // { moduleKey, id, name, phone }
   const [statusMsg, setStatusMsg] = useState('');
 
   useEffect(() => {
     const load = async () => {
-      const cfg = await whatsappApiMasterService.getConfig();
-      setConfig(cfg);
+      const { config: syncedCfg } = await whatsappApiMasterService
+        .syncFromMasters({ force: false })
+        .catch(async () => ({ config: await whatsappApiMasterService.getConfig() }));
+      setConfig(syncedCfg);
     };
     load();
   }, []);
+
+  const handleSyncMasters = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const { config: syncedCfg, addedCount } = await whatsappApiMasterService.syncFromMasters({ force: true });
+      setConfig(syncedCfg);
+      setStatusMsg(
+        addedCount > 0
+          ? `Synced ${addedCount} new number(s) from TT, Vendor & Pump Masters!`
+          : 'All Master numbers are already synced!'
+      );
+      setTimeout(() => setStatusMsg(''), 3500);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const handleSaveAll = async (nextConfig = config) => {
     setSaving(true);
@@ -76,8 +97,13 @@ export const WhatsAppApiMasterView = () => {
 
   const handleRemoveReceiver = async (moduleKey, rxId) => {
     const mod = config.modules[moduleKey];
+    const target = (mod.receivers || []).find((r) => r.id === rxId);
+    const nextDismissed = target?.sourceKey
+      ? Array.from(new Set([...(config.dismissedAutoKeys || []), target.sourceKey]))
+      : config.dismissedAutoKeys || [];
     const nextConfig = {
       ...config,
+      dismissedAutoKeys: nextDismissed,
       modules: {
         ...config.modules,
         [moduleKey]: {
@@ -87,6 +113,29 @@ export const WhatsAppApiMasterView = () => {
       }
     };
     setConfig(nextConfig);
+    await handleSaveAll(nextConfig);
+  };
+
+  const handleSaveEditReceiver = async () => {
+    if (!editingRx) return;
+    const { moduleKey, id, name, phone } = editingRx;
+    const cleanPhone = String(phone || '').trim();
+    if (!cleanPhone) return;
+    const mod = config.modules[moduleKey];
+    const nextConfig = {
+      ...config,
+      modules: {
+        ...config.modules,
+        [moduleKey]: {
+          ...mod,
+          receivers: (mod.receivers || []).map((r) =>
+            r.id === id ? { ...r, name: String(name || '').trim() || r.name, phone: cleanPhone } : r
+          )
+        }
+      }
+    };
+    setConfig(nextConfig);
+    setEditingRx(null);
     await handleSaveAll(nextConfig);
   };
 
@@ -190,28 +239,83 @@ export const WhatsAppApiMasterView = () => {
         </div>
 
         <div className={styles.receiverList}>
-          {(mod.receivers || []).map((rx) => (
-            <div key={rx.id} className={styles.receiverChip}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flex: 1 }}>
-                <input
-                  type="checkbox"
-                  checked={rx.active !== false}
-                  onChange={() => handleToggleReceiver(moduleKey, rx.id)}
-                />
-                <span>
-                  <strong>{rx.name}</strong> &bull; <code>{rx.phone}</code>
-                </span>
-              </label>
-              <button
-                type="button"
-                onClick={() => handleRemoveReceiver(moduleKey, rx.id)}
-                style={{ background: 'transparent', border: 'none', color: '#dc2626', cursor: 'pointer', padding: 0 }}
-                title="Remove number"
-              >
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
+          {(mod.receivers || []).map((rx) => {
+            const isEditing = editingRx && editingRx.moduleKey === moduleKey && editingRx.id === rx.id;
+            return (
+              <div key={rx.id} className={styles.receiverChip}>
+                {isEditing ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: 1, flexWrap: 'wrap' }}>
+                    <input
+                      type="text"
+                      className={styles.input}
+                      style={{ flex: '1 1 110px', padding: '4px 8px', fontSize: '12px' }}
+                      value={editingRx.name}
+                      onChange={(e) => setEditingRx((p) => ({ ...p, name: e.target.value }))}
+                    />
+                    <input
+                      type="text"
+                      className={styles.input}
+                      style={{ flex: '1 1 120px', padding: '4px 8px', fontSize: '12px' }}
+                      value={editingRx.phone}
+                      onChange={(e) => setEditingRx((p) => ({ ...p, phone: e.target.value }))}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveEditReceiver}
+                      style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', padding: '4px 7px', cursor: 'pointer' }}
+                      title="Save"
+                    >
+                      <Check size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingRx(null)}
+                      style={{ background: '#e2e8f0', color: '#334155', border: 'none', borderRadius: '4px', padding: '4px 7px', cursor: 'pointer' }}
+                      title="Cancel"
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flex: 1, minWidth: 0 }}>
+                      <input
+                        type="checkbox"
+                        checked={rx.active !== false}
+                        onChange={() => handleToggleReceiver(moduleKey, rx.id)}
+                      />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <strong>{rx.name}</strong> &bull; <code>{rx.phone}</code>
+                        {rx.source && (
+                          <span style={{ marginLeft: '6px', fontSize: '10px', fontWeight: 700, padding: '1px 5px', borderRadius: '3px', background: '#e0f2fe', color: '#0369a1' }}>
+                            {rx.source}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRx({ moduleKey, id: rx.id, name: rx.name, phone: rx.phone })}
+                        style={{ background: 'transparent', border: 'none', color: '#475569', cursor: 'pointer', padding: 0 }}
+                        title="Edit number"
+                      >
+                        <Pencil size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveReceiver(moduleKey, rx.id)}
+                        style={{ background: 'transparent', border: 'none', color: '#dc2626', cursor: 'pointer', padding: 0 }}
+                        title="Remove number"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
           {(!mod.receivers || mod.receivers.length === 0) && (
             <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>No receiver numbers added yet.</div>
           )}
@@ -232,10 +336,16 @@ export const WhatsAppApiMasterView = () => {
             Sender numbers stay fixed. Admin can add multiple receiver numbers per module for automatic alerts, bills &amp; payments.
           </p>
         </div>
-        <button type="button" className={styles.btnPrimary} onClick={() => handleSaveAll()} disabled={saving}>
-          {saving ? <Loader2 size={14} className={styles.spin} /> : <Save size={14} />}
-          <span>{saving ? 'Saving...' : 'Save All Settings'}</span>
-        </button>
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" className={styles.btnSecondary} onClick={handleSyncMasters} disabled={syncing}>
+            <RefreshCw size={13} className={syncing ? styles.spin : ''} />
+            <span>{syncing ? 'Syncing...' : 'Sync from Masters'}</span>
+          </button>
+          <button type="button" className={styles.btnPrimary} onClick={() => handleSaveAll()} disabled={saving}>
+            {saving ? <Loader2 size={14} className={styles.spin} /> : <Save size={14} />}
+            <span>{saving ? 'Saving...' : 'Save All Settings'}</span>
+          </button>
+        </div>
       </div>
 
       {statusMsg && (
