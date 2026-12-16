@@ -1,4 +1,5 @@
 import { dbHelper } from './dbHelper.js';
+import { toast } from '../utils/toast.js';
 
 const COLLECTION = 'whatsappApiMaster';
 const CONFIG_DOC_ID = 'omlv_wa_master_v1';
@@ -255,7 +256,12 @@ export const whatsappApiMasterService = {
         .map((r) => String(r.phone).trim());
       const allTargets = Array.from(new Set([...configuredNums, ...extraReceivers.filter(Boolean)]));
 
-      if (allTargets.length === 0) return { sent: 0, skipped: 'No receivers configured' };
+      if (allTargets.length === 0) {
+        if (!options.silentToast) {
+          toast.info(`WhatsApp (${mod.label}): No active receivers configured`);
+        }
+        return { sent: 0, skipped: 'No receivers configured' };
+      }
 
       const effectiveTemplate = String(
         options.templateName ?? mod.templateName ?? cfg.defaultTemplateName ?? ''
@@ -270,6 +276,7 @@ export const whatsappApiMasterService = {
           : text;
 
       let sent = 0;
+      const sentTargets = [];
       let lastError = '';
       for (const to of allTargets) {
         const res = await fetch('/api/whatsapp-send', {
@@ -294,12 +301,21 @@ export const whatsappApiMasterService = {
           const data = await res.json().catch(() => ({}));
           if (res.ok && data?.ok) {
             sent++;
+            sentTargets.push(to);
           } else {
             lastError = data?.error || data?.message || `HTTP ${res.status}`;
           }
         }
       }
-      return { sent, total: allTargets.length, templateUsed: effectiveTemplate || null, error: lastError || undefined };
+      if (!options.silentToast) {
+        if (sent > 0) {
+          const previewNums = sentTargets.slice(0, 3).join(', ') + (sentTargets.length > 3 ? ` +${sentTargets.length - 3}` : '');
+          toast.success(`WhatsApp (${mod.label}): Sent to ${sent} no. (${previewNums})`);
+        } else if (lastError) {
+          toast.error(`WhatsApp (${mod.label}) failed: ${lastError}`);
+        }
+      }
+      return { sent, total: allTargets.length, sentTargets, templateUsed: effectiveTemplate || null, error: lastError || undefined };
     } catch (err) {
       console.warn('[whatsappApiMaster] Notification skipped:', err?.message);
       return { sent: 0, error: err?.message };
