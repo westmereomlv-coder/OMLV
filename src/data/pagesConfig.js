@@ -669,7 +669,9 @@ export const PAGES_CONFIG = {
       { name: 'branch', label: 'Branch & City *', type: 'text', placeholder: 'e.g. Paradip Port Commercial Branch' },
       { name: 'accountType', label: 'Account Type *', type: 'select', options: ['Current Account', 'Cash Credit (CC)', 'Overdraft (OD)', 'Saving Account'] },
       { name: 'currentBalance', label: 'Current Available Balance (₹) *', type: 'number', placeholder: 'e.g. 4820000' },
+      { name: 'openingBalanceDate', label: 'Opening Balance Date', type: 'date' },
       { name: 'upiId', label: 'UPI ID / VPA', type: 'text', placeholder: 'e.g. omlv@sbi' },
+      { name: 'upiScannerImage', label: 'UPI Scanner Photo (QR)', type: 'image' },
       { name: 'status', label: 'Status', type: 'select', options: ['Active', 'Inactive'] }
     ]
   },
