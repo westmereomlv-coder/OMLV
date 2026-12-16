@@ -9636,6 +9636,21 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                               value={formData.freightPercent ?? 10}
                               readOnly
                             />
+                          <div style={{ marginTop: '8px', padding: '10px 12px', borderRadius: '6px', background: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '12px', color: '#1e3a8a', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            <span>
+                              Linked to <strong>Client Monthly Freight &amp; Freight Received</strong> ({formData.freightSelect || 'All'} &bull; {selectedTTs.length} TT(s))
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsModalOpen(false);
+                                window.location.hash = 'client-monthly-freight';
+                              }}
+                              style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', padding: '4px 10px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              Open Freight Received Page &rarr;
+                            </button>
+                          </div>
                             <span style={{
                               position: 'absolute',
                               right: '12px',
