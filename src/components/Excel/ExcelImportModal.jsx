@@ -630,6 +630,26 @@ export const ExcelImportModal = ({
                   </table>
                 </div>
               )}
+
+              {parsedData?.rows?.length > 0 && (() => {
+                const totalAmt = parsedData.rows.reduce((sum, r) => {
+                  const val = r['Amount'] ?? r['amount'] ?? r['Toll Amount'] ?? r['Fare'] ?? r['Amount (₹)'] ?? r['Debit'] ?? 0;
+                  const num = Number(String(val).replace(/[^\d.-]/g, ''));
+                  return sum + (Number.isFinite(num) ? num : 0);
+                }, 0);
+                return (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '6px', padding: '10px 14px', marginTop: '10px' }}>
+                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0369a1' }}>
+                      No. of Tolls / Rows: <strong>{parsedData.rows.length}</strong>
+                      {selectedTTId ? ` • TT: ${selectedTTId}` : ''}
+                      {fromDate || toDate ? ` • ${fromDate || '...'} to ${toDate || '...'}` : ''}
+                    </div>
+                    <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#059669' }}>
+                      Total Amount: ₹ {totalAmt.toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                );
+              })()}
             </>
           )}
         </div>
