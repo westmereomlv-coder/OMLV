@@ -2247,9 +2247,24 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
               </div>
 
               {/* Per-Pump Separate Accounts & Daily Consumption Ledger */}
-              {allPumps.length > 0 && (
+              {(() => {
+                const pumpMap = new Map();
+                (allPumps || []).forEach((p) => {
+                  const key = String(p.name || p.id || '').trim().toLowerCase();
+                  if (key) pumpMap.set(key, p);
+                });
+                (pumpTransactions || []).forEach((tx) => {
+                  const rawName = String(tx.pumpName || tx.vendor || '').trim();
+                  const key = rawName.toLowerCase();
+                  if (key && !pumpMap.has(key)) {
+                    pumpMap.set(key, { id: tx.pumpId || rawName, name: rawName, ppuDiesel: tx.ppu || 89.5 });
+                  }
+                });
+                const effectivePumps = Array.from(pumpMap.values());
+                if (effectivePumps.length === 0) return null;
+                return (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                  {allPumps.map((pump) => {
+                  {effectivePumps.map((pump) => {
                     const pName = String(pump.name || '').trim();
                     const pLower = pName.toLowerCase();
                     const nowMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
@@ -2406,7 +2421,8 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     );
                   })}
                 </div>
-              )}
+                );
+              })()}
 
               {/* Card 3: Fuel Dispensing History & Admin Passing with Formula Display */}
               <div className={styles.sectionCard}>
