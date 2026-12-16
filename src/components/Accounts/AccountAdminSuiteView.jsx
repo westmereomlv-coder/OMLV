@@ -2246,6 +2246,168 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                 </div>
               </div>
 
+              {/* Per-Pump Separate Accounts & Daily Consumption Ledger */}
+              {allPumps.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  {allPumps.map((pump) => {
+                    const pName = String(pump.name || '').trim();
+                    const pLower = pName.toLowerCase();
+                    const nowMonth = new Date().toISOString().slice(0, 7); // YYYY-MM
+
+                    const pumpTxList = (pumpTransactions || []).filter((tx) => {
+                      const txPump = String(tx.pumpName || tx.vendor || '').trim().toLowerCase();
+                      return (pump.id && tx.pumpId === pump.id) || (pLower && txPump === pLower);
+                    });
+
+                    const pumpPays = (vendorDisbursements || []).filter((d) => {
+                      const dVendor = String(d.vendorName || d.vendor || '').trim().toLowerCase();
+                      return (pump.vendorId && d.vendorId === pump.vendorId) || (pLower && dVendor === pLower);
+                    });
+
+                    const totalBilled = pumpTxList.reduce((s, tx) => s + Number(tx.amount || tx.totalBill || 0), 0);
+                    const totalPaid = pumpPays.reduce((s, d) => s + Number(d.amount || 0), 0);
+                    const totalDue = Math.max(0, totalBilled - totalPaid);
+
+                    const thisMonthBilled = pumpTxList
+                      .filter((tx) => String(tx.date || '').startsWith(nowMonth))
+                      .reduce((s, tx) => s + Number(tx.amount || tx.totalBill || 0), 0);
+                    const thisMonthPaid = pumpPays
+                      .filter((d) => String(d.date || d.createdAt || '').slice(0, 7) === nowMonth)
+                      .reduce((s, d) => s + Number(d.amount || 0), 0);
+                    const dueThisMonth = Math.max(0, thisMonthBilled - thisMonthPaid);
+                    const dueExceptCurrentMonth = Math.max(0, totalDue - dueThisMonth);
+
+                    // Group daily fuel consumption by date
+                    const dailyMap = new Map();
+                    pumpTxList.forEach((tx) => {
+                      const dt = String(tx.date || '').slice(0, 10) || 'Unknown';
+                      const prev = dailyMap.get(dt) || { date: dt, litres: 0, amount: 0, trips: 0, tts: [] };
+                      prev.litres += Number(tx.ltr || tx.actualLitres || 0);
+                      prev.amount += Number(tx.amount || tx.totalBill || 0);
+                      prev.trips += 1;
+                      if (tx.ttNo && !prev.tts.includes(tx.ttNo)) prev.tts.push(tx.ttNo);
+                      dailyMap.set(dt, prev);
+                    });
+                    const dailyRows = Array.from(dailyMap.values()).sort((a, b) => b.date.localeCompare(a.date));
+
+                    return (
+                      <div key={pump.id || pName} className={styles.sectionCard} style={{ borderLeft: '4px solid #0284c7' }}>
+                        <div className={styles.sectionHeader}>
+                          <div>
+                            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                              ⛽ {pName} {pump.code ? `(${pump.code})` : ''} — Account &amp; Daily Fuel Ledger
+                            </h3>
+                            <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                              {pump.city || pump.address || 'Partner Pump'} &bull; Diesel: ₹{Number(pump.ppuDiesel || 89.5).toFixed(2)}/L
+                            </span>
+                          </div>
+                          <span className={styles.badgeAlert} style={{ background: '#f0f9ff', color: '#0369a1' }}>
+                            {pumpTxList.length} Fuelings &bull; {pumpPays.length} Payments
+                          </span>
+                        </div>
+
+                        {/* 4 Account Summary Boxes */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+                          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '6px', padding: '10px 12px' }}>
+                            <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#991b1b', textTransform: 'uppercase' }}>Total Due</div>
+                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#dc2626' }}>₹ {totalDue.toLocaleString('en-IN')}</div>
+                          </div>
+                          <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px 12px' }}>
+                            <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#166534', textTransform: 'uppercase' }}>Total Paid</div>
+                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#16a34a' }}>₹ {totalPaid.toLocaleString('en-IN')}</div>
+                          </div>
+                          <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', padding: '10px 12px' }}>
+                            <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#92400e', textTransform: 'uppercase' }}>Due This Month Only</div>
+                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#d97706' }}>₹ {dueThisMonth.toLocaleString('en-IN')}</div>
+                          </div>
+                          <div style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '10px 12px' }}>
+                            <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#334155', textTransform: 'uppercase' }}>Due Except Current Month</div>
+                            <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>₹ {dueExceptCurrentMonth.toLocaleString('en-IN')}</div>
+                          </div>
+                        </div>
+
+                        {/* Two Side-by-Side Tables: Payment Details & Daily Fuel Consumption */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
+                          {/* Payment Details */}
+                          <div className={styles.tableWrapper}>
+                            <div style={{ fontSize: '12px', fontWeight: 800, marginBottom: '6px', color: 'var(--text-secondary)' }}>
+                              All Payment Details (Date, Bank/Account &amp; Receipt Status)
+                            </div>
+                            <table className={styles.table}>
+                              <thead>
+                                <tr>
+                                  <th>Date</th>
+                                  <th>Paid From (Bank / Mode)</th>
+                                  <th>Amount (₹)</th>
+                                  <th>Received?</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {pumpPays.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '12px' }}>
+                                      No payments recorded yet.
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  pumpPays.map((d, dIdx) => (
+                                    <tr key={d.id || dIdx}>
+                                      <td style={{ fontSize: '11.5px' }}>{d.date || (d.createdAt || '').slice(0, 10)}</td>
+                                      <td style={{ fontSize: '11.5px' }}>{d.bankAccount || d.paymentMode || 'Bank Transfer'}</td>
+                                      <td style={{ fontWeight: 700, color: '#16a34a' }}>₹ {Number(d.amount || 0).toLocaleString('en-IN')}</td>
+                                      <td>
+                                        <span className={`${styles.statusPill} ${d.receivedConfirmed === false ? styles.statusDanger : styles.statusSuccess}`}>
+                                          {d.receivedConfirmed === false ? 'Not Received' : 'Received'}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Daily Fuel Consumption */}
+                          <div className={styles.tableWrapper}>
+                            <div style={{ fontSize: '12px', fontWeight: 800, marginBottom: '6px', color: 'var(--text-secondary)' }}>
+                              Each Day Fuel Consumption
+                            </div>
+                            <table className={styles.table}>
+                              <thead>
+                                <tr>
+                                  <th>Date</th>
+                                  <th>TTs</th>
+                                  <th>Litres (L)</th>
+                                  <th>Amount (₹)</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {dailyRows.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={4} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '12px' }}>
+                                      No daily fuel consumption yet.
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  dailyRows.map((dr) => (
+                                    <tr key={dr.date}>
+                                      <td style={{ fontSize: '11.5px', fontWeight: 600 }}>{dr.date}</td>
+                                      <td style={{ fontSize: '11px' }}>{dr.tts.join(', ') || `${dr.trips} trip(s)`}</td>
+                                      <td style={{ fontWeight: 700, color: '#0284c7' }}>{dr.litres.toLocaleString('en-IN')} L</td>
+                                      <td style={{ fontWeight: 700 }}>₹ {dr.amount.toLocaleString('en-IN')}</td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
               {/* Card 3: Fuel Dispensing History & Admin Passing with Formula Display */}
               <div className={styles.sectionCard}>
                 <div className={styles.sectionHeader} style={{ flexWrap: 'wrap', gap: '12px' }}>
