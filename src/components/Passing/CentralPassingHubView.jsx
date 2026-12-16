@@ -26,6 +26,7 @@ export const CentralPassingHubView = () => {
   const [pumpRequests, setPumpRequests] = useState([]);
   const [tyreRequests, setTyreRequests] = useState([]);
   const [batteryRequests, setBatteryRequests] = useState([]);
+  const [priceRevisions, setPriceRevisions] = useState([]);
   const [passingFromDate, setPassingFromDate] = useState('');
   const [passingToDate, setPassingToDate] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -42,18 +43,20 @@ export const CentralPassingHubView = () => {
   const loadAllPending = async () => {
     setIsLoading(true);
     try {
-      const [gList, sList, pList, tList, bList] = await Promise.all([
+      const [gList, sList, pList, tList, bList, revList] = await Promise.all([
         garageService.listRepairJobs ? garageService.listRepairJobs().catch(() => []) : [],
         spareService.listSpareSales ? spareService.listSpareSales().catch(() => []) : [],
         pumpService.listFuelRequests ? pumpService.listFuelRequests().catch(() => []) : [],
         passingService.listPassingRequests({ moduleType: 'Tyre' }).catch(() => []),
-        passingService.listPassingRequests({ moduleType: 'Battery' }).catch(() => [])
+        passingService.listPassingRequests({ moduleType: 'Battery' }).catch(() => []),
+        pumpService.listPriceRevisions ? pumpService.listPriceRevisions().catch(() => []) : []
       ]);
       setGarageJobs(gList || []);
       setSpareSales(sList || []);
       setPumpRequests(pList || []);
       setTyreRequests(tList || []);
       setBatteryRequests(bList || []);
+      setPriceRevisions(revList || []);
     } catch (e) {
       console.warn('Error loading passing hub items:', e);
     } finally {
@@ -367,6 +370,20 @@ export const CentralPassingHubView = () => {
           <span>5. Battery Changes</span>
           {pendingBattery.length > 0 && <span className={styles.tabBadge}>{pendingBattery.length}</span>}
         </button>
+
+        <button
+          type="button"
+          className={`${styles.tabBtn} ${activeTab === 'pump-price' ? styles.tabBtnActive : ''}`}
+          onClick={() => setActiveTab('pump-price')}
+        >
+          <Fuel size={15} />
+          <span>6. Pump Price Change</span>
+          {priceRevisions.filter((r) => r.status === 'Pending Admin Approval').length > 0 && (
+            <span className={styles.tabBadge}>
+              {priceRevisions.filter((r) => r.status === 'Pending Admin Approval').length}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* TAB 1: GARAGE REPAIR BILLS */}
@@ -646,6 +663,90 @@ export const CentralPassingHubView = () => {
 
       {/* TAB 5: BATTERY CHANGES */}
       {activeTab === 'battery' && renderAssetTable(batteryRequests, 'Battery')}
+
+      {/* TAB 6: PETROL PUMP PRICE CHANGE APPROVAL DESK (PAGE 12) */}
+      {activeTab === 'pump-price' && (
+        <div className={styles.tableCard}>
+          <div className={styles.tableHeader}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>
+                Petrol Pump Price Change Alert &amp; Approval Desk (Page 12)
+              </h3>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Pump vendor submits new price &bull; Old price retained in history &bull; Admin approves new rate
+              </span>
+            </div>
+          </div>
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Vendor / Pump Name</th>
+                  <th>Previous Diesel (₹)</th>
+                  <th>New Diesel (₹)</th>
+                  <th>Previous Urea (₹)</th>
+                  <th>New Urea (₹)</th>
+                  <th>Changed By</th>
+                  <th>Change Date</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {priceRevisions.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                      No petrol pump price revision requests found.
+                    </td>
+                  </tr>
+                ) : (
+                  priceRevisions.map((rev) => (
+                    <tr key={rev.id}>
+                      <td style={{ fontWeight: 700 }}>{rev.vendor || rev.pumpName}</td>
+                      <td>₹ {Number(rev.prevDiesel || 0).toFixed(2)}</td>
+                      <td style={{ fontWeight: 800, color: '#0284c7' }}>₹ {Number(rev.newDiesel || 0).toFixed(2)}</td>
+                      <td>₹ {Number(rev.prevUrea || 0).toFixed(2)}</td>
+                      <td style={{ fontWeight: 800, color: '#0284c7' }}>₹ {Number(rev.newUrea || 0).toFixed(2)}</td>
+                      <td style={{ fontSize: '12px' }}>{rev.changedBy || '-'}</td>
+                      <td style={{ fontSize: '12px' }}>{rev.changeDate || '-'}</td>
+                      <td>{rev.status}</td>
+                      <td>
+                        {rev.status === 'Pending Admin Approval' ? (
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <button
+                              type="button"
+                              className={styles.passBtn}
+                              onClick={async () => {
+                                await pumpService.approvePriceRevision(rev.id, currentUser?.name || 'Super Admin');
+                                await loadAllPending();
+                              }}
+                            >
+                              <Check size={13} />
+                              <span>Approve</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await pumpService.rejectPriceRevision(rev.id, currentUser?.name || 'Super Admin');
+                                await loadAllPending();
+                              }}
+                              style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '4px', padding: '5px 10px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        ) : (
+                          <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>Archived</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -2169,101 +2169,6 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           ======================================================== */}
           {activeTab === 'petrol-pump' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
-              {/* Card 1: Petrol Pump Price Change Alert & Approval (Page 12 Specification) */}
-              <div className={styles.sectionCard} style={{ border: '1.5px solid #0284c7' }}>
-                <div className={styles.sectionHeader}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <AlertCircle size={18} style={{ color: '#0284c7' }} />
-                      <h2 style={{ fontSize: '17px', fontWeight: '800', margin: 0 }}>
-                        Petrol Pump Price Change Alert & Approval Desk (Page 12)
-                      </h2>
-                    </div>
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                      Pump vendor submits new price &bull; Old price retained in history &bull; Historical supply retains past price &bull; Admin approves new rate
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className={styles.btnSecondary}
-                    onClick={() => setIsPriceUpdateModalOpen(true)}
-                  >
-                    <span>+ Submit Price Revision</span>
-                  </button>
-                </div>
-
-                <div className={styles.tableWrapper}>
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th>Vendor / Pump Name</th>
-                        <th>Previous Diesel (₹)</th>
-                        <th>New Diesel Price (₹)</th>
-                        <th>Previous Urea (₹)</th>
-                        <th>New Urea Price (₹)</th>
-                        <th>Changed By</th>
-                        <th>Change Date</th>
-                        <th>Admin Approval Status</th>
-                        <th>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pumpPriceRevisions.map((rev) => (
-                        <tr key={rev.id}>
-                          <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{rev.vendor}</td>
-                          <td>₹ {Number(rev.prevDiesel).toFixed(2)}</td>
-                          <td style={{ fontWeight: '800', color: '#0284c7' }}>
-                            ₹ {Number(rev.newDiesel).toFixed(2)}
-                          </td>
-                          <td>₹ {Number(rev.prevUrea).toFixed(2)}</td>
-                          <td style={{ fontWeight: '800', color: '#0284c7' }}>
-                            ₹ {Number(rev.newUrea).toFixed(2)}
-                          </td>
-                          <td style={{ fontSize: '12px' }}>{rev.changedBy}</td>
-                          <td style={{ fontSize: '12px' }}>{rev.changeDate}</td>
-                          <td>
-                            <span
-                              className={`${styles.statusPill} ${rev.status === 'Approved'
-                                  ? styles.statusSuccess
-                                  : rev.status === 'Rejected'
-                                    ? styles.statusDanger
-                                    : styles.statusWarning
-                                }`}
-                            >
-                              {rev.status === 'Approved' && <CheckCircle2 size={12} />}
-                              {rev.status === 'Pending Admin Approval' && <Clock size={12} />}
-                              <span>{rev.status}</span>
-                            </span>
-                          </td>
-                          <td>
-                            {rev.status === 'Pending Admin Approval' ? (
-                              <div style={{ display: 'flex', gap: '6px' }}>
-                                <button
-                                  type="button"
-                                  onClick={() => handleApprovePumpPrice(rev.id)}
-                                  style={{ background: '#10b981', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '4px 8px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
-                                >
-                                  Approve
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleRejectPumpPrice(rev.id)}
-                                  style={{ background: '#ef4444', color: '#ffffff', border: 'none', borderRadius: '4px', padding: '4px 8px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
-                                >
-                                  Reject
-                                </button>
-                              </div>
-                            ) : (
-                              <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>Archived</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
               {/* Card 2: Step 1. Petrol Pump Vendor Profiles (Page 11 Specification) */}
               <div className={styles.sectionCard}>
                 <div className={styles.sectionHeader}>
@@ -5870,14 +5775,26 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                   </div>
 
                   <div className={styles.formGroup}>
-                    <label>Loan Account Number (Loan Reference) *</label>
+                    <label>Loan Account Number (Auto-fetch from Bank Master) *</label>
                     <input
                       type="text"
+                      list="bankMasterLoanAccounts"
                       value={emiForm.loanAccountNumber}
                       onChange={(e) => setEmiForm({ ...emiForm, loanAccountNumber: e.target.value })}
-                      placeholder="e.g. TMF-9021-8841"
+                      placeholder={companyAccounts.length > 0 ? 'Select from Bank Master or enter' : 'Add account in Bank Master'}
                       required
                     />
+                    <datalist id="bankMasterLoanAccounts">
+                      {companyAccounts.map((b, bIdx) => {
+                        const accNo = b.accountNumber || b.accountNo || '';
+                        if (!accNo) return null;
+                        return (
+                          <option key={b.id || bIdx} value={accNo}>
+                            {`${b.bankName || b.name || 'Bank'} (${accNo})`}
+                          </option>
+                        );
+                      })}
+                    </datalist>
                   </div>
                 </div>
 
@@ -5967,7 +5884,19 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     <label>Bank Account (Payment Account) *</label>
                     <select
                       value={emiForm.bankAccount}
-                      onChange={(e) => setEmiForm({ ...emiForm, bankAccount: e.target.value })}
+                      onChange={(e) => {
+                        const nextBank = e.target.value;
+                        const matched = companyAccounts.find((b) => {
+                          const lbl = `${b.bankName || b.name || 'Bank'} (A/C: ${b.accountNumber || b.accountNo || 'N/A'})`;
+                          return lbl === nextBank;
+                        });
+                        const autoAccNo = matched?.accountNumber || matched?.accountNo || '';
+                        setEmiForm({
+                          ...emiForm,
+                          bankAccount: nextBank,
+                          loanAccountNumber: autoAccNo || emiForm.loanAccountNumber
+                        });
+                      }}
                       required
                     >
                       <option value="">
