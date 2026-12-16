@@ -302,7 +302,16 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
   const [isSubmittingTransfer, setIsSubmittingTransfer] = useState(false);
 
   // Toll Master & 6 Statutory Reports Tab Architecture
-  const [tollMasterTab, setTollMasterTab] = useState('ledger'); // 'ledger' | 'reports'
+  const [tollMasterTab, setTollMasterTab] = useState('ledger'); // 'ledger' | 'reports' | 'claims'
+  const [tollClaims, setTollClaims] = useState([]);
+  const [tollClaimForm, setTollClaimForm] = useState({
+    company: '',
+    month: new Date().toISOString().slice(0, 7),
+    actualSpend: '',
+    actualReceived: '',
+    remarks: ''
+  });
+  const [isSavingTollClaim, setIsSavingTollClaim] = useState(false);
   const [selectedTollReport, setSelectedTollReport] = useState('tt-wise'); // 'tt-wise' | 'monthly' | 'company-wise' | 'by-vehicle' | 'plaza-wise' | 'duplicate-invalid'
   const [tollReportsData, setTollReportsData] = useState(null);
   const [loadingTollReports, setLoadingTollReports] = useState(false);
@@ -4721,6 +4730,45 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                 6 Reports
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                setTollMasterTab('claims');
+                const list = await dbHelper.list('tollCompanyClaims', {}, 'createdAt', 'desc', { silent: true }).catch(() => []);
+                setTollClaims(list || []);
+              }}
+              style={{
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontWeight: '700',
+                fontSize: '13px',
+                border: tollMasterTab === 'claims' ? '1.5px solid #ea580c' : '1px solid var(--border-color)',
+                background: tollMasterTab === 'claims' ? '#ea580c' : 'var(--bg-app)',
+                color: tollMasterTab === 'claims' ? '#ffffff' : 'var(--text-primary)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+                boxShadow: tollMasterTab === 'claims' ? '0 2px 8px rgba(234,88,12,0.3)' : 'none'
+              }}
+            >
+              <Calculator size={15} />
+              <span>Actual Toll Spend vs Received (Claim)</span>
+              {tollClaims.length > 0 && (
+                <span style={{
+                  background: tollMasterTab === 'claims' ? 'rgba(255,255,255,0.25)' : '#ea580c',
+                  color: '#ffffff',
+                  padding: '1px 7px',
+                  borderRadius: '999px',
+                  fontSize: '11px',
+                  fontWeight: '800'
+                }}>
+                  {tollClaims.length}
+                </span>
+              )}
+            </button>
           </div>
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
@@ -5165,6 +5213,197 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
         </div>
       ) : pageId === 'toll-master' && tollMasterTab === 'reports' ? (
         renderTollReportsView()
+      ) : pageId === 'toll-master' && tollMasterTab === 'claims' ? (
+        <div className={styles.tableCard} style={{ padding: '18px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
+                Actual Toll Spend vs Received by Company (Monthly Claim Reconciliation)
+              </h3>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                Enter monthly Actual Toll Spend &amp; Actual Toll Received from Company to track Claimable Difference
+              </span>
+            </div>
+          </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (isSavingTollClaim) return;
+              const spend = Number(tollClaimForm.actualSpend || 0);
+              const received = Number(tollClaimForm.actualReceived || 0);
+              const diff = spend - received;
+              setIsSavingTollClaim(true);
+              try {
+                const id = `TCL-${Date.now().toString().slice(-6)}`;
+                await dbHelper.create('tollCompanyClaims', {
+                  id,
+                  company: tollClaimForm.company.trim(),
+                  month: tollClaimForm.month,
+                  actualSpend: spend,
+                  actualReceived: received,
+                  difference: diff,
+                  remarks: tollClaimForm.remarks.trim(),
+                  status: diff > 0 ? 'Pending Claim' : 'Settled',
+                  createdAt: new Date().toISOString()
+                }, id);
+                const list = await dbHelper.list('tollCompanyClaims', {}, 'createdAt', 'desc', { silent: true }).catch(() => []);
+                setTollClaims(list || []);
+                setTollClaimForm({ company: '', month: new Date().toISOString().slice(0, 7), actualSpend: '', actualReceived: '', remarks: '' });
+              } finally {
+                setIsSavingTollClaim(false);
+              }
+            }}
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px', background: 'var(--bg-app)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '16px', alignItems: 'end' }}
+          >
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, marginBottom: '4px' }}>Company *</label>
+              <input
+                type="text"
+                list="tollClaimCompanies"
+                required
+                value={tollClaimForm.company}
+                onChange={(e) => setTollClaimForm((p) => ({ ...p, company: e.target.value }))}
+                placeholder="e.g. BPCL / RELIANCE"
+                style={{ width: '100%', padding: '7px 10px', borderRadius: '5px', border: '1px solid var(--border-color)', fontSize: '12.5px' }}
+              />
+              <datalist id="tollClaimCompanies">
+                {companies.map((c) => <option key={c.id} value={c.name || c.code} />)}
+              </datalist>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, marginBottom: '4px' }}>Month *</label>
+              <input
+                type="month"
+                required
+                value={tollClaimForm.month}
+                onChange={(e) => setTollClaimForm((p) => ({ ...p, month: e.target.value }))}
+                style={{ width: '100%', padding: '7px 10px', borderRadius: '5px', border: '1px solid var(--border-color)', fontSize: '12.5px' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, marginBottom: '4px' }}>Actual Toll Spend (₹) *</label>
+              <input
+                type="number"
+                required
+                min="0"
+                value={tollClaimForm.actualSpend}
+                onChange={(e) => setTollClaimForm((p) => ({ ...p, actualSpend: e.target.value }))}
+                placeholder="e.g. 10000"
+                style={{ width: '100%', padding: '7px 10px', borderRadius: '5px', border: '1px solid var(--border-color)', fontSize: '12.5px' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, marginBottom: '4px' }}>Actual Received (₹) *</label>
+              <input
+                type="number"
+                required
+                min="0"
+                value={tollClaimForm.actualReceived}
+                onChange={(e) => setTollClaimForm((p) => ({ ...p, actualReceived: e.target.value }))}
+                placeholder="e.g. 9000"
+                style={{ width: '100%', padding: '7px 10px', borderRadius: '5px', border: '1px solid var(--border-color)', fontSize: '12.5px' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, marginBottom: '4px' }}>Difference (Claimable)</label>
+              <div style={{ padding: '7px 10px', borderRadius: '5px', background: '#fff7ed', border: '1px solid #fed7aa', fontWeight: 800, color: '#ea580c', fontSize: '13px' }}>
+                ₹ {(Number(tollClaimForm.actualSpend || 0) - Number(tollClaimForm.actualReceived || 0)).toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, marginBottom: '4px' }}>Remarks</label>
+              <input
+                type="text"
+                value={tollClaimForm.remarks}
+                onChange={(e) => setTollClaimForm((p) => ({ ...p, remarks: e.target.value }))}
+                placeholder="Optional note"
+                style={{ width: '100%', padding: '7px 10px', borderRadius: '5px', border: '1px solid var(--border-color)', fontSize: '12.5px' }}
+              />
+            </div>
+            <button type="submit" className="omlv-btn omlv-btn-primary" disabled={isSavingTollClaim} style={{ height: '34px' }}>
+              <Plus size={14} />
+              <span>{isSavingTollClaim ? 'Saving...' : 'Add Record'}</span>
+            </button>
+          </form>
+
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th>Company</th>
+                  <th>Actual Spend (₹)</th>
+                  <th>Actual Received (₹)</th>
+                  <th>Difference / Claimable (₹)</th>
+                  <th>Remarks</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tollClaims.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                      No monthly toll spend vs received records yet.
+                    </td>
+                  </tr>
+                ) : (
+                  tollClaims.map((tc) => {
+                    const diff = Number(tc.difference ?? (Number(tc.actualSpend || 0) - Number(tc.actualReceived || 0)));
+                    return (
+                      <tr key={tc.id}>
+                        <td style={{ fontWeight: 700 }}>{tc.month}</td>
+                        <td style={{ fontWeight: 700, color: 'var(--primary)' }}>{tc.company}</td>
+                        <td>₹ {Number(tc.actualSpend || 0).toLocaleString('en-IN')}</td>
+                        <td style={{ color: '#059669', fontWeight: 700 }}>₹ {Number(tc.actualReceived || 0).toLocaleString('en-IN')}</td>
+                        <td style={{ fontWeight: 800, color: diff > 0 ? '#dc2626' : '#059669' }}>
+                          ₹ {diff.toLocaleString('en-IN')}
+                        </td>
+                        <td style={{ fontSize: '12px' }}>{tc.remarks || '-'}</td>
+                        <td>
+                          <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: tc.status === 'Settled' ? '#dcfce7' : tc.status === 'Claimed' ? '#dbeafe' : '#fef3c7', color: tc.status === 'Settled' ? '#166534' : tc.status === 'Claimed' ? '#1d4ed8' : '#92400e' }}>
+                            {tc.status || 'Pending Claim'}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            {tc.status !== 'Claimed' && tc.status !== 'Settled' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await dbHelper.update('tollCompanyClaims', tc.id, { status: 'Claimed' });
+                                  const list = await dbHelper.list('tollCompanyClaims', {}, 'createdAt', 'desc', { silent: true }).catch(() => []);
+                                  setTollClaims(list || []);
+                                }}
+                                style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', padding: '4px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                              >
+                                Claim
+                              </button>
+                            )}
+                            {tc.status !== 'Settled' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await dbHelper.update('tollCompanyClaims', tc.id, { status: 'Settled' });
+                                  const list = await dbHelper.list('tollCompanyClaims', {}, 'createdAt', 'desc', { silent: true }).catch(() => []);
+                                  setTollClaims(list || []);
+                                }}
+                                style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', padding: '4px 8px', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                              >
+                                Settle
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       ) : pageId === 'tt-master' && ttMasterTab === 'transfer-history' ? (
         renderTTTransferHistoryView()
       ) : (
