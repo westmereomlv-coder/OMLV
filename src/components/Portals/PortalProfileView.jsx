@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styles from './PortalProfileView.module.css';
 import { garageService } from '../../services/garageService';
 import { spareService } from '../../services/spareService';
+import { passingService } from '../../services/passingService';
 import {
   Wrench,
   Store,
@@ -196,10 +197,21 @@ export const PortalProfileView = ({
       setTargetVendor(updated);
       setFormData(prev => ({
         ...prev,
-        verificationStatus: updated.verificationStatus || prev.verificationStatus
+        verificationStatus: 'Pending Approval'
       }));
 
-      setSaveSuccessMsg('Profile details and documents saved successfully!');
+      await passingService.createPassingRequest({
+        moduleType: 'KYC',
+        referenceId: targetId,
+        portalType: isGarage ? 'garage' : 'spare',
+        vendorName: formData.name || updated.name || 'Vendor',
+        requestedBy: currentUser?.name || currentUser?.userId || 'Vendor',
+        description: `${isGarage ? 'Workshop' : 'Spare Store'} KYC Profile Updated (${formData.city || '-'})`,
+        amount: 0,
+        status: 'Pending Admin Approval'
+      }).catch((err) => console.warn('[PortalProfileView] Passing request note:', err));
+
+      setSaveSuccessMsg('Profile details saved and sent to SuperAdmin Passing Hub for approval!');
       setTimeout(() => setSaveSuccessMsg(''), 4000);
     } catch (err) {
       alert(`Failed to save profile: ${err.message}`);

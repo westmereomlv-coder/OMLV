@@ -27,6 +27,7 @@ export const CentralPassingHubView = () => {
   const [tyreRequests, setTyreRequests] = useState([]);
   const [batteryRequests, setBatteryRequests] = useState([]);
   const [priceRevisions, setPriceRevisions] = useState([]);
+  const [kycRequests, setKycRequests] = useState([]);
   const [passingFromDate, setPassingFromDate] = useState('');
   const [passingToDate, setPassingToDate] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -43,13 +44,14 @@ export const CentralPassingHubView = () => {
   const loadAllPending = async () => {
     setIsLoading(true);
     try {
-      const [gList, sList, pList, tList, bList, revList] = await Promise.all([
+      const [gList, sList, pList, tList, bList, revList, kycList] = await Promise.all([
         garageService.listRepairJobs ? garageService.listRepairJobs().catch(() => []) : [],
         spareService.listSpareSales ? spareService.listSpareSales().catch(() => []) : [],
         pumpService.listFuelRequests ? pumpService.listFuelRequests().catch(() => []) : [],
         passingService.listPassingRequests({ moduleType: 'Tyre' }).catch(() => []),
         passingService.listPassingRequests({ moduleType: 'Battery' }).catch(() => []),
-        pumpService.listPriceRevisions ? pumpService.listPriceRevisions().catch(() => []) : []
+        pumpService.listPriceRevisions ? pumpService.listPriceRevisions().catch(() => []) : [],
+        passingService.listPassingRequests({ moduleType: 'KYC' }).catch(() => [])
       ]);
       setGarageJobs(gList || []);
       setSpareSales(sList || []);
@@ -57,6 +59,7 @@ export const CentralPassingHubView = () => {
       setTyreRequests(tList || []);
       setBatteryRequests(bList || []);
       setPriceRevisions(revList || []);
+      setKycRequests(kycList || []);
     } catch (e) {
       console.warn('Error loading passing hub items:', e);
     } finally {
@@ -381,6 +384,20 @@ export const CentralPassingHubView = () => {
           {priceRevisions.filter((r) => r.status === 'Pending Admin Approval').length > 0 && (
             <span className={styles.tabBadge}>
               {priceRevisions.filter((r) => r.status === 'Pending Admin Approval').length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.tabBtn} ${activeTab === 'kyc' ? styles.tabBtnActive : ''}`}
+          onClick={() => setActiveTab('kyc')}
+        >
+          <Check size={15} />
+          <span>7. KYC Updates</span>
+          {kycRequests.filter((k) => k.status !== 'Passed').length > 0 && (
+            <span className={styles.tabBadge}>
+              {kycRequests.filter((k) => k.status !== 'Passed').length}
             </span>
           )}
         </button>
@@ -737,6 +754,82 @@ export const CentralPassingHubView = () => {
                           </div>
                         ) : (
                           <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>Archived</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: KYC UPDATES */}
+      {activeTab === 'kyc' && (
+        <div className={styles.tableCard}>
+          <div className={styles.tableHeader}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700 }}>
+                Vendor &amp; Workshop KYC Update Passing
+              </h3>
+              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                All KYC profile updates require SuperAdmin Passing approval
+              </span>
+            </div>
+          </div>
+          <div className={styles.tableWrapper}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Vendor / Workshop</th>
+                  <th>Portal Type</th>
+                  <th>Description</th>
+                  <th>Requested By</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {kycRequests.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                      No KYC update requests pending.
+                    </td>
+                  </tr>
+                ) : (
+                  kycRequests.map((k) => (
+                    <tr key={k.id}>
+                      <td style={{ fontWeight: 700 }}>{k.vendorName || '-'}</td>
+                      <td style={{ textTransform: 'uppercase', fontSize: '11.5px', fontWeight: 700 }}>{k.portalType || 'kyc'}</td>
+                      <td style={{ fontSize: '12px' }}>{k.description || 'KYC Profile Updated'}</td>
+                      <td style={{ fontSize: '12px' }}>{k.requestedBy || '-'}</td>
+                      <td>{k.status}</td>
+                      <td>
+                        {k.status !== 'Passed' ? (
+                          <button
+                            type="button"
+                            className={styles.passBtn}
+                            onClick={async () => {
+                              const approvalData = {
+                                status: 'Verified',
+                                adminSuggestions: '',
+                                verifiedBy: currentUser?.name || 'Super Administrator'
+                              };
+                              if (k.portalType === 'garage' && k.referenceId) {
+                                await garageService.verifyGarageProfile(k.referenceId, approvalData).catch(() => {});
+                              } else if (k.referenceId) {
+                                await spareService.verifySpareProfile(k.referenceId, approvalData).catch(() => {});
+                              }
+                              await passingService.passRequest(k.id, currentUser?.name || 'Super Admin');
+                              await loadAllPending();
+                            }}
+                          >
+                            <Check size={13} />
+                            <span>Pass KYC</span>
+                          </button>
+                        ) : (
+                          <span style={{ fontSize: '11.5px', color: '#16a34a', fontWeight: 700 }}>Passed</span>
                         )}
                       </td>
                     </tr>
