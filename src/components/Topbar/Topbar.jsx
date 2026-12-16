@@ -113,6 +113,17 @@ export const Topbar = ({
 
                 <button
                   type="button"
+                  className={`${styles.navShortcutBtn} ${activePage === 'tt-loading' ? styles.navShortcutActive : ''}`}
+                  onClick={() => onNavigate && onNavigate('tt-loading')}
+                  title="Open TT Loading"
+                >
+                  <Truck size={12} className={styles.navShortcutIcon} />
+                  <span className={styles.navShortcutFull}>TT Loading</span>
+                  <span className={styles.navShortcutShort}>Loading</span>
+                </button>
+
+                <button
+                  type="button"
                   className={`${styles.navShortcutBtn} ${activePage === 'otp-verification' ? styles.navShortcutActive : ''}`}
                   onClick={() => onNavigate && onNavigate('otp-verification')}
                   title="OTP Verification & Passwords"
