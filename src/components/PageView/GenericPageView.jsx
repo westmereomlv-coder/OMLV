@@ -227,6 +227,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
   const [isNewSubModalOpen, setIsNewSubModalOpen] = useState(false);
   const [newSubName, setNewSubName] = useState('');
   const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
+  const [viewingRecord, setViewingRecord] = useState(null);
 
   // Vendor category tab & pump intelligence modal
   const [selectedVendorType, setSelectedVendorType] = useState('ALL');
@@ -4824,6 +4825,43 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
       )}
 
 
+      {/* Right-Side Record View Details Drawer (Eye Button) */}
+      <RightDetailsDrawer
+        open={Boolean(viewingRecord)}
+        onClose={() => setViewingRecord(null)}
+        title={`${config.title} — Record Details`}
+        subtitle="Complete record information"
+      >
+        {viewingRecord && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {Object.entries(viewingRecord)
+              .filter(([k, v]) => v !== null && v !== undefined && v !== '' && typeof v !== 'object' && k !== 'password')
+              .map(([k, v]) => (
+                <div
+                  key={k}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    padding: '8px 10px',
+                    borderRadius: '5px',
+                    background: 'var(--bg-app)',
+                    border: '1px solid var(--border-color)',
+                    fontSize: '12.5px'
+                  }}
+                >
+                  <span style={{ fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+                    {k.replace(/([A-Z])/g, ' $1').trim()}
+                  </span>
+                  <span style={{ fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right', wordBreak: 'break-word' }}>
+                    {String(v)}
+                  </span>
+                </div>
+              ))}
+          </div>
+        )}
+      </RightDetailsDrawer>
+
       {/* Right-Side More Details Drawer (Stats Summary) */}
       <RightDetailsDrawer
         open={isMoreDetailsOpen}
@@ -6254,7 +6292,12 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                                           row,
                                           'Edit Entry',
                                           'Deactivate / Delete',
-                                          <button type="button" className={styles.actionIconBtn} title="View Details">
+                                          <button
+                                            type="button"
+                                            className={styles.actionIconBtn}
+                                            title="View Details"
+                                            onClick={() => setViewingRecord(row)}
+                                          >
                                             <Eye size={15} />
                                           </button>
                                         )}
