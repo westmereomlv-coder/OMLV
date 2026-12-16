@@ -496,11 +496,12 @@ export const PAGES_CONFIG = {
       { label: 'Active Sub-Companies', value: '0', color: 'info' },
       { label: 'Assigned Fleet', value: '0', color: 'success' }
     ],
-    columns: ['Company Code', 'Company Name', 'Linked Sub-Companies', 'Status', 'Shift / Reassign TT', 'Actions'],
+    columns: ['Company Code', 'Company Name', 'Type of Company', 'Linked Sub-Companies', 'Status', 'Shift / Reassign TT', 'Actions'],
     data: [],
     formFields: [
       { name: 'name', label: 'Company Name', type: 'text', placeholder: 'e.g. OMM MAA LOGIVENTURES PVT LTD' },
       { name: 'code', label: 'Company Code', type: 'text', placeholder: 'e.g. OMLV' },
+      { name: 'companyType', label: 'Type of Company', type: 'select', options: ['Proprietorship', 'Partnership', 'Private Limited (Pvt Ltd)', 'LLP', 'Public Limited', 'OPC'] },
       { name: 'subCompanies', label: 'Our Sub-Companies (Comma separated)', type: 'text', placeholder: 'e.g. Reliance, Pradeep, HCCL, KCCL' },
       { name: 'description', label: 'Description & Operational Hub', type: 'text', placeholder: 'Registered office / Hub' }
     ]
