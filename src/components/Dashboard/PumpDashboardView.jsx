@@ -1023,270 +1023,270 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
 
           {/* SUB-TAB 2: INDENTS VIEW */}
           {fuelSubTab === 'indents' && (
-          <div className={styles.tableCard}>
-            {/* Toolbar */}
-            <div className={styles.toolbar} style={{ flexWrap: 'wrap', gap: '10px' }}>
-              <div className={styles.searchBox}>
-                <Search size={15} color="#94a3b8" />
-                <input
-                  type="text"
-                  placeholder="Search TT No., Invoice #, Driver Name, or Mobile..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+            <div className={styles.tableCard}>
+              {/* Toolbar */}
+              <div className={styles.toolbar} style={{ flexWrap: 'wrap', gap: '10px' }}>
+                <div className={styles.searchBox}>
+                  <Search size={15} color="#94a3b8" />
+                  <input
+                    type="text"
+                    placeholder="Search TT No., Invoice #, Driver Name, or Mobile..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+
+                <DateRangeFilter
+                  fromDate={pumpFromDate}
+                  toDate={pumpToDate}
+                  onFromChange={setPumpFromDate}
+                  onToChange={setPumpToDate}
                 />
+
+                <div className={styles.filterGroup}>
+                  <button
+                    type="button"
+                    className={`${styles.filterBtn} ${statusFilter === 'All' ? styles.filterBtnActive : ''}`}
+                    onClick={() => setStatusFilter('All')}
+                  >
+                    All Indents ({indents.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.filterBtn} ${statusFilter === 'Pending' ? styles.filterBtnActive : ''}`}
+                    onClick={() => setStatusFilter('Pending')}
+                  >
+                    ⚡ Pending ({metrics.pendingCount})
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.filterBtn} ${statusFilter === 'Accepted' ? styles.filterBtnActive : ''}`}
+                    onClick={() => setStatusFilter('Accepted')}
+                  >
+                    ✓ Accepted ({metrics.acceptedCount})
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.filterBtn} ${statusFilter === 'Rejected' ? styles.filterBtnActive : ''}`}
+                    onClick={() => setStatusFilter('Rejected')}
+                  >
+                    ✕ Rejected ({metrics.rejectedCount})
+                  </button>
+                </div>
               </div>
 
-              <DateRangeFilter
-                fromDate={pumpFromDate}
-                toDate={pumpToDate}
-                onFromChange={setPumpFromDate}
-                onToChange={setPumpToDate}
-              />
-
-              <div className={styles.filterGroup}>
-                <button
-                  type="button"
-                  className={`${styles.filterBtn} ${statusFilter === 'All' ? styles.filterBtnActive : ''}`}
-                  onClick={() => setStatusFilter('All')}
-                >
-                  All Indents ({indents.length})
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.filterBtn} ${statusFilter === 'Pending' ? styles.filterBtnActive : ''}`}
-                  onClick={() => setStatusFilter('Pending')}
-                >
-                  ⚡ Pending ({metrics.pendingCount})
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.filterBtn} ${statusFilter === 'Accepted' ? styles.filterBtnActive : ''}`}
-                  onClick={() => setStatusFilter('Accepted')}
-                >
-                  ✓ Accepted ({metrics.acceptedCount})
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.filterBtn} ${statusFilter === 'Rejected' ? styles.filterBtnActive : ''}`}
-                  onClick={() => setStatusFilter('Rejected')}
-                >
-                  ✕ Rejected ({metrics.rejectedCount})
-                </button>
-              </div>
-            </div>
-
-            {/* Table */}
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>TT No</th>
-                    <th>Manager</th>
-                    <th>HSD Requested (Ltr)</th>
-                    <th>Urea Requested</th>
-                    <th>Total Amt</th>
-                    <th>Dispensed Amt</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'center' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {isLoading ? (
-                    <TableLoaderRow colSpan={9} message="Loading fuel dispensing indents..." />
-                  ) : filteredIndents.length === 0 ? (
+              {/* Table */}
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
+                  <thead>
                     <tr>
-                      <td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-                        No fuel indents found matching your filter.
-                      </td>
+                      <th>Date</th>
+                      <th>TT No</th>
+                      <th>Manager</th>
+                      <th>HSD Requested (Ltr)</th>
+                      <th>Urea Requested</th>
+                      <th>Total Amt</th>
+                      <th>Dispensed Amt</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'center' }}>Actions</th>
                     </tr>
-                  ) : (
-                    filteredIndents.map((indent) => {
-                      const rawStatus = indent.fuelIndentStatus || 'Pending';
-                      const isAccepted = rawStatus === 'Accepted' || rawStatus === 'Approved & Filled';
-                      const isRejected = rawStatus === 'Rejected';
-                      const isPending = !isAccepted && !isRejected;
+                  </thead>
+                  <tbody>
+                    {isLoading ? (
+                      <TableLoaderRow colSpan={9} message="Loading fuel dispensing indents..." />
+                    ) : filteredIndents.length === 0 ? (
+                      <tr>
+                        <td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                          No fuel indents found matching your filter.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredIndents.map((indent) => {
+                        const rawStatus = indent.fuelIndentStatus || 'Pending';
+                        const isAccepted = rawStatus === 'Accepted' || rawStatus === 'Approved & Filled';
+                        const isRejected = rawStatus === 'Rejected';
+                        const isPending = !isAccepted && !isRejected;
 
-                      return (
-                        <tr key={indent.id}>
-                          <td>
-                            <div style={{ fontWeight: '700', fontSize: '12px' }}>
-                              {indent.loadingDate || (indent.createdAt || '').slice(0, 10) || 'Today'}
-                            </div>
-                            <strong style={{ color: '#0284c7', fontSize: '11px' }}>{indent.invoiceNo}</strong>
-                            <div>
-                              <span style={{ fontSize: '10px', background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', fontWeight: '600' }}>
-                                {indent.company || 'OMC'}
-                              </span>
-                            </div>
-                          </td>
-
-                          <td>
-                            <span style={{ fontWeight: '800', color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                              <Truck size={14} color="#0284c7" />
-                              {indent.ttNumber}
-                            </span>
-                            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                              {indent.capacityKL || 20} KL
-                            </div>
-                          </td>
-
-                          <td>
-                            <div style={{ fontWeight: '700', fontSize: '12.5px' }}>
-                              {indent.managerName || indent.driverName || 'Assigned Manager'}
-                            </div>
-                            {(indent.managerMobile || indent.driverMobile) ? (
-                              <a
-                                href={`tel:${indent.managerMobile || indent.driverMobile}`}
-                                style={{
-                                  fontSize: '11.5px',
-                                  color: '#0284c7',
-                                  textDecoration: 'none',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  marginTop: '2px'
-                                }}
-                              >
-                                <Phone size={11} />
-                                <span>{indent.managerMobile || indent.driverMobile}</span>
-                              </a>
-                            ) : (
-                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>-</span>
-                            )}
-                          </td>
-
-                          <td>
-                            <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#b45309' }}>
-                              {indent.hsdGiven || indent.hsdReq || 0} L
-                            </div>
-                            <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#059669' }}>
-                              ₹ {Number(indent.hsdAmt || ((indent.hsdGiven || indent.hsdReq || 0) * (indent.ppu || effectivePump?.ppuDiesel || 89.50))).toLocaleString('en-IN')}
-                            </div>
-                          </td>
-
-                          <td>
-                            <div style={{ fontWeight: '700', fontSize: '12.5px', color: '#4f46e5' }}>
-                              {indent.ureaBuckets || 0} Bucket(s)
-                            </div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              ₹ {Number(indent.ureaAmount || ((indent.ureaBuckets || 0) * (indent.ureaPrice || effectivePump?.ureaPrice || 700))).toLocaleString('en-IN')}
-                            </div>
-                          </td>
-
-                          <td>
-                            <div style={{ fontWeight: '800', color: '#0f172a', fontSize: '13px' }}>
-                              ₹ {Number(
-                                indent.totalBill ||
-                                (Number(indent.hsdAmt || ((indent.hsdGiven || indent.hsdReq || 0) * (indent.ppu || effectivePump?.ppuDiesel || 89.50))) +
-                                Number(indent.ureaAmount || ((indent.ureaBuckets || 0) * (indent.ureaPrice || effectivePump?.ureaPrice || 700))))
-                              ).toLocaleString('en-IN')}
-                            </div>
-                            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                              @ ₹{Number(indent.ppu || effectivePump?.ppuDiesel || 89.50).toFixed(2)}/L
-                            </div>
-                          </td>
-
-                          <td>
-                            <div style={{ fontWeight: '800', color: isAccepted ? '#059669' : 'var(--text-muted)', fontSize: '13px' }}>
-                              {isAccepted
-                                ? `₹ ${Number(indent.dispensedAmount || indent.actualAmount || indent.hsdAmt || ((indent.hsdGiven || 0) * (indent.ppu || 89.50))).toLocaleString('en-IN')}`
-                                : 'Pending Pump'}
-                            </div>
-                          </td>
-
-                          <td>
-                            {isPending && (
-                              <span className={`${styles.badge} ${styles.badgePending}`}>
-                                <Clock size={12} />
-                                <span>Pending Confirmation</span>
-                              </span>
-                            )}
-                            {isAccepted && (
-                              <div>
-                                <span className={`${styles.badge} ${styles.badgeAccepted}`}>
-                                  <CheckCircle2 size={12} />
-                                  <span>Accepted & Dispensed</span>
-                                </span>
-                                {indent.statusUpdatedAt && (
-                                  <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                                    Confirmed: {indent.statusUpdatedAt.slice(0, 10)}
-                                  </div>
-                                )}
+                        return (
+                          <tr key={indent.id}>
+                            <td>
+                              <div style={{ fontWeight: '700', fontSize: '12px' }}>
+                                {indent.loadingDate || (indent.createdAt || '').slice(0, 10) || 'Today'}
                               </div>
-                            )}
-                            {isRejected && (
+                              <strong style={{ color: '#0284c7', fontSize: '11px' }}>{indent.invoiceNo}</strong>
                               <div>
-                                <span className={`${styles.badge} ${styles.badgeRejected}`}>
-                                  <Ban size={12} />
-                                  <span>Rejected</span>
+                                <span style={{ fontSize: '10px', background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', fontWeight: '600' }}>
+                                  {indent.company || 'OMC'}
                                 </span>
-                                {indent.rejectionReason && (
-                                  <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: '3px', maxWidth: '200px' }}>
-                                    <strong>Reason:</strong> {indent.rejectionReason}
-                                  </div>
-                                )}
                               </div>
-                            )}
-                          </td>
+                            </td>
 
-                          <td style={{ textAlign: 'center' }}>
-                            {isPending && (
-                              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <td>
+                              <span style={{ fontWeight: '800', color: 'var(--text-primary)', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                                <Truck size={14} color="#0284c7" />
+                                {indent.ttNumber}
+                              </span>
+                              <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                {indent.capacityKL || 20} KL
+                              </div>
+                            </td>
+
+                            <td>
+                              <div style={{ fontWeight: '700', fontSize: '12.5px' }}>
+                                {indent.managerName || indent.driverName || 'Assigned Manager'}
+                              </div>
+                              {(indent.managerMobile || indent.driverMobile) ? (
+                                <a
+                                  href={`tel:${indent.managerMobile || indent.driverMobile}`}
+                                  style={{
+                                    fontSize: '11.5px',
+                                    color: '#0284c7',
+                                    textDecoration: 'none',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '4px',
+                                    marginTop: '2px'
+                                  }}
+                                >
+                                  <Phone size={11} />
+                                  <span>{indent.managerMobile || indent.driverMobile}</span>
+                                </a>
+                              ) : (
+                                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>-</span>
+                              )}
+                            </td>
+
+                            <td>
+                              <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#b45309' }}>
+                                {indent.hsdGiven || indent.hsdReq || 0} L
+                              </div>
+                              <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#059669' }}>
+                                ₹ {Number(indent.hsdAmt || ((indent.hsdGiven || indent.hsdReq || 0) * (indent.ppu || effectivePump?.ppuDiesel || 89.50))).toLocaleString('en-IN')}
+                              </div>
+                            </td>
+
+                            <td>
+                              <div style={{ fontWeight: '700', fontSize: '12.5px', color: '#4f46e5' }}>
+                                {indent.ureaBuckets || 0} Bucket(s)
+                              </div>
+                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                ₹ {Number(indent.ureaAmount || ((indent.ureaBuckets || 0) * (indent.ureaPrice || effectivePump?.ureaPrice || 700))).toLocaleString('en-IN')}
+                              </div>
+                            </td>
+
+                            <td>
+                              <div style={{ fontWeight: '800', color: '#0f172a', fontSize: '13px' }}>
+                                ₹ {Number(
+                                  indent.totalBill ||
+                                  (Number(indent.hsdAmt || ((indent.hsdGiven || indent.hsdReq || 0) * (indent.ppu || effectivePump?.ppuDiesel || 89.50))) +
+                                    Number(indent.ureaAmount || ((indent.ureaBuckets || 0) * (indent.ureaPrice || effectivePump?.ureaPrice || 700))))
+                                ).toLocaleString('en-IN')}
+                              </div>
+                              <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                                @ ₹{Number(indent.ppu || effectivePump?.ppuDiesel || 89.50).toFixed(2)}/L
+                              </div>
+                            </td>
+
+                            <td>
+                              <div style={{ fontWeight: '800', color: isAccepted ? '#059669' : 'var(--text-muted)', fontSize: '13px' }}>
+                                {isAccepted
+                                  ? `₹ ${Number(indent.dispensedAmount || indent.actualAmount || indent.hsdAmt || ((indent.hsdGiven || 0) * (indent.ppu || 89.50))).toLocaleString('en-IN')}`
+                                  : 'Pending Pump'}
+                              </div>
+                            </td>
+
+                            <td>
+                              {isPending && (
+                                <span className={`${styles.badge} ${styles.badgePending}`}>
+                                  <Clock size={12} />
+                                  <span>Pending Confirmation</span>
+                                </span>
+                              )}
+                              {isAccepted && (
+                                <div>
+                                  <span className={`${styles.badge} ${styles.badgeAccepted}`}>
+                                    <CheckCircle2 size={12} />
+                                    <span>Accepted & Dispensed</span>
+                                  </span>
+                                  {indent.statusUpdatedAt && (
+                                    <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                      Confirmed: {indent.statusUpdatedAt.slice(0, 10)}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              {isRejected && (
+                                <div>
+                                  <span className={`${styles.badge} ${styles.badgeRejected}`}>
+                                    <Ban size={12} />
+                                    <span>Rejected</span>
+                                  </span>
+                                  {indent.rejectionReason && (
+                                    <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: '3px', maxWidth: '200px' }}>
+                                      <strong>Reason:</strong> {indent.rejectionReason}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+
+                            <td style={{ textAlign: 'center' }}>
+                              {isPending && (
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    className={`${styles.actionBtn} ${styles.btnAccept}`}
+                                    onClick={() => handleAccept(indent)}
+                                    title="Accept & Confirm Fuel Dispensing"
+                                  >
+                                    <Check size={13} />
+                                    <span>Accept</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className={`${styles.actionBtn} ${styles.btnReject}`}
+                                    onClick={() => handleOpenRejectModal(indent)}
+                                    title="Reject this Fuel Indent"
+                                  >
+                                    <Ban size={13} />
+                                    <span>Reject</span>
+                                  </button>
+                                </div>
+                              )}
+
+                              {isAccepted && (
                                 <button
                                   type="button"
-                                  className={`${styles.actionBtn} ${styles.btnAccept}`}
+                                  className={`${styles.actionBtn} ${styles.btnSlip}`}
+                                  onClick={() => setViewingSlip(indent)}
+                                  title="View / Print Fuel Dispensing Slip"
+                                >
+                                  <Printer size={13} />
+                                  <span>Print Slip</span>
+                                </button>
+                              )}
+
+                              {isRejected && (
+                                <button
+                                  type="button"
+                                  className={styles.filterBtn}
                                   onClick={() => handleAccept(indent)}
-                                  title="Accept & Confirm Fuel Dispensing"
+                                  title="Re-open & Accept"
+                                  style={{ fontSize: '11px', padding: '4px 8px' }}
                                 >
-                                  <Check size={13} />
-                                  <span>Accept</span>
+                                  Re-Open
                                 </button>
-
-                                <button
-                                  type="button"
-                                  className={`${styles.actionBtn} ${styles.btnReject}`}
-                                  onClick={() => handleOpenRejectModal(indent)}
-                                  title="Reject this Fuel Indent"
-                                >
-                                  <Ban size={13} />
-                                  <span>Reject</span>
-                                </button>
-                              </div>
-                            )}
-
-                            {isAccepted && (
-                              <button
-                                type="button"
-                                className={`${styles.actionBtn} ${styles.btnSlip}`}
-                                onClick={() => setViewingSlip(indent)}
-                                title="View / Print Fuel Dispensing Slip"
-                              >
-                                <Printer size={13} />
-                                <span>Print Slip</span>
-                              </button>
-                            )}
-
-                            {isRejected && (
-                              <button
-                                type="button"
-                                className={styles.filterBtn}
-                                onClick={() => handleAccept(indent)}
-                                title="Re-open & Accept"
-                                style={{ fontSize: '11px', padding: '4px 8px' }}
-                              >
-                                Re-Open
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
           )}
         </>
       )}
@@ -1377,10 +1377,9 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
                         <td style={{ fontSize: '12px' }}>{rev.changedBy}</td>
                         <td style={{ fontSize: '12px' }}>{rev.changeDate}</td>
                         <td>
-                          <span className={`${styles.statusPill} ${
-                            rev.status === 'Approved' ? styles.statusSuccess :
-                            rev.status === 'Rejected' ? styles.statusDanger : styles.statusWarning
-                          }`}>
+                          <span className={`${styles.statusPill} ${rev.status === 'Approved' ? styles.statusSuccess :
+                              rev.status === 'Rejected' ? styles.statusDanger : styles.statusWarning
+                            }`}>
                             {rev.status === 'Approved' && <CheckCircle2 size={12} />}
                             {rev.status === 'Pending Admin Approval' && <Clock size={12} />}
                             <span>{rev.status}</span>
@@ -1394,218 +1393,218 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
             </div>
           </div>
 
-        <form onSubmit={handleSaveProfile} className={styles.profileCard}>
-          <div>
-            <h2 style={{ margin: '0 0 6px', fontSize: '18px', fontWeight: '800' }}>
-              Petrol Pump Profile & Unit Fuel/Urea Rates
-            </h2>
-            <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Update your outlet operating rates and DEF urea stock availability. Changes are instantly reflected in Super Admin dispatch generation.
-            </p>
-          </div>
-
-          {/* Section 1: Fuel & Urea Price Configuration */}
-          <div className={styles.profileSection} style={{ background: '#fffbeb', borderColor: '#fde68a' }}>
-            <div className={styles.profileSectionHeader} style={{ color: '#b45309' }}>
-              <Tag size={17} color="#b45309" />
-              <span>1. Current Price Per Unit (PPU) & DEF Urea Availability *</span>
+          <form onSubmit={handleSaveProfile} className={styles.profileCard}>
+            <div>
+              <h2 style={{ margin: '0 0 6px', fontSize: '18px', fontWeight: '800' }}>
+                Petrol Pump Profile & Unit Fuel/Urea Rates
+              </h2>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
+                Update your outlet operating rates and DEF urea stock availability. Changes are instantly reflected in Super Admin dispatch generation.
+              </p>
             </div>
 
-            <div className={styles.formGrid3}>
+            {/* Section 1: Fuel & Urea Price Configuration */}
+            <div className={styles.profileSection} style={{ background: '#fffbeb', borderColor: '#fde68a' }}>
+              <div className={styles.profileSectionHeader} style={{ color: '#b45309' }}>
+                <Tag size={17} color="#b45309" />
+                <span>1. Current Price Per Unit (PPU) & DEF Urea Availability *</span>
+              </div>
+
+              <div className={styles.formGrid3}>
+                <div className={styles.formGroup}>
+                  <label style={{ color: '#b45309' }}>Diesel (HSD) Price Per Litre (₹/L) *</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="e.g. 89.50"
+                    className={styles.formInput}
+                    value={profileFormData.ppuDiesel}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, ppuDiesel: sanitizeNumericInput(e.target.value) })}
+                    required
+                    style={{ fontWeight: '800', color: '#b45309', fontSize: '15px' }}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Petrol (MS) Price Per Litre (₹/L)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="e.g. 95.20"
+                    className={styles.formInput}
+                    value={profileFormData.ppuPetrol}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, ppuPetrol: sanitizeNumericInput(e.target.value) })}
+                    style={{ fontWeight: '700' }}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Urea (DEF) Stock Availability *</label>
+                  <select
+                    className={styles.formInput}
+                    value={profileFormData.ureaAvailable ? 'Available' : 'Out of Stock'}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, ureaAvailable: e.target.value === 'Available' })}
+                    style={{ fontWeight: '800', color: profileFormData.ureaAvailable ? '#15803d' : '#b91c1c' }}
+                  >
+                    <option value="Available">✓ In Stock & Available for TTs</option>
+                    <option value="Out of Stock">✕ Out of Stock / Unavailable</option>
+                  </select>
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Urea Price Per Bucket (₹) *</label>
+                  <input
+                    type="number"
+                    placeholder="e.g. 700"
+                    className={styles.formInput}
+                    value={profileFormData.ureaPrice}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, ureaPrice: sanitizeNumericInput(e.target.value) })}
+                    disabled={!profileFormData.ureaAvailable}
+                    style={{ fontWeight: '700', color: '#0284c7' }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Outlet Identity & Manager Contact */}
+            <div className={styles.profileSection}>
+              <div className={styles.profileSectionHeader}>
+                <Store size={17} color="#0284c7" />
+                <span>2. Station Details & Operating Contact</span>
+              </div>
+
+              <div className={styles.formGrid2}>
+                <div className={styles.formGroup}>
+                  <label>Petrol Pump Outlet Name *</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.name}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, name: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Outlet Code / Terminal Station Code</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.code}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, code: e.target.value })}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Station Manager / Contact Person *</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.contactPerson}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, contactPerson: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Mobile Number *</label>
+                  <input
+                    type="tel"
+                    className={styles.formInput}
+                    value={profileFormData.mobile}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, mobile: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Alternate Landline / Station Phone</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.altPhone}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, altPhone: e.target.value })}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Email Address</label>
+                  <input
+                    type="email"
+                    className={styles.formInput}
+                    value={profileFormData.email}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, email: e.target.value })}
+                  />
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>GSTIN / Tax Registration</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.gstn}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, gstn: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 3: Physical Address */}
+            <div className={styles.profileSection}>
+              <div className={styles.profileSectionHeader}>
+                <MapPin size={17} color="#0284c7" />
+                <span>3. Station Location & Highway Address</span>
+              </div>
+
               <div className={styles.formGroup}>
-                <label style={{ color: '#b45309' }}>Diesel (HSD) Price Per Litre (₹/L) *</label>
+                <label>Full Highway / Terminal Address *</label>
                 <input
-                  type="number"
-                  step="0.01"
-                  placeholder="e.g. 89.50"
+                  type="text"
                   className={styles.formInput}
-                  value={profileFormData.ppuDiesel}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, ppuDiesel: sanitizeNumericInput(e.target.value) })}
+                  value={profileFormData.address}
+                  onChange={(e) => setProfileFormData({ ...profileFormData, address: e.target.value })}
                   required
-                  style={{ fontWeight: '800', color: '#b45309', fontSize: '15px' }}
                 />
               </div>
 
-              <div className={styles.formGroup}>
-                <label>Petrol (MS) Price Per Litre (₹/L)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  placeholder="e.g. 95.20"
-                  className={styles.formInput}
-                  value={profileFormData.ppuPetrol}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, ppuPetrol: sanitizeNumericInput(e.target.value) })}
-                  style={{ fontWeight: '700' }}
-                />
-              </div>
+              <div className={styles.formGrid3} style={{ marginTop: '12px' }}>
+                <div className={styles.formGroup}>
+                  <label>City / District</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.city}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, city: e.target.value })}
+                  />
+                </div>
 
-              <div className={styles.formGroup}>
-                <label>Urea (DEF) Stock Availability *</label>
-                <select
-                  className={styles.formInput}
-                  value={profileFormData.ureaAvailable ? 'Available' : 'Out of Stock'}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, ureaAvailable: e.target.value === 'Available' })}
-                  style={{ fontWeight: '800', color: profileFormData.ureaAvailable ? '#15803d' : '#b91c1c' }}
-                >
-                  <option value="Available">✓ In Stock & Available for TTs</option>
-                  <option value="Out of Stock">✕ Out of Stock / Unavailable</option>
-                </select>
-              </div>
+                <div className={styles.formGroup}>
+                  <label>State</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.state}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, state: e.target.value })}
+                  />
+                </div>
 
-              <div className={styles.formGroup}>
-                <label>Urea Price Per Bucket (₹) *</label>
-                <input
-                  type="number"
-                  placeholder="e.g. 700"
-                  className={styles.formInput}
-                  value={profileFormData.ureaPrice}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, ureaPrice: sanitizeNumericInput(e.target.value) })}
-                  disabled={!profileFormData.ureaAvailable}
-                  style={{ fontWeight: '700', color: '#0284c7' }}
-                />
+                <div className={styles.formGroup}>
+                  <label>Pincode</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    value={profileFormData.pincode}
+                    onChange={(e) => setProfileFormData({ ...profileFormData, pincode: e.target.value })}
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Section 2: Outlet Identity & Manager Contact */}
-          <div className={styles.profileSection}>
-            <div className={styles.profileSectionHeader}>
-              <Store size={17} color="#0284c7" />
-              <span>2. Station Details & Operating Contact</span>
-            </div>
-
-            <div className={styles.formGrid2}>
-              <div className={styles.formGroup}>
-                <label>Petrol Pump Outlet Name *</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.name}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, name: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>Outlet Code / Terminal Station Code</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.code}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, code: e.target.value })}
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>Station Manager / Contact Person *</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.contactPerson}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, contactPerson: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>Mobile Number *</label>
-                <input
-                  type="tel"
-                  className={styles.formInput}
-                  value={profileFormData.mobile}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, mobile: e.target.value })}
-                  required
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>Alternate Landline / Station Phone</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.altPhone}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, altPhone: e.target.value })}
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>Email Address</label>
-                <input
-                  type="email"
-                  className={styles.formInput}
-                  value={profileFormData.email}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, email: e.target.value })}
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>GSTIN / Tax Registration</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.gstn}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, gstn: e.target.value })}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Section 3: Physical Address */}
-          <div className={styles.profileSection}>
-            <div className={styles.profileSectionHeader}>
-              <MapPin size={17} color="#0284c7" />
-              <span>3. Station Location & Highway Address</span>
-            </div>
-
-            <div className={styles.formGroup}>
-              <label>Full Highway / Terminal Address *</label>
-              <input
-                type="text"
-                className={styles.formInput}
-                value={profileFormData.address}
-                onChange={(e) => setProfileFormData({ ...profileFormData, address: e.target.value })}
-                required
-              />
-            </div>
-
-            <div className={styles.formGrid3} style={{ marginTop: '12px' }}>
-              <div className={styles.formGroup}>
-                <label>City / District</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.city}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, city: e.target.value })}
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>State</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.state}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, state: e.target.value })}
-                />
-              </div>
-
-              <div className={styles.formGroup}>
-                <label>Pincode</label>
-                <input
-                  type="text"
-                  className={styles.formInput}
-                  value={profileFormData.pincode}
-                  onChange={(e) => setProfileFormData({ ...profileFormData, pincode: e.target.value })}
-                />
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" className={styles.saveBtn} disabled={isSubmitting}>
-            {isSubmitting ? <ButtonSpinner size={16} /> : <Save size={16} />}
-            <span>{isSubmitting ? 'Saving Outlet Rates...' : 'Save & Synchronize Outlet Profile & Rates'}</span>
-          </button>
-        </form>
+            <button type="submit" className={styles.saveBtn} disabled={isSubmitting}>
+              {isSubmitting ? <ButtonSpinner size={16} /> : <Save size={16} />}
+              <span>{isSubmitting ? 'Saving Outlet Rates...' : 'Save & Synchronize Outlet Profile & Rates'}</span>
+            </button>
+          </form>
         </div>
       )}
 
