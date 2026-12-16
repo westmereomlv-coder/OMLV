@@ -1073,21 +1073,23 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>Invoice / Date</th>
-                    <th>Vehicle (TT No.)</th>
-                    <th>Driver Information</th>
-                    <th>Fuel Requested</th>
-                    <th>Unit Rate & Total</th>
-                    <th>Indent Status</th>
-                    <th style={{ textAlign: 'center' }}>Dispensing Actions</th>
+                    <th>Date</th>
+                    <th>TT No</th>
+                    <th>Manager</th>
+                    <th>HSD Requested (Ltr)</th>
+                    <th>Urea Requested</th>
+                    <th>Total Amt</th>
+                    <th>Dispensed Amt</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: 'center' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {isLoading ? (
-                    <TableLoaderRow colSpan={7} message="Loading fuel dispensing indents..." />
+                    <TableLoaderRow colSpan={9} message="Loading fuel dispensing indents..." />
                   ) : filteredIndents.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                      <td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
                         No fuel indents found matching your filter.
                       </td>
                     </tr>
@@ -1101,13 +1103,15 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
                       return (
                         <tr key={indent.id}>
                           <td>
-                            <strong style={{ color: '#0284c7' }}>{indent.invoiceNo}</strong>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              {indent.loadingDate || 'Today'}
+                            <div style={{ fontWeight: '700', fontSize: '12px' }}>
+                              {indent.loadingDate || (indent.createdAt || '').slice(0, 10) || 'Today'}
                             </div>
-                            <span style={{ fontSize: '10px', background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', fontWeight: '600' }}>
-                              {indent.company || 'OMC'}
-                            </span>
+                            <strong style={{ color: '#0284c7', fontSize: '11px' }}>{indent.invoiceNo}</strong>
+                            <div>
+                              <span style={{ fontSize: '10px', background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px', fontWeight: '600' }}>
+                                {indent.company || 'OMC'}
+                              </span>
+                            </div>
                           </td>
 
                           <td>
@@ -1115,18 +1119,18 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
                               <Truck size={14} color="#0284c7" />
                               {indent.ttNumber}
                             </span>
-                            <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>
-                              Capacity: {indent.capacityKL || 20} KL Tanker
+                            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                              {indent.capacityKL || 20} KL
                             </div>
                           </td>
 
                           <td>
                             <div style={{ fontWeight: '700', fontSize: '12.5px' }}>
-                              {indent.driverName || 'Assigned Driver'}
+                              {indent.managerName || indent.driverName || 'Assigned Manager'}
                             </div>
-                            {indent.driverMobile ? (
+                            {(indent.managerMobile || indent.driverMobile) ? (
                               <a
-                                href={`tel:${indent.driverMobile}`}
+                                href={`tel:${indent.managerMobile || indent.driverMobile}`}
                                 style={{
                                   fontSize: '11.5px',
                                   color: '#0284c7',
@@ -1138,33 +1142,49 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
                                 }}
                               >
                                 <Phone size={11} />
-                                <span>{indent.driverMobile}</span>
+                                <span>{indent.managerMobile || indent.driverMobile}</span>
                               </a>
                             ) : (
-                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>No mobile registered</span>
+                              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>-</span>
                             )}
                           </td>
 
                           <td>
                             <div style={{ fontWeight: '800', fontSize: '13.5px', color: '#b45309' }}>
-                              {indent.hsdGiven || indent.hsdReq || 0} Litres
+                              {indent.hsdGiven || indent.hsdReq || 0} L
                             </div>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                              Diesel (HSD)
+                            <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#059669' }}>
+                              ₹ {Number(indent.hsdAmt || ((indent.hsdGiven || indent.hsdReq || 0) * (indent.ppu || effectivePump?.ppuDiesel || 89.50))).toLocaleString('en-IN')}
                             </div>
-                            {indent.ureaBuckets > 0 && (
-                              <div style={{ fontSize: '11px', color: '#4f46e5', fontWeight: '600', marginTop: '2px' }}>
-                                + {indent.ureaBuckets} DEF Urea Bucket(s)
-                              </div>
-                            )}
                           </td>
 
                           <td>
-                            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                              PPU: <strong>₹ {Number(indent.ppu || effectivePump?.ppuDiesel || 89.50).toFixed(2)}</strong> /L
+                            <div style={{ fontWeight: '700', fontSize: '12.5px', color: '#4f46e5' }}>
+                              {indent.ureaBuckets || 0} Bucket(s)
                             </div>
-                            <div style={{ fontWeight: '800', color: '#059669', fontSize: '13px', marginTop: '2px' }}>
-                              ₹ {Number(indent.hsdAmt || ((indent.hsdGiven || 0) * (indent.ppu || 89.50))).toLocaleString('en-IN')}
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                              ₹ {Number(indent.ureaAmount || ((indent.ureaBuckets || 0) * (indent.ureaPrice || effectivePump?.ureaPrice || 700))).toLocaleString('en-IN')}
+                            </div>
+                          </td>
+
+                          <td>
+                            <div style={{ fontWeight: '800', color: '#0f172a', fontSize: '13px' }}>
+                              ₹ {Number(
+                                indent.totalBill ||
+                                (Number(indent.hsdAmt || ((indent.hsdGiven || indent.hsdReq || 0) * (indent.ppu || effectivePump?.ppuDiesel || 89.50))) +
+                                Number(indent.ureaAmount || ((indent.ureaBuckets || 0) * (indent.ureaPrice || effectivePump?.ureaPrice || 700))))
+                              ).toLocaleString('en-IN')}
+                            </div>
+                            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                              @ ₹{Number(indent.ppu || effectivePump?.ppuDiesel || 89.50).toFixed(2)}/L
+                            </div>
+                          </td>
+
+                          <td>
+                            <div style={{ fontWeight: '800', color: isAccepted ? '#059669' : 'var(--text-muted)', fontSize: '13px' }}>
+                              {isAccepted
+                                ? `₹ ${Number(indent.dispensedAmount || indent.actualAmount || indent.hsdAmt || ((indent.hsdGiven || 0) * (indent.ppu || 89.50))).toLocaleString('en-IN')}`
+                                : 'Pending Pump'}
                             </div>
                           </td>
 
