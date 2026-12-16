@@ -1017,7 +1017,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
       company: comp,
       subCompany: subComp,
       financerName: '',
-      loanAccountNumber: `LN-${Math.floor(1000 + Math.random() * 9000)}-${Date.now().toString().slice(-4)}`,
+      loanAccountNumber: companyAccounts[0]?.accountNumber || companyAccounts[0]?.accountNo || '',
       loanAmount: '',
       loanStartDate: startDate,
       totalEmi: '',
@@ -5938,25 +5938,24 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
 
                   <div className={styles.formGroup}>
                     <label>Loan Account Number (Auto-fetch from Bank Master) *</label>
-                    <input
-                      type="text"
-                      list="bankMasterLoanAccounts"
+                    <select
                       value={emiForm.loanAccountNumber}
                       onChange={(e) => setEmiForm({ ...emiForm, loanAccountNumber: e.target.value })}
-                      placeholder={companyAccounts.length > 0 ? 'Select from Bank Master or enter' : 'Add account in Bank Master'}
                       required
-                    />
-                    <datalist id="bankMasterLoanAccounts">
+                    >
+                      <option value="">
+                        {companyAccounts.length > 0 ? 'Select Loan A/C from Bank Master...' : 'Add account in Bank Master first'}
+                      </option>
                       {companyAccounts.map((b, bIdx) => {
                         const accNo = b.accountNumber || b.accountNo || '';
                         if (!accNo) return null;
                         return (
                           <option key={b.id || bIdx} value={accNo}>
-                            {`${b.bankName || b.name || 'Bank'} (${accNo})`}
+                            {`${accNo} — ${b.bankName || b.name || 'Bank'}`}
                           </option>
                         );
                       })}
-                    </datalist>
+                    </select>
                   </div>
                 </div>
 
