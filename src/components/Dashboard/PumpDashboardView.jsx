@@ -898,7 +898,8 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
                       <tr>
                         <th>Request ID / Date</th>
                         <th>Vehicle (TT No)</th>
-                        <th>Requested HSD & Urea</th>
+                        <th>HSD Requested (Ltr)</th>
+                        <th>Urea Requested</th>
                         <th>Manager / Requester</th>
                         <th>Actual Dispensed</th>
                         <th>Total Bill (₹)</th>
@@ -909,7 +910,7 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
                     <tbody>
                       {fuelRequests.length === 0 ? (
                         <tr>
-                          <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
+                          <td colSpan={9} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
                             No fuel requests in queue yet. Clean system state.
                           </td>
                         </tr>
@@ -933,11 +934,17 @@ export const PumpDashboardView = ({ currentUser, pumpContext, onBackToAdmin }) =
                               </td>
                               <td>
                                 <div><strong>{req.isTankFull ? 'Tank Full' : `${req.requestedHsd} L`}</strong></div>
-                                {req.requestedUreaBuckets > 0 && (
-                                  <div style={{ fontSize: '11px', color: '#059669', fontWeight: '600' }}>
-                                    + {req.requestedUreaBuckets} Urea Buckets
-                                  </div>
-                                )}
+                                <div style={{ fontSize: '11px', color: '#059669', fontWeight: '700' }}>
+                                  {req.isTankFull ? '-' : `₹ ${Number(req.hsdAmount || (Number(req.requestedHsd || 0) * Number(req.ppuDiesel || 89.5))).toLocaleString('en-IN')}`}
+                                </div>
+                              </td>
+                              <td>
+                                <div style={{ fontWeight: '700', color: '#4f46e5' }}>
+                                  {req.requestedUreaBuckets || 0} Bucket(s)
+                                </div>
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                  ₹ {Number(req.ureaAmount || ((req.requestedUreaBuckets || 0) * Number(req.ureaPrice || 700))).toLocaleString('en-IN')}
+                                </div>
                               </td>
                               <td>
                                 <div style={{ fontWeight: '700' }}>{req.managerName}</div>
