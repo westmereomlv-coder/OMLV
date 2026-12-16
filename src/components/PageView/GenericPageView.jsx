@@ -7033,7 +7033,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
 
                   return (
                     <>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
                         <div className={styles.formGroup}>
                           <label className={styles.formLabel}>Company *</label>
                           <select
@@ -7064,7 +7064,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
                         <div className={styles.formGroup}>
                           <label className={styles.formLabel}>Distance Slab *</label>
                           <select
@@ -7101,7 +7101,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
                         <div className={styles.formGroup}>
                           <label className={styles.formLabel}>Route From *</label>
                           <input
@@ -7176,7 +7176,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                         </div>
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
                         <div className={styles.formGroup}>
                           <label className={styles.formLabel}>
                             Rate {activeFormula === 'RATE_X_KL' ? '(₹ Flat / KL)' : '(₹ / KL / KM)'} *
