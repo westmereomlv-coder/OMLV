@@ -1379,7 +1379,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   return (
     <div className={styles.suiteContainer}>
       <div className="omlv-toolbar">
-        {(isHubView || activeTab === 'petrol-pump') && (
+        {activeTab === 'petrol-pump' && (
           <button
             type="button"
             className="omlv-btn"
@@ -1390,7 +1390,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
             <span>Update Fuel PPU Rate</span>
           </button>
         )}
-        {(isHubView || activeTab === 'vendor-payments') && (
+        {activeTab === 'vendor-payments' && (
           <button
             type="button"
             className="omlv-btn omlv-btn-accent"
@@ -1401,7 +1401,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
             <span>Disburse Vendor Payment</span>
           </button>
         )}
-        {(isHubView || activeTab === 'payment-received' || activeTab === 'petrol-pump' || activeTab === 'credit-ledger') && (
+        {(activeTab === 'payment-received' || activeTab === 'petrol-pump' || activeTab === 'credit-ledger') && (
           <button
             type="button"
             className="omlv-btn omlv-btn-primary"
