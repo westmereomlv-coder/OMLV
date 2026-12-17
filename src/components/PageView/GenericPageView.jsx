@@ -2166,6 +2166,28 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
             (compCode && (c.code || '').toUpperCase() === compCode) ||
             (compName && ((c.name || '').toLowerCase() === compName.toLowerCase() || (c.code || '').toLowerCase() === compName.toLowerCase()))
           );
+          if (!matchedComp) {
+            summary.skipped++;
+            summary.errors.push({
+              row: i + 2,
+              error: `Company "${compName || compCode || '(blank)'}" not found in Company Master`
+            });
+            continue;
+          }
+          if (subCompanyName) {
+            const compSubs = allSubCompanies.filter((s) => s.companyId === matchedComp.id);
+            const matchedSub = compSubs.find(
+              (s) => (s.name || '').toLowerCase() === subCompanyName.toLowerCase()
+            );
+            if (!matchedSub && compSubs.length > 0) {
+              summary.skipped++;
+              summary.errors.push({
+                row: i + 2,
+                error: `Sub-Company "${subCompanyName}" not found under ${matchedComp.name} in Company Master`
+              });
+              continue;
+            }
+          }
           const matchedDriver = employees.find(e => (e.name || '').toLowerCase() === driverName.toLowerCase());
 
           try {
@@ -4340,6 +4362,40 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
             )}
             {((config.stats && config.stats.length > 0) || pageId === 'company-master') && (
               <MoreDetailsButton onClick={() => setIsMoreDetailsOpen(true)} />
+            )}
+            {pageId === 'tt-master' && (
+              <button
+                type="button"
+                className="omlv-btn"
+                style={{ color: '#dc2626', borderColor: '#fecaca', background: '#fef2f2' }}
+                onClick={async () => {
+                  const allTTs = await ttService.listTTs({}, false);
+                  const invalidTTs = (allTTs || []).filter((t) => {
+                    const tComp = String(t.companyName || t.company || '').trim().toLowerCase();
+                    const tCode = String(t.companyCode || '').trim().toUpperCase();
+                    return !companies.some(
+                      (c) =>
+                        (t.companyId && c.id === t.companyId) ||
+                        (tCode && String(c.code || '').toUpperCase() === tCode) ||
+                        (tComp && (String(c.name || '').toLowerCase() === tComp || String(c.code || '').toLowerCase() === tComp))
+                    );
+                  });
+                  if (invalidTTs.length === 0) {
+                    alert('All TTs match valid Companies in Company Master!');
+                    return;
+                  }
+                  if (!window.confirm(`Found ${invalidTTs.length} TT(s) whose Company is NOT in Company Master (e.g. ${invalidTTs[0].ttNumber}). Delete them permanently?`)) return;
+                  for (const t of invalidTTs) {
+                    await ttService.deleteTT(t.id, false).catch(() => {});
+                  }
+                  await fetchData();
+                  alert(`Deleted ${invalidTTs.length} invalid TT(s)!`);
+                }}
+                title="Delete TTs whose Company does not exist in Company Master"
+              >
+                <Trash2 size={14} />
+                <span>Clean Invalid Company TTs</span>
+              </button>
             )}
           </>
         )}
