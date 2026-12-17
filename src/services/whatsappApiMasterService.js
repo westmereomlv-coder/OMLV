@@ -254,7 +254,9 @@ export const whatsappApiMasterService = {
       const configuredNums = (mod.receivers || [])
         .filter((r) => r.active !== false && r.phone)
         .map((r) => String(r.phone).trim());
-      const allTargets = Array.from(new Set([...configuredNums, ...extraReceivers.filter(Boolean)]));
+      const allTargets = Array.isArray(options.onlyTargets) && options.onlyTargets.length > 0
+        ? Array.from(new Set(options.onlyTargets.map((p) => String(p || '').trim()).filter(Boolean)))
+        : Array.from(new Set([...configuredNums, ...extraReceivers.filter(Boolean)]));
 
       if (allTargets.length === 0) {
         if (!options.silentToast) {

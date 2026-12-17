@@ -197,6 +197,52 @@ export const loadingService = {
       createdAt: new Date().toISOString()
     };
 
+    // 1. Send WhatsApp to ONLY the selected Driver BEFORE saving TT Loading
+    const driverPhoneRaw = data.driverMobile || data.driverPhone || matchedTT?.driverMobile || matchedTT?.driverPhone || '';
+    const driverPhoneClean = String(driverPhoneRaw).replace(/[^\d]/g, '');
+    if (!driverPhoneClean || driverPhoneClean.length < 10) {
+      throw new Error('Driver WhatsApp / Mobile Number is required. Please update the Driver Mobile Number before saving TT Loading.');
+    }
+
+    const fromLoc = data.fromLocation || data.from || data.plantName || '-';
+    const toLoc = data.toLocation || data.to || data.roName || data.depoName || '-';
+    const resolvedDriverName = data.driverName || matchedTT?.driverName || 'Assigned Driver';
+    const resolvedCompany = data.company.toUpperCase();
+    const resolvedSubCompany = data.subCompany || matchedTT?.subCompanyName || '';
+
+    const waMsg = [
+      `🚛 *TT Loading Dispatch (${tripSerialNo})*`,
+      `Trip: *${tripSerialNo}*`,
+      `TT No: *${cleanTT}*`,
+      `Driver: ${resolvedDriverName} (${driverPhoneRaw})`,
+      `Company: ${resolvedCompany}${resolvedSubCompany ? ` / ${resolvedSubCompany}` : ''}`,
+      `Route: ${fromLoc} → ${toLoc}`,
+      `RTKM: ${rtkm} km`,
+      `Est. Freight: ₹${Number(estimatedFreight || 0).toLocaleString('en-IN')}`
+    ].join('\n');
+
+    const waDriverRes = await whatsappApiMasterService.sendModuleNotification('tt-loading', waMsg, [], {
+      onlyTargets: [driverPhoneRaw],
+      variables: {
+        tripSerialNo,
+        ttNumber: cleanTT,
+        driverName: resolvedDriverName,
+        driverPhone: driverPhoneRaw,
+        company: resolvedCompany,
+        subCompany: resolvedSubCompany || '-',
+        fromLocation: fromLoc,
+        toLocation: toLoc,
+        rtkm,
+        estimatedFreight: `₹${Number(estimatedFreight || 0).toLocaleString('en-IN')}`
+      }
+    });
+
+    if (!waDriverRes || waDriverRes.sent < 1) {
+      throw new Error(
+        `WhatsApp confirmation failed for Driver (${driverPhoneRaw}): ${waDriverRes?.error || waDriverRes?.skipped || 'Please check WhatsApp API Master / number'}. Record not saved.`
+      );
+    }
+
     await dbHelper.create('ttLoadings', newLoading, newLoading.id);
 
     // Direct Ledger Posting for TT Loading (No passing required)
@@ -226,39 +272,11 @@ export const loadingService = {
       }
     }
 
-    // Dual-Sender WhatsApp Notification (Sender 1: +91 97775 12555 -> tt-loading)
+    // Dual-Sender WhatsApp Notification (Sender 2: +91 81148 84777 -> ro-master)
     try {
       const driverPhone = data.driverMobile || data.driverPhone || matchedTT?.driverMobile || matchedTT?.driverPhone || '-';
       const fromLoc = data.fromLocation || data.from || data.plantName || '-';
       const toLoc = data.toLocation || data.to || data.roName || data.depoName || '-';
-      const waMsg = [
-        `🚛 *TT Loading Dispatch (${tripSerialNo})*`,
-        `Trip: *${tripSerialNo}*`,
-        `TT No: *${newLoading.ttNumber}*`,
-        `Driver: ${newLoading.driverName} (${driverPhone})`,
-        `Company: ${newLoading.company}${newLoading.subCompany ? ` / ${newLoading.subCompany}` : ''}`,
-        `Route: ${fromLoc} → ${toLoc}`,
-        `RTKM: ${newLoading.rtkm} km`,
-        `Est. Freight: ₹${Number(newLoading.estimatedFreight || 0).toLocaleString('en-IN')}`
-      ].join('\n');
-      whatsappApiMasterService
-        .sendModuleNotification('tt-loading', waMsg, [], {
-          variables: {
-            tripSerialNo,
-            ttNumber: newLoading.ttNumber,
-            driverName: newLoading.driverName,
-            driverPhone,
-            company: newLoading.company,
-            subCompany: newLoading.subCompany || '-',
-            fromLocation: fromLoc,
-            toLocation: toLoc,
-            rtkm: newLoading.rtkm,
-            estimatedFreight: `₹${Number(newLoading.estimatedFreight || 0).toLocaleString('en-IN')}`
-          }
-        })
-        .catch((e) => {
-          console.warn('[loadingService] WA notification skipped:', e?.message || e);
-        });
 
       // Sender 2 (+91 81148 84777 -> ro-master): Polished TT Dispatch Alert to Destination RO / Pump
       const allROs = await roService.listROs({}, false).catch(() => []);
