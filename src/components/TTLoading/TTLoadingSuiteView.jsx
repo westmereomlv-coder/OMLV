@@ -644,16 +644,18 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
   const resolveTTDriver = (ttRecord, empList = employees) => {
     if (!ttRecord) return { driverName: '', driverMobile: '' };
     let driverName = ttRecord.driverName || '';
-    let driverMobile = ttRecord.driverMobile || '';
+    let driverMobile = ttRecord.driverMobile || ttRecord.driverPhone || ttRecord.phone || '';
     if (ttRecord.driverId) {
       const emp = empList.find(e => e.id === ttRecord.driverId);
       if (emp) {
         driverName = emp.name || driverName;
-        driverMobile = emp.mobile || driverMobile;
+        driverMobile = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || driverMobile;
       }
     } else if (ttRecord.driverName) {
       const emp = empList.find(e => (e.name || '').toLowerCase() === ttRecord.driverName.toLowerCase());
-      if (emp && emp.mobile) driverMobile = emp.mobile;
+      if (emp) {
+        driverMobile = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || driverMobile;
+      }
     }
     return { driverName, driverMobile };
   };
