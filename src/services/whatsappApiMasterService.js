@@ -280,58 +280,62 @@ export const whatsappApiMasterService = {
       let sent = 0;
       const sentTargets = [];
       let lastError = '';
-      for (const to of allTargets) {
-        const res = await fetch('/api/whatsapp-send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            to,
-            text: resolvedText,
-            senderKey: sender.key,
-            phoneNumberId: sender.phoneNumberId || undefined,
-            templateName: effectiveTemplate,
-            templateLanguage: effectiveLang,
-            templateParams: effectiveTemplate
-              ? (effectiveTemplate === 'hello_world' ? [] : [resolvedText])
-              : []
-          })
-        }).catch((err) => {
-          lastError = err?.message || 'Network error';
-          return null;
-        });
-        if (res) {
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data?.ok) {
-            sent++;
-            sentTargets.push(to);
-            dbHelper.create('whatsappSoftwareLogs', {
-              id: `swal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              moduleKey,
-              moduleLabel: mod.label,
-              senderPhone: sender.phone,
+      await Promise.all(
+        allTargets.map(async (rawTo) => {
+          const to = normalizePhoneDigits(rawTo) || String(rawTo).replace(/[^\d]/g, '');
+          if (!to) return;
+          const res = await fetch('/api/whatsapp-send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
               to,
               text: resolvedText,
-              status: 'sent',
-              templateUsed: effectiveTemplate || null,
-              createdAt: new Date().toISOString()
-            }, undefined, { silent: true }).catch(() => {});
-          } else {
-            lastError = data?.error || data?.message || `HTTP ${res.status}`;
-            dbHelper.create('whatsappSoftwareLogs', {
-              id: `swal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-              moduleKey,
-              moduleLabel: mod.label,
-              senderPhone: sender.phone,
-              to,
-              text: resolvedText,
-              status: 'failed',
-              error: lastError,
-              templateUsed: effectiveTemplate || null,
-              createdAt: new Date().toISOString()
-            }, undefined, { silent: true }).catch(() => {});
+              senderKey: sender.key,
+              phoneNumberId: sender.phoneNumberId || undefined,
+              templateName: effectiveTemplate,
+              templateLanguage: effectiveLang,
+              templateParams: effectiveTemplate
+                ? (effectiveTemplate === 'hello_world' ? [] : [resolvedText])
+                : []
+            })
+          }).catch((err) => {
+            lastError = err?.message || 'Network error';
+            return null;
+          });
+          if (res) {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data?.ok) {
+              sent++;
+              sentTargets.push(to);
+              dbHelper.create('whatsappSoftwareLogs', {
+                id: `swal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                moduleKey,
+                moduleLabel: mod.label,
+                senderPhone: sender.phone,
+                to,
+                text: resolvedText,
+                status: 'sent',
+                templateUsed: effectiveTemplate || null,
+                createdAt: new Date().toISOString()
+              }, undefined, { silent: true }).catch(() => {});
+            } else {
+              lastError = data?.error || data?.message || `HTTP ${res.status}`;
+              dbHelper.create('whatsappSoftwareLogs', {
+                id: `swal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                moduleKey,
+                moduleLabel: mod.label,
+                senderPhone: sender.phone,
+                to,
+                text: resolvedText,
+                status: 'failed',
+                error: lastError,
+                templateUsed: effectiveTemplate || null,
+                createdAt: new Date().toISOString()
+              }, undefined, { silent: true }).catch(() => {});
+            }
           }
-        }
-      }
+        })
+      );
       if (!options.silentToast) {
         if (sent > 0) {
           const previewNums = sentTargets.slice(0, 3).join(', ') + (sentTargets.length > 3 ? ` +${sentTargets.length - 3}` : '');
