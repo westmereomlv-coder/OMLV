@@ -304,8 +304,31 @@ export const whatsappApiMasterService = {
           if (res.ok && data?.ok) {
             sent++;
             sentTargets.push(to);
+            dbHelper.create('whatsappSoftwareLogs', {
+              id: `swal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              moduleKey,
+              moduleLabel: mod.label,
+              senderPhone: sender.phone,
+              to,
+              text: resolvedText,
+              status: 'sent',
+              templateUsed: effectiveTemplate || null,
+              createdAt: new Date().toISOString()
+            }, undefined, { silent: true }).catch(() => {});
           } else {
             lastError = data?.error || data?.message || `HTTP ${res.status}`;
+            dbHelper.create('whatsappSoftwareLogs', {
+              id: `swal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              moduleKey,
+              moduleLabel: mod.label,
+              senderPhone: sender.phone,
+              to,
+              text: resolvedText,
+              status: 'failed',
+              error: lastError,
+              templateUsed: effectiveTemplate || null,
+              createdAt: new Date().toISOString()
+            }, undefined, { silent: true }).catch(() => {});
           }
         }
       }

@@ -11,6 +11,7 @@ import { PAGES_CONFIG } from './data/pagesConfig';
 import { GarageDashboardView } from './components/Dashboard/GarageDashboardView';
 import { DailyMaintenanceDashboardView } from './components/Dashboard/DailyMaintenanceDashboardView';
 import { DailyMaintenanceChatView } from './components/Maintenance/DailyMaintenanceChatView';
+import { SoftwareWhatsAppChatView } from './components/Maintenance/SoftwareWhatsAppChatView';
 import { SpareDashboardView } from './components/Dashboard/SpareDashboardView';
 import { StaffDashboardView } from './components/StaffDashboard/StaffDashboardView';
 import { TTLoadingSuiteView } from './components/TTLoading/TTLoadingSuiteView';
@@ -767,6 +768,8 @@ export function App() {
               isFullScreen={isChatFullScreen}
               onToggleFullScreen={() => setIsChatFullScreen((prev) => !prev)}
             />
+          ) : activePage === 'software-whatsapp-chat' ? (
+            <SoftwareWhatsAppChatView />
           ) : activePage === 'maintenance-suite' ? (
             <MaintenanceSuiteView
               currentUser={currentUser}
