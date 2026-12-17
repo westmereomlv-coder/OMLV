@@ -1828,6 +1828,25 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                                 <span>Loss Info</span>
                               </button>
                             )}
+                            <button
+                              type="button"
+                              className={styles.actionBtn}
+                              style={{ color: '#dc2626', borderColor: '#fecaca' }}
+                              onClick={async () => {
+                                if (!window.confirm(`Delete TT Loading dispatch "${load.invoiceNo || load.ttNumber || load.id}"?`)) return;
+                                try {
+                                  if (loadingService.deleteLoading) {
+                                    await loadingService.deleteLoading(load.id);
+                                  }
+                                  await loadAllData();
+                                } catch (err) {
+                                  alert(`Failed to delete: ${err.message}`);
+                                }
+                              }}
+                              title="Delete TT Loading Dispatch"
+                            >
+                              <Trash2 size={13} />
+                            </button>
                           </div>
                         </td>
                       </tr>
