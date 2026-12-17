@@ -63,6 +63,14 @@ export const NAVIGATION_ITEMS = [
     rolesExclude: ['Garage', 'Spare', 'Petrol Pump']
   },
   {
+    id: 'software-whatsapp-chat',
+    label: 'Software Message Chat',
+    icon: MessageSquare,
+    badge: 'WA',
+    isCategory: false,
+    rolesExclude: ['Garage', 'Spare', 'Petrol Pump']
+  },
+  {
     id: 'dashboard',
     label: 'Dashboard (Super Admin)',
     icon: LayoutDashboard,

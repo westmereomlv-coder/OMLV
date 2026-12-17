@@ -125,6 +125,12 @@ export const PAGES_CONFIG = {
     category: 'Daily Maintenance Chat',
     isDashboard: true
   },
+  'software-whatsapp-chat': {
+    title: 'Software Message Chat (WhatsApp Logs)',
+    subtitle: 'WhatsApp-style live log of all automatic messages sent by the software to drivers, pumps, vendors & ROs',
+    category: 'Communication',
+    isDashboard: true
+  },
   'maintenance-suite': {
     title: 'Vehicle Maintenance & Garage Dispatch Hub',
     subtitle: 'Garage dispatch routing, Shift TT handoff, GST slabs, and ongoing workshop repair tracking',
