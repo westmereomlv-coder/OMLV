@@ -1,12 +1,29 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { dbHelper } from '../../services/dbHelper';
-import { Search, RefreshCw, CheckCheck, AlertCircle, MessageSquare, Phone } from 'lucide-react';
+import { whatsappApiMasterService, normalizePhoneDigits } from '../../services/whatsappApiMasterService';
+import { toast } from '../../utils/toast';
+import { Search, RefreshCw, CheckCheck, AlertCircle, MessageSquare, Phone, Send, Plus, Loader2 } from 'lucide-react';
+
+const formatLogTime = (val) => {
+  if (!val) return '';
+  try {
+    const d = typeof val?.toDate === 'function' ? val.toDate() : new Date(val);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+};
 
 export const SoftwareWhatsAppChatView = () => {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedContact, setSelectedContact] = useState('');
+  const [manualText, setManualText] = useState('');
+  const [senderKey, setSenderKey] = useState('primary');
+  const [sending, setSending] = useState(false);
+  const [newPhoneInput, setNewPhoneInput] = useState('');
 
   const loadLogs = async () => {
     setLoading(true);
@@ -53,6 +70,57 @@ export const SoftwareWhatsAppChatView = () => {
       .sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)));
   }, [logs, searchTerm]);
 
+  const handleSendManual = async (e) => {
+    e?.preventDefault();
+    const targetRaw = selectedContact || newPhoneInput;
+    const to = normalizePhoneDigits(targetRaw) || String(targetRaw || '').replace(/[^\d]/g, '');
+    const text = manualText.trim();
+    if (!to || !text || sending) return;
+
+    setSending(true);
+    try {
+      const cfg = await whatsappApiMasterService.getConfig().catch(() => null);
+      const sender = cfg?.senders?.[senderKey] || { key: senderKey, phone: senderKey === 'secondary' ? '+91 81148 84777' : '+91 97775 12555' };
+      const res = await fetch('/api/whatsapp-send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to,
+          text,
+          senderKey: sender.key,
+          phoneNumberId: sender.phoneNumberId || undefined,
+          templateName: cfg?.defaultTemplateName || '',
+          templateLanguage: cfg?.defaultTemplateLanguage || 'en',
+          templateParams: cfg?.defaultTemplateName
+            ? (cfg.defaultTemplateName === 'hello_world' ? [] : [text])
+            : []
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        await dbHelper.create('whatsappSoftwareLogs', {
+          id: `swal_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          moduleKey: 'manual-chat',
+          moduleLabel: 'Manual WhatsApp Chat',
+          senderPhone: sender.phone,
+          to,
+          text,
+          status: 'sent',
+          templateUsed: cfg?.defaultTemplateName || null,
+          createdAt: new Date().toISOString()
+        }, undefined, { silent: true });
+        setManualText('');
+        setSelectedContact(to);
+        toast.success(`WhatsApp sent to ${to}`);
+        await loadLogs();
+      } else {
+        toast.error(data?.error || data?.message || `Failed to send (HTTP ${res.status})`);
+      }
+    } finally {
+      setSending(false);
+    }
+  };
+
   const activeThread = threads.find((t) => t.key === selectedContact) || threads[0] || null;
   const activeMessages = useMemo(() => {
     if (!activeThread) return [];
@@ -78,7 +146,7 @@ export const SoftwareWhatsAppChatView = () => {
           </button>
         </div>
 
-        <div style={{ padding: '8px 10px' }}>
+        <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div style={{ position: 'relative' }}>
             <Search size={13} style={{ position: 'absolute', left: '10px', top: '9px', color: '#64748b' }} />
             <input
@@ -88,6 +156,30 @@ export const SoftwareWhatsAppChatView = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{ width: '100%', padding: '7px 10px 7px 30px', borderRadius: '6px', border: 'none', fontSize: '12px', outline: 'none', background: '#fff', color: '#0f172a' }}
             />
+          </div>
+          <div style={{ display: 'flex', gap: '6px' }}>
+            <input
+              type="text"
+              placeholder="New no. (e.g. 919876543210)"
+              value={newPhoneInput}
+              onChange={(e) => setNewPhoneInput(e.target.value)}
+              style={{ flex: 1, padding: '6px 9px', borderRadius: '6px', border: 'none', fontSize: '11.5px', outline: 'none', background: 'rgba(255,255,255,0.92)', color: '#0f172a' }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const norm = normalizePhoneDigits(newPhoneInput) || newPhoneInput.trim();
+                if (norm) {
+                  setSelectedContact(norm);
+                  setNewPhoneInput('');
+                }
+              }}
+              style={{ background: '#25d366', border: 'none', color: '#fff', borderRadius: '6px', padding: '6px 9px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              title="Start chat with this number"
+            >
+              <Plus size={13} />
+              <span>Chat</span>
+            </button>
           </div>
         </div>
 
@@ -186,13 +278,64 @@ export const SoftwareWhatsAppChatView = () => {
                 )}
                 <div style={{ marginTop: '4px', fontSize: '10px', color: '#64748b', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '5px' }}>
                   {m.templateUsed && <span>Template: {m.templateUsed} &bull;</span>}
-                  <span>{m.createdAt ? new Date(m.createdAt).toLocaleString('en-IN') : ''}</span>
+                  <span>{formatLogTime(m.createdAt)}</span>
                   {m.status !== 'failed' && <CheckCheck size={13} color="#0284c7" />}
                 </div>
               </div>
             ))
           )}
         </div>
+
+        {/* Manual WhatsApp Composer */}
+        <form
+          onSubmit={handleSendManual}
+          style={{
+            background: '#f0f2f5',
+            padding: '10px 14px',
+            borderTop: '1px solid #d1d5db',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px'
+          }}
+        >
+          <select
+            value={senderKey}
+            onChange={(e) => setSenderKey(e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, background: '#fff', color: '#0f172a' }}
+            title="Select Sender Number"
+          >
+            <option value="primary">+91 97775 12555</option>
+            <option value="secondary">+91 81148 84777</option>
+          </select>
+          <input
+            type="text"
+            placeholder={activeThread ? `Type a WhatsApp message to ${activeThread.to}...` : 'Select or enter a number to send WhatsApp...'}
+            value={manualText}
+            onChange={(e) => setManualText(e.target.value)}
+            style={{ flex: 1, padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', outline: 'none', background: '#fff', color: '#0f172a' }}
+          />
+          <button
+            type="submit"
+            disabled={sending || !manualText.trim() || (!selectedContact && !newPhoneInput.trim())}
+            style={{
+              background: '#00a884',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '8px',
+              padding: '9px 16px',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: sending ? 'not-allowed' : 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              opacity: sending || !manualText.trim() ? 0.65 : 1
+            }}
+          >
+            {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+            <span>{sending ? 'Sending...' : 'Send'}</span>
+          </button>
+        </form>
       </div>
     </div>
   );
