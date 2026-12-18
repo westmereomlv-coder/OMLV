@@ -5502,6 +5502,68 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
         renderTTTransferHistoryView()
       ) : (
         <div className={styles.tableCard}>
+          {pageId === 'account-ledger' && (
+            <div style={{ padding: '16px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                <div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                    📁 Ledger Files (Click any file to open in Accounts Ledger Master)
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                    Auto-created from Vendors, Customers, Companies &amp; Banks
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="omlv-btn omlv-btn-primary"
+                  onClick={() => { window.location.hash = 'ledger-master'; }}
+                  style={{ fontSize: '12px', padding: '6px 12px' }}
+                >
+                  Open Accounts Ledger &rarr;
+                </button>
+              </div>
+              {tableData.length === 0 ? (
+                <div style={{ padding: '16px', textAlign: 'center', background: 'var(--bg-surface)', borderRadius: '6px', border: '1px dashed var(--border-color)', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                  No ledger files created yet. Add a Vendor, Customer, or Bank Account to auto-generate its ledger file.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '10px' }}>
+                  {tableData.map((led) => (
+                    <button
+                      key={led.id}
+                      type="button"
+                      onClick={() => { window.location.hash = 'ledger-master'; }}
+                      style={{
+                        textAlign: 'left',
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-color)',
+                        borderTop: '3px solid var(--primary)',
+                        borderRadius: '6px',
+                        padding: '10px 12px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '13px', color: 'var(--text-primary)' }}>
+                        <FolderOpen size={15} color="#ea580c" />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {led.name || led.vendorName || 'Ledger'}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        {led.category || led.type || 'General'}
+                      </div>
+                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#059669' }}>
+                        Closing: ₹ {Number(led.closingBalance ?? led.openingBalance ?? 0).toLocaleString('en-IN')}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {pageId === 'freight-master' && activeFreightFolder && (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '14px 18px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -8740,12 +8802,41 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                                   <div style={{ display: 'flex', gap: '6px' }}>
                                     <input
                                       type="text"
+                                      list="freightPlantROList"
                                       className={styles.formInput}
-                                      placeholder="e.g. GIRISOLA or ANYWHERE"
+                                      placeholder="Select associated RO or ANYWHERE"
                                       value={formData.routeTo || ''}
                                       onChange={(e) => setFormData({ ...formData, routeTo: e.target.value })}
                                       required
                                     />
+                                    <datalist id="freightPlantROList">
+                                      {(() => {
+                                        const fromVal = String(formData.routeFrom || formData.plantCode || '').trim().toLowerCase();
+                                        const matchedPlant = plants.find(
+                                          (p) =>
+                                            String(p.plantCode || p.code || '').toLowerCase() === fromVal ||
+                                            String(p.id || '').toLowerCase() === fromVal ||
+                                            String(p.location || p.plantName || '').toLowerCase() === fromVal
+                                        );
+                                        const plantROs = (ros || []).filter((r) => {
+                                          if (!fromVal) return true;
+                                          const rPlantId = String(r.plantId || '').toLowerCase();
+                                          const rPlantName = String(r.plantName || '').toLowerCase();
+                                          const pCode = String(matchedPlant?.plantCode || matchedPlant?.code || fromVal).toLowerCase();
+                                          const pId = String(matchedPlant?.id || '').toLowerCase();
+                                          return (
+                                            (pId && rPlantId === pId) ||
+                                            (pCode && (rPlantName.includes(pCode) || rPlantId === pCode)) ||
+                                            rPlantName.includes(fromVal)
+                                          );
+                                        });
+                                        return plantROs.map((r) => (
+                                          <option key={r.id || r.roCode} value={r.roName || r.roCode}>
+                                            {`${r.roCode ? `${r.roCode} — ` : ''}${r.roName || ''}`}
+                                          </option>
+                                        ));
+                                      })()}
+                                    </datalist>
                                     <button
                                       type="button"
                                       onClick={() => setFormData({ ...formData, routeTo: 'ANYWHERE' })}
