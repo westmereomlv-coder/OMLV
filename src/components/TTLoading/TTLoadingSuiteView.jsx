@@ -180,6 +180,10 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
   // Book Shortage / Trip End Modal
   const [isShortageModalOpen, setIsShortageModalOpen] = useState(false);
   const [selectedLoadingForShortage, setSelectedLoadingForShortage] = useState(null);
+  const [isChangeDriverModalOpen, setIsChangeDriverModalOpen] = useState(false);
+  const [driverSearch, setDriverSearch] = useState('');
+  const [vacatedTT, setVacatedTT] = useState(null);
+  const [assigningEmptyTT, setAssigningEmptyTT] = useState(false);
   const [shortageFormData, setShortageFormData] = useState({
     hsdLossLtr: '',
     hsdLossAmt: '',
@@ -2676,7 +2680,30 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                     </div>
 
                     <div className={styles.formGroup}>
-                      <label>Driver Name * (Auto-fetched from TT)</label>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                        <label style={{ margin: 0 }}>Driver Name * (Auto-fetched from TT)</label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDriverSearch('');
+                            setVacatedTT(null);
+                            setAssigningEmptyTT(false);
+                            setIsChangeDriverModalOpen(true);
+                          }}
+                          style={{
+                            background: '#fff7ed',
+                            color: '#ea580c',
+                            border: '1px solid #fed7aa',
+                            borderRadius: '4px',
+                            padding: '2px 8px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Change Driver
+                        </button>
+                      </div>
                       <input
                         type="text"
                         className={styles.formInput}
@@ -3465,6 +3492,238 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                   ₹ {Number(viewingManifest.estimatedFreight).toLocaleString('en-IN')}
                 </span>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Change Driver Simulation Modal */}
+      {isChangeDriverModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            zIndex: 1300,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+          onClick={() => setIsChangeDriverModalOpen(false)}
+        >
+          <div
+            style={{
+              width: 'min(820px, 96vw)',
+              maxHeight: '88vh',
+              background: 'var(--bg-surface)',
+              borderRadius: '10px',
+              border: '1px solid var(--border-color)',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-app)' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>Change Driver &amp; Vehicle Reassignment</h3>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  Select any driver — if already assigned to another TT, you can reassign that empty vehicle right here
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsChangeDriverModalOpen(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Top Simulation Strip: Active TT vs Empty Vehicle */}
+            <div style={{ padding: '12px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', borderBottom: '1px solid var(--border-color)', background: '#f8fafc' }}>
+              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px 12px' }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
+                  Current Dispatch TT ({formData.ttNumber || 'Selected TT'})
+                </div>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginTop: '3px' }}>
+                  Driver: {formData.driverName || 'None'}
+                </div>
+                <div style={{ fontSize: '11.5px', color: '#475569' }}>
+                  Mobile: {formData.driverMobile || '-'}
+                </div>
+              </div>
+
+              <div style={{ background: vacatedTT ? '#fffbeb' : '#f1f5f9', border: `1px solid ${vacatedTT ? '#fde68a' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                <div>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: vacatedTT ? '#92400e' : '#64748b', textTransform: 'uppercase' }}>
+                    {vacatedTT ? `Empty Vehicle: ${vacatedTT.ttNumber}` : 'Empty Vehicle (If Any)'}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#334155', marginTop: '3px' }}>
+                    {vacatedTT
+                      ? (assigningEmptyTT ? 'Select a replacement driver below...' : 'Needs a replacement driver')
+                      : 'No vacated vehicle yet'}
+                  </div>
+                </div>
+                {vacatedTT && (
+                  <button
+                    type="button"
+                    onClick={() => setAssigningEmptyTT((p) => !p)}
+                    style={{
+                      background: assigningEmptyTT ? '#0f172a' : '#ea580c',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: '5px',
+                      padding: '6px 10px',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      flexShrink: 0
+                    }}
+                  >
+                    {assigningEmptyTT ? 'Cancel Assign' : 'Assign Driver'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Search */}
+            <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-color)' }}>
+              <input
+                type="text"
+                className={styles.formInput}
+                placeholder={assigningEmptyTT ? `Search replacement driver for ${vacatedTT?.ttNumber}...` : 'Search driver name, mobile, or assigned TT...'}
+                value={driverSearch}
+                onChange={(e) => setDriverSearch(e.target.value)}
+              />
+            </div>
+
+            {/* Driver List */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {(() => {
+                const q = driverSearch.trim().toLowerCase();
+                const driverRows = (employees || []).filter((emp) => {
+                  const roleStr = String(emp.role || emp.designation || '').toLowerCase();
+                  const isDriver = !roleStr || roleStr.includes('driver');
+                  if (!isDriver) return false;
+                  if (!q) return true;
+                  return (
+                    String(emp.name || '').toLowerCase().includes(q) ||
+                    String(emp.mobile || emp.phone || '').toLowerCase().includes(q) ||
+                    String(emp.ttNumber || '').toLowerCase().includes(q)
+                  );
+                });
+
+                if (driverRows.length === 0) {
+                  return (
+                    <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                      No drivers found in Employee Master.
+                    </div>
+                  );
+                }
+
+                return driverRows.map((emp) => {
+                  const assignedTT = (tts || []).find(
+                    (t) =>
+                      t.isActive !== false &&
+                      ((emp.id && t.driverId === emp.id) ||
+                        (emp.ttNumber && String(t.ttNumber || '').toUpperCase() === String(emp.ttNumber).toUpperCase()))
+                  );
+                  const empPhone = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || '';
+
+                  return (
+                    <div
+                      key={emp.id || emp.name}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '12px',
+                        padding: '10px 12px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--border-color)',
+                        background: 'var(--bg-surface)'
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                          {emp.name}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                          Mobile: {empPhone || 'Not set'}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            padding: '3px 9px',
+                            borderRadius: '999px',
+                            background: assignedTT ? '#fef3c7' : '#dcfce7',
+                            color: assignedTT ? '#92400e' : '#166534'
+                          }}
+                        >
+                          {assignedTT ? `Assigned: ${assignedTT.ttNumber}` : 'Available'}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (assigningEmptyTT && vacatedTT) {
+                              await ttService.updateTT(vacatedTT.id, {
+                                driverId: emp.id,
+                                driverName: emp.name,
+                                driverMobile: empPhone
+                              }).catch(() => {});
+                              setVacatedTT(null);
+                              setAssigningEmptyTT(false);
+                              await loadAllData();
+                            } else {
+                              setFormData((prev) => ({
+                                ...prev,
+                                driverName: emp.name || '',
+                                driverMobile: empPhone || prev.driverMobile
+                              }));
+                              if (assignedTT && String(assignedTT.ttNumber || '').toUpperCase() !== String(formData.ttNumber || '').toUpperCase()) {
+                                setVacatedTT(assignedTT);
+                              } else {
+                                setVacatedTT(null);
+                                setIsChangeDriverModalOpen(false);
+                              }
+                            }
+                          }}
+                          style={{
+                            background: assigningEmptyTT ? '#ea580c' : '#16a34a',
+                            color: '#fff',
+                            border: 'none',
+                            borderRadius: '5px',
+                            padding: '6px 14px',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {assigningEmptyTT ? 'Assign' : 'Use'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+
+            <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end', background: 'var(--bg-app)' }}>
+              <button
+                type="button"
+                onClick={() => setIsChangeDriverModalOpen(false)}
+                className="omlv-btn omlv-btn-primary"
+              >
+                Done
+              </button>
             </div>
           </div>
         </div>
