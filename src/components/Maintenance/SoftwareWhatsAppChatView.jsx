@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { dbHelper } from '../../services/dbHelper';
 import { whatsappApiMasterService, normalizePhoneDigits } from '../../services/whatsappApiMasterService';
 import { toast } from '../../utils/toast';
-import { Search, RefreshCw, CheckCheck, AlertCircle, MessageSquare, Phone, Send, Plus, Loader2 } from 'lucide-react';
+import { Search, RefreshCw, CheckCheck, AlertCircle, MessageSquare, Phone, Send, Plus, Loader2, ArrowLeft } from 'lucide-react';
 
 const formatLogTime = (val) => {
   if (!val) return '';
@@ -19,6 +19,7 @@ export const SoftwareWhatsAppChatView = () => {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeAccount, setActiveAccount] = useState(null); // null | 'primary' | 'secondary'
   const [selectedContact, setSelectedContact] = useState('');
   const [manualText, setManualText] = useState('');
   const [senderKey, setSenderKey] = useState('primary');
@@ -42,9 +43,19 @@ export const SoftwareWhatsAppChatView = () => {
     loadLogs();
   }, []);
 
+  const accountLogs = useMemo(() => {
+    if (!activeAccount) return logs || [];
+    const targetDigits = activeAccount === 'secondary' ? '8114884777' : '9777512555';
+    return (logs || []).filter((item) => {
+      const sp = String(item.senderPhone || '').replace(/[^\d]/g, '');
+      if (!sp) return activeAccount === 'primary';
+      return sp.includes(targetDigits);
+    });
+  }, [logs, activeAccount]);
+
   const threads = useMemo(() => {
     const map = new Map();
-    (logs || []).forEach((item) => {
+    (accountLogs || []).forEach((item) => {
       const key = item.to || item.moduleKey || 'unknown';
       const prev = map.get(key) || {
         key,
@@ -68,7 +79,7 @@ export const SoftwareWhatsAppChatView = () => {
     return Array.from(map.values())
       .filter((t) => !q || t.to.toLowerCase().includes(q) || t.moduleLabel.toLowerCase().includes(q) || t.lastText.toLowerCase().includes(q))
       .sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)));
-  }, [logs, searchTerm]);
+  }, [accountLogs, searchTerm]);
 
   const handleSendManual = async (e) => {
     e?.preventDefault();
@@ -127,14 +138,128 @@ export const SoftwareWhatsAppChatView = () => {
     return [...activeThread.messages].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   }, [activeThread]);
 
+  const primaryCount = (logs || []).filter((l) => !String(l.senderPhone || '').includes('81148')).length;
+  const secondaryCount = (logs || []).filter((l) => String(l.senderPhone || '').includes('81148')).length;
+
+  if (!activeAccount) {
+    return (
+      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface)', padding: '14px 18px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Software WhatsApp Accounts</h2>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Select a WhatsApp Business number to open its dedicated chatbox</div>
+          </div>
+          <button type="button" onClick={loadLogs} className="omlv-btn">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveAccount('primary');
+              setSenderKey('primary');
+              setSelectedContact('');
+            }}
+            style={{
+              textAlign: 'left',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-color)',
+              borderTop: '4px solid #00a884',
+              borderRadius: '8px',
+              padding: '20px',
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '16px', fontWeight: 800, color: '#075e54', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <Phone size={17} /> +91 97775 12555
+              </span>
+              <span style={{ background: '#dcfce7', color: '#166534', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
+                {primaryCount} Msgs
+              </span>
+            </div>
+            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Account 1 — Operations &amp; Alerts
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              TT Loading, OTP - HSD Fueling, HSD Pump Requests, TT Document Expiry
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: '#00a884', marginTop: '4px' }}>
+              Open WhatsApp Chatbox &rarr;
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveAccount('secondary');
+              setSenderKey('secondary');
+              setSelectedContact('');
+            }}
+            style={{
+              textAlign: 'left',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-color)',
+              borderTop: '4px solid #0b2545',
+              borderRadius: '8px',
+              padding: '20px',
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              boxShadow: 'var(--shadow-sm)'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '16px', fontWeight: 800, color: '#0b2545', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                <Phone size={17} /> +91 81148 84777
+              </span>
+              <span style={{ background: '#e0f2fe', color: '#0369a1', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
+                {secondaryCount} Msgs
+              </span>
+            </div>
+            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Account 2 — Maintenance, Spare, Garage &amp; RO Master
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+              Daily Maintenance, Spare Parts Bills, Garage Bills, RO Master (TO) Dispatch
+            </div>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: '#0b2545', marginTop: '4px' }}>
+              Open WhatsApp Chatbox &rarr;
+            </div>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 320px) 1fr', height: 'calc(100vh - 82px)', background: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
       {/* Left: WhatsApp Contacts / Modules List */}
       <div style={{ background: '#075e54', color: '#fff', display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border-color)', minHeight: 0 }}>
-        <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(255,255,255,0.14)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div>
-            <div style={{ fontSize: '14px', fontWeight: 800 }}>Software Message Chat</div>
-            <div style={{ fontSize: '11px', opacity: 0.85 }}>{logs.length} outgoing WhatsApp log(s)</div>
+        <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(255,255,255,0.14)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={() => setActiveAccount(null)}
+              style={{ background: 'rgba(255,255,255,0.18)', border: 'none', color: '#fff', borderRadius: '6px', padding: '5px 7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+              title="Back to WhatsApp Accounts"
+            >
+              <ArrowLeft size={14} />
+            </button>
+            <div>
+              <div style={{ fontSize: '13.5px', fontWeight: 800 }}>
+                {activeAccount === 'secondary' ? '+91 81148 84777' : '+91 97775 12555'}
+              </div>
+              <div style={{ fontSize: '10.5px', opacity: 0.85 }}>{accountLogs.length} outgoing log(s)</div>
+            </div>
           </div>
           <button
             type="button"

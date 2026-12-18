@@ -5693,7 +5693,12 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
               const toggleSelectRow = (rid) => {
                 setSelectedRowIds(prev => prev.includes(rid) ? prev.filter(id => id !== rid) : [...prev, rid]);
               };
-              const activeCols = pageId === 'employee-master' ? getEmployeeTableColumns(employeeTab) : config.columns;
+              const rawCols = pageId === 'employee-master' ? getEmployeeTableColumns(employeeTab) : config.columns;
+              const hasActionsCol = rawCols.some((c) => String(c).toLowerCase() === 'actions');
+              const dataOnlyCols = rawCols.filter((c) => String(c).toLowerCase() !== 'actions');
+              const activeCols = rawCols.length > 6
+                ? [...dataOnlyCols.slice(0, hasActionsCol ? 5 : 6), ...(hasActionsCol ? ['Actions'] : [])]
+                : rawCols;
 
               return (
                 <table className={styles.table}>
@@ -6402,7 +6407,15 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                             {/* Generic fallback for any other page */}
                             {!['company-master', 'tt-master', 'plant-master', 'depo-master', 'ro-master', 'reliance-ro-master', 'employee-master', 'customer-master', 'vendor-master', 'account-ledger', 'freight-master', 'reliance-freight-master', 'toll-master', 'tt-loading-report', 'salary-master', 'create-user', 'user-screen-access'].includes(pageId) && (
                               <>
-                                {config.columns.map((colName, colIdx) => {
+                                {(() => {
+                                  const rawCols = config.columns;
+                                  const hasActionsCol = rawCols.some((c) => String(c).toLowerCase() === 'actions');
+                                  const dataOnlyCols = rawCols.filter((c) => String(c).toLowerCase() !== 'actions');
+                                  const compactCols = rawCols.length > 6
+                                    ? [...dataOnlyCols.slice(0, hasActionsCol ? 5 : 6), ...(hasActionsCol ? ['Actions'] : [])]
+                                    : rawCols;
+                                  return compactCols;
+                                })().map((colName, colIdx) => {
                                   if (colName.toLowerCase().includes('action')) {
                                     return (
                                       <td key={colIdx}>
