@@ -5,6 +5,7 @@ import {
   CHAT_MESSAGE_TAGS
 } from '../../services/maintenanceChatService';
 import { ttService } from '../../services/ttService';
+import { employeeService } from '../../services/employeeService';
 import { whatsappService } from '../../services/whatsappService';
 import { whatsappApiMasterService } from '../../services/whatsappApiMasterService';
 import { db } from '../../config/firebase';
@@ -39,7 +40,8 @@ import {
   IndianRupee,
   FileText,
   Image as ImageIcon,
-  UploadCloud
+  UploadCloud,
+  QrCode
 } from 'lucide-react';
 import {
   TankerHeaderArt,
@@ -206,7 +208,12 @@ export const DailyMaintenanceChatView = ({
 }) => {
   const [messages, setMessages] = useState([]);
   const [members, setMembers] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [tts, setTts] = useState([]);
+  const [isEmpQrModalOpen, setIsEmpQrModalOpen] = useState(false);
+  const [qrCategory, setQrCategory] = useState('Driver'); // 'Driver' | 'Helper' | 'Manager' | 'Employee'
+  const [qrSelectedTT, setQrSelectedTT] = useState('');
+  const [qrSelectedEmpId, setQrSelectedEmpId] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
 
@@ -255,12 +262,13 @@ export const DailyMaintenanceChatView = ({
   const loadInitial = async () => {
     setIsLoading(true);
     try {
-      const [msgs, waList, waMasterCfg, eligibleUsers, ttList] = await Promise.all([
+      const [msgs, waList, waMasterCfg, eligibleUsers, ttList, empList] = await Promise.all([
         maintenanceChatService.listMessages(),
         whatsappService.listMessages().catch(() => []),
         whatsappApiMasterService.getConfig().catch(() => null),
         maintenanceChatService.listEligibleMembers(),
-        ttService.listTTs({}, false).catch(() => [])
+        ttService.listTTs({}, false).catch(() => []),
+        employeeService.listEmployees({}, false).catch(() => [])
       ]);
       setMessages(msgs);
       setWaMessages(waList);
@@ -269,6 +277,7 @@ export const DailyMaintenanceChatView = ({
       );
       setWaReceivers(activeDailyRx);
       setMembers(eligibleUsers);
+      setEmployees(empList || []);
       setTts((ttList || []).filter(t => t.isActive !== false && t.status !== 'Sold' && t.status !== 'Scrap'));
     } catch (err) {
       console.error('Failed loading maintenance chat:', err);
@@ -1316,10 +1325,41 @@ export const DailyMaintenanceChatView = ({
             )}
 
             {attachmentImage && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#e0f2fe', color: '#0369a1', padding: '3px 9px', borderRadius: '8px', fontSize: '11.5px', fontWeight: '700' }}>
-                📷 {attachmentName || 'Image Ready'}
-                <X size={12} style={{ cursor: 'pointer' }} onClick={() => { setAttachmentImage(''); setAttachmentName(''); }} />
-              </span>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: '#ffffff',
+                  border: '1px solid #bae6fd',
+                  padding: '4px 8px 4px 4px',
+                  borderRadius: '8px',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
+                }}
+              >
+                <img
+                  src={attachmentImage}
+                  alt={attachmentName || 'Preview'}
+                  onClick={() => setLightboxImage(attachmentImage)}
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    objectFit: 'cover',
+                    borderRadius: '6px',
+                    border: '1px solid #e2e8f0',
+                    cursor: 'pointer'
+                  }}
+                />
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#0369a1', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {attachmentName || 'Photo Ready'}
+                </span>
+                <X
+                  size={14}
+                  style={{ cursor: 'pointer', color: '#dc2626', flexShrink: 0 }}
+                  onClick={() => { setAttachmentImage(''); setAttachmentName(''); }}
+                  title="Remove photo"
+                />
+              </div>
             )}
 
             {attachmentDocument && (
@@ -1344,6 +1384,19 @@ export const DailyMaintenanceChatView = ({
 
             <button type="button" className={styles.iconCircleBtn} onClick={() => fileInputRef.current?.click()} title={activeChannel === 'whatsapp' ? 'Attach Image / QR (or drag & drop)' : 'Attach Photo / Receipt'}>
               {activeChannel === 'whatsapp' ? <ImageIcon size={17} /> : <Paperclip size={17} />}
+            </button>
+
+            <button
+              type="button"
+              className={styles.iconCircleBtn}
+              onClick={() => {
+                setQrSelectedTT('');
+                setQrSelectedEmpId('');
+                setIsEmpQrModalOpen(true);
+              }}
+              title="Upload QR from Employee Master"
+            >
+              <QrCode size={16} />
             </button>
 
             {activeChannel === 'whatsapp' && (
@@ -1418,6 +1471,169 @@ export const DailyMaintenanceChatView = ({
           </div>
         </div>
       )}
+
+      {/* Upload QR from Employee Master Modal */}
+      {isEmpQrModalOpen && (() => {
+        const isVehicleRole = qrCategory === 'Driver' || qrCategory === 'Helper';
+        const getEmpQr = (emp) =>
+          emp?.upiScannerImage || emp?.upiScanner || emp?.qrImage || emp?.qrCode || emp?.scannerImage || '';
+
+        const filteredEmps = (employees || []).filter((e) => {
+          const role = String(e.role || e.designation || '').toLowerCase();
+          if (qrCategory === 'Driver') return role.includes('driver');
+          if (qrCategory === 'Helper') return role.includes('helper');
+          if (qrCategory === 'Manager') return role.includes('manager');
+          return !role.includes('driver') && !role.includes('helper') && !role.includes('manager');
+        });
+
+        let resolvedEmp = null;
+        if (isVehicleRole && qrSelectedTT) {
+          const matchedTT = (tts || []).find((t) => String(t.ttNumber || t.id) === qrSelectedTT);
+          if (matchedTT) {
+            resolvedEmp = (employees || []).find((e) =>
+              qrCategory === 'Driver'
+                ? (matchedTT.driverId && e.id === matchedTT.driverId) || (matchedTT.driverName && String(e.name || '').toLowerCase() === String(matchedTT.driverName).toLowerCase())
+                : (matchedTT.helperId && e.id === matchedTT.helperId) || (matchedTT.helperName && String(e.name || '').toLowerCase() === String(matchedTT.helperName).toLowerCase())
+            ) || null;
+          }
+        } else if (!isVehicleRole && qrSelectedEmpId) {
+          resolvedEmp = (employees || []).find((e) => e.id === qrSelectedEmpId) || null;
+        }
+        const resolvedQr = getEmpQr(resolvedEmp);
+
+        return (
+          <div className={styles.lightboxOverlay} onClick={() => setIsEmpQrModalOpen(false)}>
+            <div
+              style={{
+                width: 'min(440px, 94vw)',
+                background: 'var(--bg-surface)',
+                borderRadius: '10px',
+                border: '1px solid var(--border-color)',
+                padding: '18px',
+                boxShadow: '0 20px 50px rgba(0,0,0,0.28)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ fontSize: '15px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <QrCode size={17} color="#00a884" />
+                  <span>Select QR from Employee Master</span>
+                </span>
+                <button type="button" onClick={() => setIsEmpQrModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}>
+                  <X size={17} />
+                </button>
+              </div>
+
+              {/* Category Selector */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
+                {['Driver', 'Helper', 'Manager', 'Employee'].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setQrCategory(cat);
+                      setQrSelectedTT('');
+                      setQrSelectedEmpId('');
+                    }}
+                    style={{
+                      padding: '7px 6px',
+                      borderRadius: '6px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      border: qrCategory === cat ? '1.5px solid #00a884' : '1px solid var(--border-color)',
+                      background: qrCategory === cat ? '#dcfce7' : 'var(--bg-app)',
+                      color: qrCategory === cat ? '#166534' : 'var(--text-primary)'
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              {/* Conditional Selector: TT No for Driver/Helper, Name for Manager/Employee */}
+              {isVehicleRole ? (
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>
+                    Select TT No ({qrCategory}) *
+                  </label>
+                  <select
+                    className={styles.smallInput}
+                    style={{ width: '100%' }}
+                    value={qrSelectedTT}
+                    onChange={(e) => setQrSelectedTT(e.target.value)}
+                  >
+                    <option value="">-- Choose TT Number --</option>
+                    {tts.map((t) => (
+                      <option key={t.id || t.ttNumber} value={t.ttNumber || t.id}>
+                        {t.ttNumber} {qrCategory === 'Driver' && t.driverName ? `— ${t.driverName}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div>
+                  <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>
+                    Select {qrCategory} Name *
+                  </label>
+                  <select
+                    className={styles.smallInput}
+                    style={{ width: '100%' }}
+                    value={qrSelectedEmpId}
+                    onChange={(e) => setQrSelectedEmpId(e.target.value)}
+                  >
+                    <option value="">-- Choose {qrCategory} --</option>
+                    {(filteredEmps.length > 0 ? filteredEmps : employees).map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name} {e.designation || e.role ? `(${e.designation || e.role})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Preview */}
+              {resolvedEmp && (
+                <div style={{ padding: '10px', borderRadius: '8px', background: 'var(--bg-app)', border: '1px solid var(--border-color)', textAlign: 'center' }}>
+                  <div style={{ fontSize: '12.5px', fontWeight: 700, marginBottom: '6px' }}>
+                    {resolvedEmp.name} {qrSelectedTT ? `(${qrSelectedTT})` : ''}
+                  </div>
+                  {resolvedQr ? (
+                    <img src={resolvedQr} alt="Employee UPI QR" style={{ maxWidth: '180px', maxHeight: '180px', borderRadius: '6px', border: '1px solid #cbd5e1' }} />
+                  ) : (
+                    <div style={{ fontSize: '12px', color: '#dc2626', fontWeight: 600 }}>
+                      No UPI QR uploaded in Employee Master for this person.
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                <button type="button" className={styles.miniActionBtn} style={{ padding: '7px 12px' }} onClick={() => setIsEmpQrModalOpen(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className={styles.sendBtn}
+                  disabled={!resolvedQr}
+                  onClick={() => {
+                    if (!resolvedQr) return;
+                    setAttachmentImage(resolvedQr);
+                    setAttachmentName(`QR_${resolvedEmp?.name || qrCategory}.png`);
+                    if (qrSelectedTT) setSelectedTT(qrSelectedTT);
+                    setIsEmpQrModalOpen(false);
+                  }}
+                >
+                  Use This QR
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
