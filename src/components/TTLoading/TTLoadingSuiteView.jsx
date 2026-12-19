@@ -3773,13 +3773,24 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                                     driverId: '',
                                     driverName: '',
                                     driverMobile: ''
-                                  }).catch(() => {});
+                                  });
                                 }
                                 await ttService.updateTT(vacatedTT.id, {
                                   driverId: emp.id,
                                   driverName: emp.name,
                                   driverMobile: empPhone
-                                }).catch(() => {});
+                                });
+                                setActiveTTs((prev) =>
+                                  prev.map((t) => {
+                                    if (displacedTT && t.id === displacedTT.id) {
+                                      return { ...t, driverId: '', driverName: '', driverMobile: '' };
+                                    }
+                                    if (t.id === vacatedTT.id) {
+                                      return { ...t, driverId: emp.id, driverName: emp.name, driverMobile: empPhone };
+                                    }
+                                    return t;
+                                  })
+                                );
                                 if (freeDriverNotice?.name === emp.name) setFreeDriverNotice(null);
                                 if (displacedTT) {
                                   setVacatedTT(displacedTT);
