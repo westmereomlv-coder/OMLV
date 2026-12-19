@@ -2680,8 +2680,8 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                     </div>
 
                     <div className={styles.formGroup}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                        <label style={{ margin: 0 }}>Driver Name * (Auto-fetched from TT)</label>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '4px', marginBottom: '4px' }}>
+                        <label style={{ margin: 0 }}>Driver Name *</label>
                         <button
                           type="button"
                           onClick={() => {
@@ -2691,14 +2691,15 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                             setIsChangeDriverModalOpen(true);
                           }}
                           style={{
-                            background: '#fff7ed',
-                            color: '#ea580c',
-                            border: '1px solid #fed7aa',
+                            background: '#ea580c',
+                            color: '#ffffff',
+                            border: 'none',
                             borderRadius: '4px',
-                            padding: '2px 8px',
+                            padding: '3px 9px',
                             fontSize: '11px',
                             fontWeight: 700,
-                            cursor: 'pointer'
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
                           }}
                         >
                           Change Driver
