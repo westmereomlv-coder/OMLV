@@ -3716,7 +3716,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                     (t) =>
                       t.isActive !== false &&
                       ((emp.id && t.driverId === emp.id) ||
-                        (!t.driverId && t.driverName && String(t.driverName).trim().toLowerCase() === String(emp.name || '').trim().toLowerCase()))
+                        (t.driverName && String(t.driverName).trim().toLowerCase() === String(emp.name || '').trim().toLowerCase()))
                   );
                   const empPhone = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || '';
 
@@ -3828,8 +3828,6 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                                 if (prevDriverName && prevDriverName !== emp.name) {
                                   setFreeDriverNotice({ name: prevDriverName, mobile: prevDriverMobile });
                                 }
-                                await loadAllData();
-
                                 if (otherTT) {
                                   setVacatedTT(otherTT);
                                   setAssigningEmptyTT(true);
@@ -3837,6 +3835,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                                   setVacatedTT(null);
                                   setAssigningEmptyTT(false);
                                 }
+                                await loadAllData();
                               }
                             } finally {
                               setSwapBusy(false);
