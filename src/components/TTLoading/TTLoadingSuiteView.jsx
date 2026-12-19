@@ -183,7 +183,23 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
   const [isChangeDriverModalOpen, setIsChangeDriverModalOpen] = useState(false);
   const [driverSearch, setDriverSearch] = useState('');
   const [vacatedTT, setVacatedTT] = useState(null);
+  const [freeDriverNotice, setFreeDriverNotice] = useState(null); // { name, mobile }
   const [assigningEmptyTT, setAssigningEmptyTT] = useState(false);
+  const [swapWarning, setSwapWarning] = useState('');
+  const [swapBusy, setSwapBusy] = useState(false);
+  const [isAddDriverModalOpen, setIsAddDriverModalOpen] = useState(false);
+  const [savingNewDriver, setSavingNewDriver] = useState(false);
+  const [newDriverForm, setNewDriverForm] = useState({
+    name: '',
+    mobile: '',
+    dlNo: '',
+    plNo: '',
+    bankName: '',
+    accountNumber: '',
+    ifscCode: '',
+    address: '',
+    pinCode: ''
+  });
   const [shortageFormData, setShortageFormData] = useState({
     hsdLossLtr: '',
     hsdLossAmt: '',
@@ -2687,6 +2703,8 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                           onClick={() => {
                             setDriverSearch('');
                             setVacatedTT(null);
+                            setFreeDriverNotice(null);
+                            setSwapWarning('');
                             setAssigningEmptyTT(false);
                             setIsChangeDriverModalOpen(true);
                           }}
@@ -3499,7 +3517,20 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
       )}
 
       {/* Interactive Change Driver Simulation Modal */}
-      {isChangeDriverModalOpen && (
+      {isChangeDriverModalOpen && (() => {
+        const tryCloseChangeDriver = () => {
+          if (vacatedTT) {
+            setSwapWarning(`Please assign a driver or click "No Driver" for Empty TT ${vacatedTT.ttNumber} before closing!`);
+            return;
+          }
+          setSwapWarning('');
+          setIsChangeDriverModalOpen(false);
+        };
+
+        const currentTTNoUpper = String(formData.ttNumber || '').trim().toUpperCase();
+        const currentTTObj = (activeTTs || []).find((t) => String(t.ttNumber || '').toUpperCase() === currentTTNoUpper);
+
+        return (
         <div
           style={{
             position: 'fixed',
@@ -3511,16 +3542,16 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
             justifyContent: 'center',
             padding: '16px'
           }}
-          onClick={() => setIsChangeDriverModalOpen(false)}
+          onClick={tryCloseChangeDriver}
         >
           <div
             style={{
-              width: 'min(820px, 96vw)',
-              maxHeight: '88vh',
+              width: 'min(860px, 96vw)',
+              maxHeight: '90vh',
               background: 'var(--bg-surface)',
               borderRadius: '10px',
               border: '1px solid var(--border-color)',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.28)',
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden'
@@ -3531,61 +3562,116 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
               <div>
                 <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>Change Driver &amp; Vehicle Reassignment</h3>
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  Select any driver — if already assigned to another TT, you can reassign that empty vehicle right here
+                  Changes sync directly to TT Master &amp; Employee Master. Resolve any Free TT before clicking Done.
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => setIsChangeDriverModalOpen(false)}
+                onClick={tryCloseChangeDriver}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
               >
                 <X size={18} />
               </button>
             </div>
 
-            {/* Top Simulation Strip: Active TT vs Empty Vehicle */}
-            <div style={{ padding: '12px 18px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', borderBottom: '1px solid var(--border-color)', background: '#f8fafc' }}>
+            {swapWarning && (
+              <div style={{ padding: '9px 18px', background: '#fef2f2', borderBottom: '1px solid #fecaca', color: '#b91c1c', fontSize: '12.5px', fontWeight: 700 }}>
+                ⚠️ {swapWarning}
+              </div>
+            )}
+
+            {/* Top Simulation Strip: Current TT | Free Driver | Free TT */}
+            <div style={{ padding: '12px 18px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px', borderBottom: '1px solid var(--border-color)', background: '#f8fafc' }}>
               <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px 12px' }}>
                 <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
-                  Current Dispatch TT ({formData.ttNumber || 'Selected TT'})
+                  Current TT ({formData.ttNumber || 'Selected'})
                 </div>
                 <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginTop: '3px' }}>
-                  Driver: {formData.driverName || 'None'}
+                  {formData.driverName || 'No Driver'}
                 </div>
                 <div style={{ fontSize: '11.5px', color: '#475569' }}>
-                  Mobile: {formData.driverMobile || '-'}
+                  {formData.driverMobile || '-'}
                 </div>
               </div>
 
-              <div style={{ background: vacatedTT ? '#fffbeb' : '#f1f5f9', border: `1px solid ${vacatedTT ? '#fde68a' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+              <div style={{ background: freeDriverNotice ? '#eff6ff' : '#f1f5f9', border: `1px solid ${freeDriverNotice ? '#bfdbfe' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px' }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 800, color: freeDriverNotice ? '#1d4ed8' : '#64748b', textTransform: 'uppercase' }}>
+                  Free Driver
+                </div>
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a', marginTop: '3px' }}>
+                  {freeDriverNotice ? freeDriverNotice.name : 'None'}
+                </div>
+                <div style={{ fontSize: '11px', color: '#475569' }}>
+                  {freeDriverNotice ? 'Unassigned (ready to assign)' : 'No driver displaced'}
+                </div>
+              </div>
+
+              <div style={{ background: vacatedTT ? '#fffbeb' : '#f1f5f9', border: `1.5px solid ${vacatedTT ? '#f59e0b' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div>
                   <div style={{ fontSize: '10.5px', fontWeight: 800, color: vacatedTT ? '#92400e' : '#64748b', textTransform: 'uppercase' }}>
-                    {vacatedTT ? `Empty Vehicle: ${vacatedTT.ttNumber}` : 'Empty Vehicle (If Any)'}
+                    Free TT {vacatedTT ? `(${vacatedTT.ttNumber})` : ''}
                   </div>
-                  <div style={{ fontSize: '12px', color: '#334155', marginTop: '3px' }}>
+                  <div style={{ fontSize: '11.5px', color: '#334155', marginTop: '2px' }}>
                     {vacatedTT
-                      ? (assigningEmptyTT ? 'Select a replacement driver below...' : 'Needs a replacement driver')
-                      : 'No vacated vehicle yet'}
+                      ? (assigningEmptyTT ? 'Pick a driver below...' : 'Must assign or set No Driver')
+                      : 'No empty vehicle'}
                   </div>
                 </div>
                 {vacatedTT && (
-                  <button
-                    type="button"
-                    onClick={() => setAssigningEmptyTT((p) => !p)}
-                    style={{
-                      background: assigningEmptyTT ? '#0f172a' : '#ea580c',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: '5px',
-                      padding: '6px 10px',
-                      fontSize: '11.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      flexShrink: 0
-                    }}
-                  >
-                    {assigningEmptyTT ? 'Cancel Assign' : 'Assign Driver'}
-                  </button>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      disabled={swapBusy}
+                      onClick={() => {
+                        setAssigningEmptyTT(true);
+                        setSwapWarning('');
+                      }}
+                      style={{
+                        background: assigningEmptyTT ? '#0f172a' : '#ea580c',
+                        color: '#fff',
+                        border: 'none',
+                        borderRadius: '4px',
+                        padding: '4px 8px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      Assign Driver
+                    </button>
+                    <button
+                      type="button"
+                      disabled={swapBusy}
+                      onClick={async () => {
+                        setSwapBusy(true);
+                        try {
+                          await ttService.updateTT(vacatedTT.id, {
+                            driverId: '',
+                            driverName: '',
+                            driverMobile: ''
+                          }).catch(() => {});
+                          setVacatedTT(null);
+                          setAssigningEmptyTT(false);
+                          setSwapWarning('');
+                          await loadAllData();
+                        } finally {
+                          setSwapBusy(false);
+                        }
+                      }}
+                      style={{
+                        background: '#ffffff',
+                        color: '#dc2626',
+                        border: '1px solid #fecaca',
+                        borderRadius: '4px',
+                        padding: '4px 8px',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      No Driver
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -3595,7 +3681,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
               <input
                 type="text"
                 className={styles.formInput}
-                placeholder={assigningEmptyTT ? `Search replacement driver for ${vacatedTT?.ttNumber}...` : 'Search driver name, mobile, or assigned TT...'}
+                placeholder={assigningEmptyTT ? `Search driver to assign to Free TT ${vacatedTT?.ttNumber}...` : 'Search driver name, mobile, or assigned TT...'}
                 value={driverSearch}
                 onChange={(e) => setDriverSearch(e.target.value)}
               />
@@ -3620,7 +3706,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                 if (driverRows.length === 0) {
                   return (
                     <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                      No drivers found in Employee Master.
+                      No drivers found in Employee Master. Click &quot;+ Add New Driver&quot; below to register one.
                     </div>
                   );
                 }
@@ -3653,7 +3739,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                           {emp.name}
                         </div>
                         <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          Mobile: {empPhone || 'Not set'}
+                          Mobile: {empPhone || 'Not set'}{emp.dlNo ? ` • DL: ${emp.dlNo}` : ''}
                         </div>
                       </div>
 
@@ -3668,33 +3754,86 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                             color: assignedTT ? '#92400e' : '#166534'
                           }}
                         >
-                          {assignedTT ? `Assigned: ${assignedTT.ttNumber}` : 'Available'}
+                          {assignedTT ? `Assigned: ${assignedTT.ttNumber}` : 'Free / Available'}
                         </span>
 
                         <button
                           type="button"
+                          disabled={swapBusy}
                           onClick={async () => {
-                            if (assigningEmptyTT && vacatedTT) {
-                              await ttService.updateTT(vacatedTT.id, {
-                                driverId: emp.id,
-                                driverName: emp.name,
-                                driverMobile: empPhone
-                              }).catch(() => {});
-                              setVacatedTT(null);
-                              setAssigningEmptyTT(false);
-                              await loadAllData();
-                            } else {
-                              setFormData((prev) => ({
-                                ...prev,
-                                driverName: emp.name || '',
-                                driverMobile: empPhone || prev.driverMobile
-                              }));
-                              if (assignedTT && String(assignedTT.ttNumber || '').toUpperCase() !== String(formData.ttNumber || '').toUpperCase()) {
-                                setVacatedTT(assignedTT);
+                            setSwapBusy(true);
+                            setSwapWarning('');
+                            try {
+                              if (assigningEmptyTT && vacatedTT) {
+                                // If chosen driver already had another TT (TT3), vacate TT3 first so unique constraint passes
+                                const displacedTT =
+                                  assignedTT && assignedTT.id !== vacatedTT.id ? assignedTT : null;
+                                if (displacedTT) {
+                                  await ttService.updateTT(displacedTT.id, {
+                                    driverId: '',
+                                    driverName: '',
+                                    driverMobile: ''
+                                  }).catch(() => {});
+                                }
+                                await ttService.updateTT(vacatedTT.id, {
+                                  driverId: emp.id,
+                                  driverName: emp.name,
+                                  driverMobile: empPhone
+                                }).catch(() => {});
+                                if (freeDriverNotice?.name === emp.name) setFreeDriverNotice(null);
+                                if (displacedTT) {
+                                  setVacatedTT(displacedTT);
+                                  setAssigningEmptyTT(false);
+                                } else {
+                                  setVacatedTT(null);
+                                  setAssigningEmptyTT(false);
+                                }
+                                await loadAllData();
                               } else {
-                                setVacatedTT(null);
-                                setIsChangeDriverModalOpen(false);
+                                // Picking a new driver for Current Dispatch TT (TT1)
+                                const prevDriverName = formData.driverName;
+                                const prevDriverMobile = formData.driverMobile;
+                                const otherTT =
+                                  assignedTT && String(assignedTT.ttNumber || '').toUpperCase() !== currentTTNoUpper
+                                    ? assignedTT
+                                    : null;
+
+                                if (otherTT) {
+                                  await ttService.updateTT(otherTT.id, {
+                                    driverId: '',
+                                    driverName: '',
+                                    driverMobile: ''
+                                  }).catch(() => {});
+                                }
+                                if (currentTTObj) {
+                                  await ttService.updateTT(currentTTObj.id, {
+                                    driverId: emp.id,
+                                    driverName: emp.name,
+                                    driverMobile: empPhone
+                                  }).catch(() => {});
+                                }
+
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  driverName: emp.name || '',
+                                  driverMobile: empPhone || prev.driverMobile
+                                }));
+
+                                if (prevDriverName && prevDriverName !== emp.name) {
+                                  setFreeDriverNotice({ name: prevDriverName, mobile: prevDriverMobile });
+                                }
+                                await loadAllData();
+
+                                if (otherTT) {
+                                  setVacatedTT(otherTT);
+                                  setAssigningEmptyTT(true);
+                                } else {
+                                  setVacatedTT(null);
+                                  setAssigningEmptyTT(false);
+                                }
                               }
+                            } finally {
+                              setSwapBusy(false);
                             }
                           }}
                           style={{
@@ -3717,16 +3856,197 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
               })()}
             </div>
 
-            <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end', background: 'var(--bg-app)' }}>
-              <button
-                type="button"
-                onClick={() => setIsChangeDriverModalOpen(false)}
-                className="omlv-btn omlv-btn-primary"
-              >
-                Done
-              </button>
+            <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', background: 'var(--bg-app)' }}>
+              <span style={{ fontSize: '11.5px', color: vacatedTT ? '#b45309' : 'var(--text-muted)', fontWeight: vacatedTT ? 700 : 500 }}>
+                {vacatedTT ? `Resolve Free TT (${vacatedTT.ttNumber}) to enable Done` : 'All TTs accounted for'}
+              </span>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewDriverForm({ name: '', mobile: '', dlNo: '', plNo: '', bankName: '', accountNumber: '', ifscCode: '', address: '', pinCode: '' });
+                    setIsAddDriverModalOpen(true);
+                  }}
+                  className="omlv-btn"
+                  style={{ borderColor: '#0284c7', color: '#0369a1', fontWeight: 700 }}
+                >
+                  + Add New Driver
+                </button>
+                <button
+                  type="button"
+                  onClick={tryCloseChangeDriver}
+                  className="omlv-btn omlv-btn-primary"
+                  style={vacatedTT ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                >
+                  Done
+                </button>
+              </div>
             </div>
           </div>
+        </div>
+        );
+      })()}
+
+      {/* Quick Add New Driver Sub-Modal (Saves directly to Employee Master) */}
+      {isAddDriverModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.6)',
+            zIndex: 10050,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+          onClick={() => setIsAddDriverModalOpen(false)}
+        >
+          <form
+            style={{
+              width: 'min(520px, 95vw)',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              background: 'var(--bg-surface)',
+              borderRadius: '10px',
+              border: '1px solid var(--border-color)',
+              padding: '18px',
+              boxShadow: '0 24px 60px rgba(0,0,0,0.32)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px'
+            }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (savingNewDriver) return;
+              setSavingNewDriver(true);
+              try {
+                await employeeService.createEmployee({
+                  ...newDriverForm,
+                  designation: 'Driver',
+                  role: 'Driver',
+                  status: 'Active'
+                });
+                await loadAllData();
+                setIsAddDriverModalOpen(false);
+                setSwapWarning('');
+              } catch (err) {
+                alert(err.message || 'Failed to add driver');
+              } finally {
+                setSavingNewDriver(false);
+              }
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800 }}>Add New Driver (Employee Master)</h3>
+              <button type="button" onClick={() => setIsAddDriverModalOpen(false)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                <X size={17} />
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>Driver Name *</label>
+                <input
+                  type="text"
+                  required
+                  className={styles.formInput}
+                  value={newDriverForm.name}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Full Name"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>Mobile / WhatsApp No. *</label>
+                <input
+                  type="text"
+                  required
+                  className={styles.formInput}
+                  value={newDriverForm.mobile}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, mobile: e.target.value }))}
+                  placeholder="e.g. 9876543210"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>DL No. (License)</label>
+                <input
+                  type="text"
+                  className={styles.formInput}
+                  value={newDriverForm.dlNo}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, dlNo: e.target.value }))}
+                  placeholder="Driving License No"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>PL No.</label>
+                <input
+                  type="text"
+                  className={styles.formInput}
+                  value={newDriverForm.plNo}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, plNo: e.target.value }))}
+                  placeholder="Optional"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>Bank Name</label>
+                <input
+                  type="text"
+                  className={styles.formInput}
+                  value={newDriverForm.bankName}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, bankName: e.target.value }))}
+                  placeholder="Optional"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>Bank A/C Number</label>
+                <input
+                  type="text"
+                  className={styles.formInput}
+                  value={newDriverForm.accountNumber}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, accountNumber: e.target.value }))}
+                  placeholder="Optional"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>IFSC Code</label>
+                <input
+                  type="text"
+                  className={styles.formInput}
+                  value={newDriverForm.ifscCode}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, ifscCode: e.target.value }))}
+                  placeholder="Optional"
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>PIN Code</label>
+                <input
+                  type="text"
+                  className={styles.formInput}
+                  value={newDriverForm.pinCode}
+                  onChange={(e) => setNewDriverForm((p) => ({ ...p, pinCode: e.target.value }))}
+                  placeholder="Optional"
+                />
+              </div>
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, marginBottom: '4px' }}>Address</label>
+              <input
+                type="text"
+                className={styles.formInput}
+                value={newDriverForm.address}
+                onChange={(e) => setNewDriverForm((p) => ({ ...p, address: e.target.value }))}
+                placeholder="Full address"
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '4px' }}>
+              <button type="button" className="omlv-btn" onClick={() => setIsAddDriverModalOpen(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="omlv-btn omlv-btn-primary" disabled={savingNewDriver}>
+                {savingNewDriver ? 'Saving...' : 'Save Driver to Master'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
