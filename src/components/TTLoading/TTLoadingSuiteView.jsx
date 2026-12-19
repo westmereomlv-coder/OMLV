@@ -3505,7 +3505,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
             position: 'fixed',
             inset: 0,
             background: 'rgba(15, 23, 42, 0.55)',
-            zIndex: 1300,
+            zIndex: 9999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
