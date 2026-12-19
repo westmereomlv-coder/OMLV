@@ -3626,7 +3626,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                 }
 
                 return driverRows.map((emp) => {
-                  const assignedTT = (tts || []).find(
+                  const assignedTT = (activeTTs || []).find(
                     (t) =>
                       t.isActive !== false &&
                       ((emp.id && t.driverId === emp.id) ||
