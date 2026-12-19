@@ -153,10 +153,7 @@ export const NAVIGATION_ITEMS = [
     children: [
       { id: 'create-user', label: "User Setting", icon: Users, path: '/Admin/CreateUser' },
       { id: 'user-screen-access', label: 'Manage Software', icon: ShieldCheck, path: '/UserScreenAccess/Index' },
-      { id: 'whatsapp-api-master', label: 'WhatsApp API Master', icon: MessageSquare, path: '/Admin/WhatsAppApiMaster', badge: '2-Num' },
-      { id: 'garage-users', label: 'Garage Logins & Portals', icon: Wrench, path: '/Admin/GarageUsers' },
-      { id: 'spare-users', label: 'Spare Store Logins', icon: Store, path: '/Admin/SpareUsers' },
-      { id: 'pump-users', label: 'Petrol Pump Logins & PPU', icon: Fuel, path: '/Admin/PetrolPumps' }
+      { id: 'whatsapp-api-master', label: 'WhatsApp API Master', icon: MessageSquare, path: '/Admin/WhatsAppApiMaster', badge: '2-Num' }
     ]
   },
   {
