@@ -3716,7 +3716,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                     (t) =>
                       t.isActive !== false &&
                       ((emp.id && t.driverId === emp.id) ||
-                        (emp.ttNumber && String(t.ttNumber || '').toUpperCase() === String(emp.ttNumber).toUpperCase()))
+                        (!t.driverId && t.driverName && String(t.driverName).trim().toLowerCase() === String(emp.name || '').trim().toLowerCase()))
                   );
                   const empPhone = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || '';
 
@@ -3804,6 +3804,9 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                                     driverName: '',
                                     driverMobile: ''
                                   }).catch(() => {});
+                                  setActiveTTs((prev) =>
+                                    prev.map((t) => (t.id === otherTT.id ? { ...t, driverId: '', driverName: '', driverMobile: '' } : t))
+                                  );
                                 }
                                 if (currentTTObj) {
                                   await ttService.updateTT(currentTTObj.id, {
@@ -3811,6 +3814,9 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                                     driverName: emp.name,
                                     driverMobile: empPhone
                                   }).catch(() => {});
+                                  setActiveTTs((prev) =>
+                                    prev.map((t) => (t.id === currentTTObj.id ? { ...t, driverId: emp.id, driverName: emp.name, driverMobile: empPhone } : t))
+                                  );
                                 }
 
                                 setFormData((prev) => ({
