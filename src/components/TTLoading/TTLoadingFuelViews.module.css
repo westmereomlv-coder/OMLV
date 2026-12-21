@@ -57,8 +57,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--bg-surface);
+  color: var(--text-primary);
   border: none;
   padding: 10px 16px;
   border-radius: 10px;
@@ -293,8 +293,8 @@
 }
 
 .balanceZero {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--bg-surface-hover);
+  color: var(--text-secondary);
   border: 1px solid #cbd5e1;
 }
 

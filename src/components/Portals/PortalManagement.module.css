@@ -342,7 +342,7 @@
 
 .formInput:focus {
   border-color: var(--primary, #2563eb);
-  background: #ffffff;
+  background: var(--bg-surface);
   box-shadow: 0 0 0 3px var(--primary-light, #e0f2fe);
 }
 

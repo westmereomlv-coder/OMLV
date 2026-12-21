@@ -275,9 +275,9 @@
 }
 
 .priorityNormal {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-surface-hover);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
 
 .problemDesc {
@@ -715,7 +715,7 @@
 .folderTTTitle {
   font-size: 18px;
   font-weight: 900;
-  color: #0f172a;
+  color: var(--text-primary);
   letter-spacing: 0.3px;
   display: flex;
   align-items: center;
@@ -725,11 +725,11 @@
 .folderCompanyTag {
   font-size: 12px;
   font-weight: 700;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--bg-surface-hover);
+  color: var(--text-secondary);
   padding: 2px 8px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-color);
 }
 
 .folderDriverMeta {
@@ -745,8 +745,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 10px 12px;
 }
@@ -770,7 +770,7 @@
 .folderSummaryValue {
   font-size: 12px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -778,8 +778,8 @@
 
 .folderDocketFooter {
   padding: 12px 18px;
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background: var(--bg-surface-muted);
+  border-top: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -829,8 +829,8 @@
    DYNAMIC MULTI-ITEM REQUISITIONS (User Requirement)
    ========================================================= */
 .dynamicItemsCard {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 12px 14px;
   display: flex;
@@ -876,7 +876,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background: #ffffff;
+  background: var(--bg-surface);
   color: #4338ca;
   border: 1.5px dashed #a5b4fc;
   border-radius: 8px;
@@ -894,8 +894,8 @@
 
 /* Detailed Folder View Modal */
 .detailSection {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 16px;
   display: flex;
@@ -935,7 +935,7 @@
 }
 
 .statusFilterChip {
-  background: #ffffff;
+  background: var(--bg-surface);
   border: 1px solid #cbd5e1;
   padding: 4px 10px;
   border-radius: 6px;

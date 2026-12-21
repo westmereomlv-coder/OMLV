@@ -3163,7 +3163,7 @@
 }
 
 .tripDayCardToday {
-  background: #f8fafc;
+  background: var(--bg-surface-muted);
   border-color: #2563eb;
   box-shadow: 0 2px 10px rgba(37, 99, 235, 0.08);
 }
@@ -3256,7 +3256,7 @@
 
 .tripVehicleItem:hover {
   border-color: #2563eb;
-  background: #ffffff;
+  background: var(--bg-surface);
 }
 
 .tripVehicleTopRow {

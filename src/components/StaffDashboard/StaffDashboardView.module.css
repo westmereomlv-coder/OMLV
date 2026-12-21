@@ -65,7 +65,7 @@
   align-items: center;
   gap: 8px;
   background: #38bdf8;
-  color: #0f172a;
+  color: var(--text-primary);
   border: none;
   padding: 9px 18px;
   border-radius: var(--radius-md);

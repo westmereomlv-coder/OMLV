@@ -99,8 +99,8 @@
   gap: 7px;
   padding: 9px 15px;
   border-radius: 10px;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--bg-surface);
+  color: var(--text-primary);
   border: none;
   font-size: 13px;
   font-weight: 800;

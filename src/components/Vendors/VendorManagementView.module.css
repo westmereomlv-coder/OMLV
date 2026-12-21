@@ -148,31 +148,31 @@
 }
 
 .categoryTabActive {
-  background: #ffffff;
+  background: var(--bg-surface);
   color: #2563eb;
   box-shadow: var(--shadow-sm);
 }
 
 .categoryTabActiveGarage {
-  background: #ffffff;
+  background: var(--bg-surface);
   color: #b45309;
   box-shadow: var(--shadow-sm);
 }
 
 .categoryTabActiveSpare {
-  background: #ffffff;
+  background: var(--bg-surface);
   color: #4338ca;
   box-shadow: var(--shadow-sm);
 }
 
 .categoryTabActivePump {
-  background: #ffffff;
+  background: var(--bg-surface);
   color: #2563eb;
   box-shadow: var(--shadow-sm);
 }
 
 .categoryTabActiveAll {
-  background: #ffffff;
+  background: var(--bg-surface);
   color: #7c3aed;
   box-shadow: var(--shadow-sm);
 }

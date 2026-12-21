@@ -350,7 +350,7 @@
   border-radius: 8px;
   border: 1px dashed #cbd5e1;
   font-size: 12.5px;
-  color: #334155;
+  color: var(--text-secondary);
   word-break: break-all;
 }
 
@@ -367,7 +367,7 @@
 
 .docFileName {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 .docSubMeta {
@@ -616,16 +616,16 @@
   text-align: left;
   padding: 8px 12px;
   background: var(--bg-subtle, #f8fafc);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 12.5px;
-  color: #334155;
+  color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .presetBtn:hover {
-  background: #f1f5f9;
+  background: var(--bg-surface-hover);
   border-color: #cbd5e1;
 }
 

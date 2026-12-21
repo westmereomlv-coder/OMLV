@@ -6,18 +6,20 @@
 }
 
 .topbar {
-  height: 50px;
-  background-color: var(--bg-surface);
+  height: 56px;
+  background-color: var(--bg-topbar);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
+  padding: 0 20px;
   box-shadow: var(--shadow-xs);
   transition: background-color 0.2s, border-color 0.2s;
   width: 100%;
   box-sizing: border-box;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* Left side: Breadcrumb & Title */
@@ -32,8 +34,9 @@
 .breadcrumbs {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -44,7 +47,8 @@
 .breadcrumbActive {
   color: var(--text-primary);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -59,7 +63,7 @@
 .rightSection {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -67,25 +71,28 @@
 .finYearWrapper {
   display: flex;
   align-items: center;
-  background: var(--bg-app);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 4px 10px;
-  gap: 8px;
+  padding: 0 10px;
+  height: 34px;
+  gap: 6px;
+  box-shadow: var(--shadow-xs);
 }
 
 .finYearLabel {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .finYearSelect {
   background: transparent;
   border: none;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
   outline: none;
   cursor: pointer;
@@ -95,32 +102,31 @@
 .alertBtn {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   background: var(--danger-light);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid var(--danger-border);
   color: var(--danger);
-  padding: 7px 14px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: var(--radius-md);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s;
   position: relative;
 }
 
 .alertBtn:hover {
-  background: rgba(239, 68, 68, 0.2);
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.25);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
 }
 
 .pulseDot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background-color: var(--danger);
   box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-  animation: pulse 1.6s infinite;
+  animation: pulse 1.8s infinite;
 }
 
 @keyframes pulse {
@@ -130,7 +136,7 @@
   }
   70% {
     transform: scale(1);
-    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+    box-shadow: 0 0 0 7px rgba(239, 68, 68, 0);
   }
   100% {
     transform: scale(0.95);
@@ -138,38 +144,40 @@
   }
 }
 
-/* Theme Toggle Button */
+/* Theme Toggle & Icon Buttons */
 .iconBtn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--radius-md);
-  background: var(--bg-app);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  box-shadow: var(--shadow-xs);
 }
 
 .iconBtn:hover {
   background: var(--bg-surface-hover);
   color: var(--text-primary);
   border-color: var(--border-subtle);
+  transform: translateY(-1px);
 }
 
 /* User Profile Badge */
 .userProfile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 12px;
+  gap: 9px;
+  padding: 3px 10px 3px 4px;
+  height: 38px;
   border-radius: var(--radius-md);
-  background: var(--bg-app);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
-  transition: all 0.2s;
 }
 
 .userProfile:hover {
@@ -178,17 +186,17 @@
 }
 
 .userAvatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--primary-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
-  font-weight: 700;
-  font-size: 13px;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+  font-weight: 800;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.28);
 }
 
 .userDetails {
@@ -197,15 +205,16 @@
 }
 
 .userName {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .userRole {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
+  font-weight: 500;
 }
 
 .logoutBtn {
@@ -216,14 +225,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  border-radius: 4px;
-  transition: all 0.15s;
+  padding: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .logoutBtn:hover {
-  color: var(--danger, #ef4444);
-  background: rgba(239, 68, 68, 0.1);
+  color: var(--danger);
+  background: var(--danger-light);
 }
 
 /* Mobile Hamburger Menu Button */
@@ -231,15 +239,14 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--bg-app);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.2s ease;
 }
 
 .mobileMenuBtn:active {
@@ -255,17 +262,11 @@
   width: 32px;
   height: 32px;
   border-radius: var(--radius-md);
-  background: var(--bg-app);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  color: var(--danger, #ef4444);
+  color: var(--danger);
   cursor: pointer;
-  transition: all 0.2s;
   flex-shrink: 0;
-}
-
-.mobileLogoutBtn:active {
-  transform: scale(0.92);
-  background: rgba(239, 68, 68, 0.1);
 }
 
 /* Tier 2: Dedicated Full-Width Mobile Breadcrumb Sub-Bar */
@@ -276,7 +277,6 @@
   padding: 0 12px;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
   width: 100%;
   box-sizing: border-box;
 }
@@ -294,10 +294,10 @@
   font-weight: 800;
   text-transform: uppercase;
   color: var(--primary);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.05em;
   background: var(--primary-light);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -340,49 +340,43 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: none;
 }
 
-/* Quick Navigation Shortcuts */
+/* Quick Navigation Shortcuts — Clean, Calm Executive Pills */
 .navShortcuts {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .navShortcutBtn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: var(--bg-surface-hover);
+  gap: 6px;
+  height: 34px;
+  background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  padding: 5px 10px;
-  border-radius: var(--radius-md, 4px);
-  font-size: 11.5px;
-  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0 11px;
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  line-height: 1.1;
-  transition: all 0.18s ease;
+  line-height: 1;
+  box-shadow: var(--shadow-xs);
   user-select: none;
 }
 
-.navShortcutBtn:nth-child(1) {
-  background: var(--success-light);
-  border-color: var(--success-border);
+.navShortcutBtn:nth-child(1) svg {
   color: var(--success);
 }
 
-.navShortcutBtn:nth-child(2) {
-  background: var(--primary-light);
-  border-color: var(--primary-border);
+.navShortcutBtn:nth-child(2) svg {
   color: var(--primary);
 }
 
-.navShortcutBtn:nth-child(3) {
-  background: var(--info-light);
-  border-color: var(--info-border);
+.navShortcutBtn:nth-child(3) svg {
   color: var(--info);
 }
 
@@ -390,11 +384,12 @@
   background: var(--bg-surface-hover);
   color: var(--text-primary);
   border-color: var(--border-subtle);
-  transform: translateY(-0.5px);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .navShortcutBtn:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 .navShortcutActive {
@@ -402,6 +397,10 @@
   color: var(--primary) !important;
   border-color: var(--primary-border) !important;
   font-weight: 700;
+}
+
+.navShortcutActive svg {
+  color: var(--primary) !important;
 }
 
 .navShortcutShort {
@@ -423,8 +422,8 @@
 
 .activityBadge {
   font-size: 11px;
-  padding: 4px 8px;
-  border-radius: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -436,52 +435,40 @@
 
 .envBadge {
   font-size: 11px;
-  padding: 4px 8px;
-  border-radius: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
   display: flex;
   align-items: center;
   gap: 5px;
   font-weight: 600;
-  background: var(--bg-app);
+  background: var(--bg-surface-muted);
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
 }
 
-/* ==========================================================================
-   LAPTOP / DESKTOP (1025px - 1400px) ZERO-COLLISION ADAPTATIONS
-   ========================================================================== */
 @media (max-width: 1400px) and (min-width: 1025px) {
   .breadcrumbs {
     max-width: 260px;
   }
 
-  .seedBtnText {
-    display: none;
-  }
-
-  .finYearLabel {
-    display: none;
-  }
-
+  .seedBtnText,
+  .finYearLabel,
   .userRole {
     display: none;
   }
 
   .userName {
-    max-width: 90px;
+    max-width: 96px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .rightSection {
-    gap: 8px;
+    gap: 6px;
   }
 }
 
-/* ==========================================================================
-   RESPONSIVE APP BAR FOR TABLETS & MOBILE (Android Application Feel)
-   ========================================================================== */
 @media (max-width: 1024px) {
   .topbar {
     height: 56px;
@@ -494,15 +481,16 @@
 
   .navShortcutBtn {
     font-size: 11px;
-    padding: 4px 8px;
+    height: 32px;
+    padding: 0 9px;
     gap: 4px;
   }
 }
 
 @media (max-width: 768px) {
   .topbar {
-    height: 46px;
-    padding: 0 8px;
+    height: 48px;
+    padding: 0 10px;
     gap: 6px;
   }
 
@@ -522,7 +510,7 @@
   .rightSection {
     flex: 1;
     justify-content: flex-end;
-    gap: 4px;
+    gap: 5px;
   }
 
   .navShortcuts {
@@ -530,11 +518,12 @@
   }
 
   .navShortcutBtn {
-    font-size: 9.5px;
+    font-size: 10px;
     font-weight: 600;
-    padding: 3px 6px;
+    height: 28px;
+    padding: 0 7px;
     gap: 3px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
 
   .navShortcutFull {
@@ -546,14 +535,11 @@
   }
 
   .navShortcutIcon {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
   }
 
-  .seedBtnDesktop {
-    display: none !important;
-  }
-
+  .seedBtnDesktop,
   .finYearDesktop {
     display: none !important;
   }
@@ -561,26 +547,26 @@
   .iconBtn {
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
 
   .userProfile {
     padding: 0;
     gap: 0;
+    height: auto;
     background: transparent;
     border: none;
+    box-shadow: none;
   }
 
   .userAvatar {
     width: 26px;
     height: 26px;
     font-size: 10.5px;
+    border-radius: 7px;
   }
 
-  .userDetails {
-    display: none;
-  }
-
+  .userDetails,
   .logoutBtn {
     display: none;
   }
@@ -589,7 +575,7 @@
     display: flex;
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
 
   .mobileSubBar {
@@ -599,7 +585,7 @@
 
 @media (max-width: 440px) {
   .topbar {
-    padding: 0 6px;
+    padding: 0 8px;
     gap: 4px;
   }
 
@@ -610,7 +596,7 @@
 
   .navShortcutBtn {
     font-size: 9px;
-    padding: 2.5px 4.5px;
+    padding: 0 5px;
     gap: 2px;
   }
 
@@ -618,7 +604,8 @@
     display: none;
   }
 
-  .iconBtn {
+  .iconBtn,
+  .mobileLogoutBtn {
     width: 26px;
     height: 26px;
   }
@@ -627,11 +614,6 @@
     width: 24px;
     height: 24px;
     font-size: 10px;
-  }
-
-  .mobileLogoutBtn {
-    width: 26px;
-    height: 26px;
   }
 
   .mobileSubBar {

@@ -172,11 +172,11 @@
 }
 
 .table th {
-  background: #f8fafc;
+  background: var(--bg-surface-muted);
   padding: 12px 14px;
   font-weight: 700;
   font-size: 11px;
-  color: #475569;
+  color: var(--text-secondary);
   text-transform: uppercase;
   border-bottom: 1px solid var(--border-color, #e2e8f0);
 }
@@ -223,7 +223,7 @@
 }
 
 .modalCard {
-  background: #ffffff;
+  background: var(--bg-surface);
   border-radius: 14px;
   width: 100%;
   max-width: 540px;
@@ -270,7 +270,7 @@
 .formGroup label {
   font-size: 12px;
   font-weight: 700;
-  color: #334155;
+  color: var(--text-secondary);
   text-transform: uppercase;
 }
 
@@ -291,7 +291,7 @@
 .modalFooter {
   padding: 16px 22px;
   border-top: 1px solid var(--border-color, #e2e8f0);
-  background: #f8fafc;
+  background: var(--bg-surface-muted);
   display: flex;
   justify-content: flex-end;
   gap: 10px;
