@@ -2605,9 +2605,18 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
     );
   };
 
-  // Helper to render row actions with granular update/delete permission enforcement
+  // Helper to render row actions with granular update/delete permission enforcement + Universal Eye View Details
   const renderRowActions = (row, editTitle = 'Edit', deleteTitle = 'Deactivate', extraButtons = null) => (
     <div className={styles.rowActions}>
+      <button
+        type="button"
+        className={styles.actionIconBtn}
+        onClick={() => setViewingRecord(row)}
+        title="View All Details"
+        style={{ color: 'var(--primary)', borderColor: 'var(--primary-border)', background: 'var(--primary-light)' }}
+      >
+        <Eye size={15} />
+      </button>
       {canUpdate && (
         <button type="button" className={styles.actionIconBtn} onClick={() => handleOpenEdit(row)} title={editTitle}>
           <Edit2 size={15} />
@@ -2623,9 +2632,6 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
         >
           <Trash2 size={15} />
         </button>
-      )}
-      {!canUpdate && !canDelete && (
-        <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontStyle: 'italic', padding: '2px 6px' }}>View Only</span>
       )}
     </div>
   );
@@ -5715,7 +5721,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                 : rawCols;
 
               return (
-                <table className={styles.table}>
+                <table className={styles.table} data-omlv-capped={rawCols.length > 6 ? 'true' : undefined}>
                   <thead>
                     <tr>
                       <th style={{ width: '38px', textAlign: 'center' }}>

@@ -6,23 +6,21 @@
 }
 
 .topbar {
-  height: 56px;
+  height: 60px;
   background-color: var(--bg-topbar);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  padding: 0 22px;
   box-shadow: var(--shadow-xs);
-  transition: background-color 0.2s, border-color 0.2s;
   width: 100%;
   box-sizing: border-box;
   gap: 14px;
 }
 
-/* Left side: Breadcrumb & Title */
 .leftSection {
   display: flex;
   align-items: center;
@@ -41,14 +39,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 480px;
+  max-width: 500px;
 }
 
 .breadcrumbActive {
   color: var(--text-primary);
   font-weight: 700;
-  font-size: 13.5px;
-  letter-spacing: -0.01em;
+  font-size: 14px;
+  letter-spacing: -0.015em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -59,7 +57,6 @@
   flex-shrink: 0;
 }
 
-/* Right side actions */
 .rightSection {
   display: flex;
   align-items: center;
@@ -67,15 +64,14 @@
   flex-shrink: 0;
 }
 
-/* Financial Year Pill */
 .finYearWrapper {
   display: flex;
   align-items: center;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: 0 10px;
-  height: 34px;
+  padding: 0 11px;
+  height: 36px;
   gap: 6px;
   box-shadow: var(--shadow-xs);
 }
@@ -85,7 +81,7 @@
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
 }
 
 .finYearSelect {
@@ -98,7 +94,6 @@
   cursor: pointer;
 }
 
-/* Due Expiry Alerts Button */
 .alertBtn {
   display: flex;
   align-items: center;
@@ -106,18 +101,17 @@
   background: var(--danger-light);
   border: 1px solid var(--danger-border);
   color: var(--danger);
-  height: 34px;
+  height: 36px;
   padding: 0 12px;
   border-radius: var(--radius-md);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  position: relative;
 }
 
 .alertBtn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.22);
 }
 
 .pulseDot {
@@ -125,29 +119,18 @@
   height: 7px;
   border-radius: 50%;
   background-color: var(--danger);
-  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
   animation: pulse 1.8s infinite;
 }
 
 @keyframes pulse {
-  0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
-  }
-  70% {
-    transform: scale(1);
-    box-shadow: 0 0 0 7px rgba(239, 68, 68, 0);
-  }
-  100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
-  }
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(225, 29, 72, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
 }
 
-/* Theme Toggle & Icon Buttons */
 .iconBtn {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -161,18 +144,17 @@
 
 .iconBtn:hover {
   background: var(--bg-surface-hover);
-  color: var(--text-primary);
-  border-color: var(--border-subtle);
+  color: var(--primary);
+  border-color: var(--primary-border);
   transform: translateY(-1px);
 }
 
-/* User Profile Badge */
 .userProfile {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   padding: 3px 10px 3px 4px;
-  height: 38px;
+  height: 40px;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
@@ -181,22 +163,22 @@
 }
 
 .userProfile:hover {
-  border-color: var(--border-subtle);
+  border-color: var(--primary-border);
   background: var(--bg-surface-hover);
 }
 
 .userAvatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--primary-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   font-weight: 800;
-  font-size: 12px;
-  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.28);
+  font-size: 12.5px;
+  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.35);
 }
 
 .userDetails {
@@ -226,7 +208,7 @@
   align-items: center;
   justify-content: center;
   padding: 5px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
 }
 
 .logoutBtn:hover {
@@ -234,7 +216,6 @@
   background: var(--danger-light);
 }
 
-/* Mobile Hamburger Menu Button */
 .mobileMenuBtn {
   display: none;
   align-items: center;
@@ -247,12 +228,6 @@
   color: var(--text-primary);
   cursor: pointer;
   flex-shrink: 0;
-}
-
-.mobileMenuBtn:active {
-  transform: scale(0.92);
-  background: var(--primary-light);
-  color: var(--primary);
 }
 
 .mobileLogoutBtn {
@@ -269,7 +244,6 @@
   flex-shrink: 0;
 }
 
-/* Tier 2: Dedicated Full-Width Mobile Breadcrumb Sub-Bar */
 .mobileSubBar {
   display: none;
   align-items: center;
@@ -342,7 +316,6 @@
   text-overflow: ellipsis;
 }
 
-/* Quick Navigation Shortcuts — Clean, Calm Executive Pills */
 .navShortcuts {
   display: flex;
   align-items: center;
@@ -353,11 +326,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
+  height: 36px;
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   color: var(--text-secondary);
-  padding: 0 11px;
+  padding: 0 12px;
   border-radius: var(--radius-md);
   font-size: 12px;
   font-weight: 600;
@@ -368,28 +341,16 @@
   user-select: none;
 }
 
-.navShortcutBtn:nth-child(1) svg {
-  color: var(--success);
-}
-
-.navShortcutBtn:nth-child(2) svg {
-  color: var(--primary);
-}
-
-.navShortcutBtn:nth-child(3) svg {
-  color: var(--info);
-}
+.navShortcutBtn:nth-child(1) svg { color: var(--success); }
+.navShortcutBtn:nth-child(2) svg { color: var(--warning); }
+.navShortcutBtn:nth-child(3) svg { color: var(--primary); }
 
 .navShortcutBtn:hover {
   background: var(--bg-surface-hover);
   color: var(--text-primary);
-  border-color: var(--border-subtle);
+  border-color: var(--primary-border);
   transform: translateY(-1px);
   box-shadow: var(--shadow-sm);
-}
-
-.navShortcutBtn:active {
-  transform: scale(0.97);
 }
 
 .navShortcutActive {
@@ -399,26 +360,10 @@
   font-weight: 700;
 }
 
-.navShortcutActive svg {
-  color: var(--primary) !important;
-}
-
-.navShortcutShort {
-  display: none;
-}
-
-.navShortcutFull {
-  display: inline;
-}
-
-.navShortcutIcon {
-  color: var(--primary);
-  flex-shrink: 0;
-}
-
-.envBadgeText {
-  display: inline;
-}
+.navShortcutShort { display: none; }
+.navShortcutFull { display: inline; }
+.navShortcutIcon { flex-shrink: 0; }
+.envBadgeText { display: inline; }
 
 .activityBadge {
   font-size: 11px;
@@ -447,181 +392,30 @@
 }
 
 @media (max-width: 1400px) and (min-width: 1025px) {
-  .breadcrumbs {
-    max-width: 260px;
-  }
-
-  .seedBtnText,
-  .finYearLabel,
-  .userRole {
-    display: none;
-  }
-
-  .userName {
-    max-width: 96px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .rightSection {
-    gap: 6px;
-  }
+  .breadcrumbs { max-width: 260px; }
+  .seedBtnText, .finYearLabel, .userRole { display: none; }
+  .userName { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rightSection { gap: 6px; }
 }
 
 @media (max-width: 1024px) {
-  .topbar {
-    height: 56px;
-    padding: 0 14px;
-  }
-
-  .mobileMenuBtn {
-    display: flex;
-  }
-
-  .navShortcutBtn {
-    font-size: 11px;
-    height: 32px;
-    padding: 0 9px;
-    gap: 4px;
-  }
+  .topbar { height: 56px; padding: 0 14px; }
+  .mobileMenuBtn { display: flex; }
+  .navShortcutBtn { font-size: 11px; height: 32px; padding: 0 9px; gap: 4px; }
 }
 
 @media (max-width: 768px) {
-  .topbar {
-    height: 48px;
-    padding: 0 10px;
-    gap: 6px;
-  }
-
-  .breadcrumbs {
-    display: none;
-  }
-
-  .leftSection {
-    flex-shrink: 0;
-    min-width: auto;
-  }
-
-  .mobileHeaderTitleWrapper {
-    display: none;
-  }
-
-  .rightSection {
-    flex: 1;
-    justify-content: flex-end;
-    gap: 5px;
-  }
-
-  .navShortcuts {
-    gap: 4px;
-  }
-
-  .navShortcutBtn {
-    font-size: 10px;
-    font-weight: 600;
-    height: 28px;
-    padding: 0 7px;
-    gap: 3px;
-    border-radius: var(--radius-sm);
-  }
-
-  .navShortcutFull {
-    display: none !important;
-  }
-
-  .navShortcutShort {
-    display: inline !important;
-  }
-
-  .navShortcutIcon {
-    width: 11px;
-    height: 11px;
-  }
-
-  .seedBtnDesktop,
-  .finYearDesktop {
-    display: none !important;
-  }
-
-  .iconBtn {
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-sm);
-  }
-
-  .userProfile {
-    padding: 0;
-    gap: 0;
-    height: auto;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-  }
-
-  .userAvatar {
-    width: 26px;
-    height: 26px;
-    font-size: 10.5px;
-    border-radius: 7px;
-  }
-
-  .userDetails,
-  .logoutBtn {
-    display: none;
-  }
-
-  .mobileLogoutBtn {
-    display: flex;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-sm);
-  }
-
-  .mobileSubBar {
-    display: flex;
-  }
-}
-
-@media (max-width: 440px) {
-  .topbar {
-    padding: 0 8px;
-    gap: 4px;
-  }
-
-  .mobileMenuBtn {
-    width: 30px;
-    height: 30px;
-  }
-
-  .navShortcutBtn {
-    font-size: 9px;
-    padding: 0 5px;
-    gap: 2px;
-  }
-
-  .navShortcutIcon {
-    display: none;
-  }
-
-  .iconBtn,
-  .mobileLogoutBtn {
-    width: 26px;
-    height: 26px;
-  }
-
-  .userAvatar {
-    width: 24px;
-    height: 24px;
-    font-size: 10px;
-  }
-
-  .mobileSubBar {
-    height: 30px;
-    padding: 0 8px;
-  }
-
-  .mobileSubTitle {
-    font-size: 11.5px;
-  }
+  .topbar { height: 48px; padding: 0 10px; gap: 6px; }
+  .breadcrumbs, .mobileHeaderTitleWrapper, .seedBtnDesktop, .finYearDesktop, .userDetails, .logoutBtn { display: none !important; }
+  .leftSection { flex-shrink: 0; min-width: auto; }
+  .rightSection { flex: 1; justify-content: flex-end; gap: 5px; }
+  .navShortcuts { gap: 4px; }
+  .navShortcutBtn { font-size: 10px; height: 28px; padding: 0 7px; gap: 3px; border-radius: var(--radius-xs); }
+  .navShortcutFull { display: none !important; }
+  .navShortcutShort { display: inline !important; }
+  .iconBtn, .mobileLogoutBtn { width: 28px; height: 28px; border-radius: var(--radius-xs); }
+  .mobileLogoutBtn { display: flex; }
+  .userProfile { padding: 0; gap: 0; height: auto; background: transparent; border: none; box-shadow: none; }
+  .userAvatar { width: 26px; height: 26px; font-size: 10.5px; border-radius: 7px; }
+  .mobileSubBar { display: flex; }
 }
