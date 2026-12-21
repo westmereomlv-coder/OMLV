@@ -77,6 +77,9 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   const [selectedFuelDateFolder, setSelectedFuelDateFolder] = useState(null);
   const [selectedPumpFolder, setSelectedPumpFolder] = useState(null);
   const [selectedPumpForDetail, setSelectedPumpForDetail] = useState(null);
+  const [pumpSummaryMode, setPumpSummaryMode] = useState('all'); // 'all' | 'today' | 'range'
+  const [pumpSummaryFrom, setPumpSummaryFrom] = useState('');
+  const [pumpSummaryTo, setPumpSummaryTo] = useState('');
   const [selectedPumpMonthFolder, setSelectedPumpMonthFolder] = useState(null);
 
   const handleToggleBankBalances = async () => {
@@ -1506,17 +1509,6 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
         </button>
         <button
           type="button"
-          className={`${styles.tabBtn} ${activeTab === 'petrol-pump' ? styles.tabBtnActive : ''}`}
-          onClick={() => setActiveTab('petrol-pump')}
-        >
-          <Fuel size={16} />
-          <span>3. Petrol Pump Management</span>
-          {pumpPriceRevisions.some(r => r.status === 'Pending Admin Approval') && (
-            <span className={styles.badgeAlert}>Rate Alert</span>
-          )}
-        </button>
-        <button
-          type="button"
           className={`${styles.tabBtn} ${activeTab === 'emi-management' ? styles.tabBtnActive : ''}`}
           onClick={() => setActiveTab('emi-management')}
         >
@@ -2168,8 +2160,122 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           {/* ========================================================
           TAB 4: 4.4 PETROL PUMP MANAGEMENT (PAGES 11, 12, 13)
           ======================================================== */}
-          {activeTab === 'petrol-pump' && !selectedPumpForDetail && (
-            <div className={styles.sectionCard}>
+          {activeTab === 'petrol-pump' && !selectedPumpForDetail && (() => {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const filteredLogs = (fuelLogs || []).filter((log) => {
+              const d = String(log.date || log.dispenseDate || log.createdAt || '').split('T')[0];
+              if (pumpSummaryMode === 'today') return d === todayStr;
+              if (pumpSummaryMode === 'range') {
+                if (pumpSummaryFrom && d < pumpSummaryFrom) return false;
+                if (pumpSummaryTo && d > pumpSummaryTo) return false;
+              }
+              return true;
+            });
+            const totalHsdLitres = filteredLogs.reduce((s, l) => s + Number(l.hsdLitres || l.litres || l.fuelLitres || 0), 0);
+            const totalHsdAmt = filteredLogs.reduce((s, l) => s + Number(l.hsdAmount || (Number(l.hsdLitres || l.litres || 0) * Number(l.hsdRate || l.rate || 0)) || 0), 0);
+            const totalUreaQty = filteredLogs.reduce((s, l) => s + Number(l.ureaLitres || l.ureaQty || l.ureaBuckets || 0), 0);
+            const totalUreaAmt = filteredLogs.reduce((s, l) => s + Number(l.ureaAmount || 0), 0);
+            const totalPurchaseAmt = filteredLogs.reduce((s, l) => s + Number(l.totalAmount || (Number(l.hsdAmount || 0) + Number(l.ureaAmount || 0)) || 0), 0);
+
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* Filter Bar + 4 Summary KPI Boxes */}
+                <div className={styles.sectionCard} style={{ padding: '14px 16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setPumpSummaryMode('today')}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          border: pumpSummaryMode === 'today' ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
+                          background: pumpSummaryMode === 'today' ? '#e0f2fe' : '#ffffff',
+                          color: pumpSummaryMode === 'today' ? '#0369a1' : '#334155',
+                          fontWeight: 700,
+                          fontSize: '12px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Today
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPumpSummaryMode('all')}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          border: pumpSummaryMode === 'all' ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
+                          background: pumpSummaryMode === 'all' ? '#e0f2fe' : '#ffffff',
+                          color: pumpSummaryMode === 'all' ? '#0369a1' : '#334155',
+                          fontWeight: 700,
+                          fontSize: '12px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        All Time (Total)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPumpSummaryMode('range')}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: '6px',
+                          border: pumpSummaryMode === 'range' ? '1.5px solid #0284c7' : '1px solid #cbd5e1',
+                          background: pumpSummaryMode === 'range' ? '#e0f2fe' : '#ffffff',
+                          color: pumpSummaryMode === 'range' ? '#0369a1' : '#334155',
+                          fontWeight: 700,
+                          fontSize: '12px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Date Range
+                      </button>
+                    </div>
+                    {pumpSummaryMode === 'range' && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px' }}>
+                        <input
+                          type="date"
+                          value={pumpSummaryFrom}
+                          onChange={(e) => setPumpSummaryFrom(e.target.value)}
+                          style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+                        />
+                        <span>to</span>
+                        <input
+                          type="date"
+                          value={pumpSummaryTo}
+                          onChange={(e) => setPumpSummaryTo(e.target.value)}
+                          style={{ padding: '5px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px' }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+                    <div style={{ padding: '12px 14px', borderRadius: '8px', background: '#f0f9ff', border: '1px solid #bae6fd' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#0369a1', textTransform: 'uppercase' }}>Total HSD Dispensed</div>
+                      <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{totalHsdLitres.toLocaleString('en-IN')} L</div>
+                      <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>₹ {totalHsdAmt.toLocaleString('en-IN')}</div>
+                    </div>
+                    <div style={{ padding: '12px 14px', borderRadius: '8px', background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#15803d', textTransform: 'uppercase' }}>Total Urea Dispensed</div>
+                      <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{totalUreaQty.toLocaleString('en-IN')} Units</div>
+                      <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>₹ {totalUreaAmt.toLocaleString('en-IN')}</div>
+                    </div>
+                    <div style={{ padding: '12px 14px', borderRadius: '8px', background: '#fffbeb', border: '1px solid #fde68a' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#b45309', textTransform: 'uppercase' }}>Total Pump Purchase</div>
+                      <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>₹ {totalPurchaseAmt.toLocaleString('en-IN')}</div>
+                      <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>{filteredLogs.length} supply entries</div>
+                    </div>
+                    <div style={{ padding: '12px 14px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #cbd5e1' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Active Petrol Pumps</div>
+                      <div style={{ fontSize: '20px', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{allPumps.length}</div>
+                      <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>Click any folder below</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.sectionCard}>
               <div className={styles.sectionHeader}>
                 <div>
                   <h2 className={styles.sectionTitle}>
@@ -2245,7 +2351,9 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                 </div>
               )}
             </div>
-          )}
+          </div>
+          );
+          })()}
 
           {activeTab === 'petrol-pump' && selectedPumpForDetail && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
