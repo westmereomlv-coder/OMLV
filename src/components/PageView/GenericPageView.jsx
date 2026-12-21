@@ -2143,7 +2143,8 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
           const engineNo = (r['Engine No'] || r['Engine'] || r.engineNo || '').toString().trim();
           const chassisNo = (r['Chassis No'] || r['Chassis'] || r.chassisNo || '').toString().trim();
           const compName = (r['Company'] || r['Company Name'] || r.companyName || dateOptions.defaultCompanyName || '').toString().trim();
-          const compCode = (r['Company Code'] || r['Code'] || r.companyCode || dateOptions.defaultCompanyCode || '').toString().trim().toUpperCase();
+          const rowCompCode = (r['Company Code'] || r['Code'] || r.companyCode || '').toString().trim().toUpperCase();
+          const compCode = (rowCompCode || dateOptions.defaultCompanyCode || '').toString().trim().toUpperCase();
           const subCompanyName = (r['Sub Company'] || r['Sub-Company'] || r.subCompanyName || r.subCompany || dateOptions.defaultSubCompanyName || '').toString().trim();
           const driverName = (r['Driver Name'] || r['Driver'] || r.driverName || '').toString().trim();
           const managerName = (r['Manage by Manager'] || r['Manager'] || r['Manager Name'] || r.managerName || '').toString().trim();
@@ -2162,10 +2163,21 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
             continue;
           }
 
-          const matchedComp = companies.find(c =>
-            (compCode && (c.code || '').toUpperCase() === compCode) ||
-            (compName && ((c.name || '').toLowerCase() === compName.toLowerCase() || (c.code || '').toLowerCase() === compName.toLowerCase()))
-          );
+          if (rowCompCode && !companies.some(c => (c.code || '').toUpperCase() === rowCompCode)) {
+            summary.skipped++;
+            summary.errors.push({
+              row: i + 2,
+              error: `Company Code "${rowCompCode}" not found in Company Master`
+            });
+            continue;
+          }
+
+          const matchedComp = rowCompCode
+            ? companies.find(c => (c.code || '').toUpperCase() === rowCompCode)
+            : companies.find(c =>
+                (compCode && (c.code || '').toUpperCase() === compCode) ||
+                (compName && ((c.name || '').toLowerCase() === compName.toLowerCase() || (c.code || '').toLowerCase() === compName.toLowerCase()))
+              );
           if (!matchedComp) {
             summary.skipped++;
             summary.errors.push({
@@ -2188,7 +2200,8 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
               continue;
             }
           }
-          const matchedDriver = employees.find(e => (e.name || '').toLowerCase() === driverName.toLowerCase());
+          const matchedDriver = driverName ? employees.find(e => (e.name || '').toLowerCase() === driverName.toLowerCase()) : null;
+          const matchedManager = managerName ? employees.find(e => (e.name || '').toLowerCase() === managerName.toLowerCase()) : null;
 
           try {
             await ttService.createTT({
@@ -2205,6 +2218,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
               subCompanyName,
               driverId: matchedDriver ? matchedDriver.id : '',
               driverName,
+              managerId: matchedManager ? matchedManager.id : '',
               managerName,
               status: String(status || '').trim() || 'Active'
             });

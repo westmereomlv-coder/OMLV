@@ -45,8 +45,8 @@ export const ttService = {
     let companyName = ttData.companyName || '';
     let resolvedCompanyCode = (companyCode || '').trim().toUpperCase();
     let subCompanyName = ttData.subCompanyName || '';
-    let driverName = '';
-    let managerName = '';
+    let driverName = ttData.driverName || '';
+    let managerName = ttData.managerName || '';
 
     if (companyId) {
       const comp = await companyService.getCompany(companyId);
