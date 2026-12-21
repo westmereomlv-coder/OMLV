@@ -96,6 +96,10 @@ export const DashboardView = ({ onNavigate, onOpenDueModal, onSeedData }) => {
   const [linearMetric, setLinearMetric] = useState('revenue'); // 'revenue' | 'received' | 'expense' | 'netProfit' | 'comparative'
   const [hoveredPointIndex, setHoveredPointIndex] = useState(null);
 
+  // Collapsible Clean-View Sections (keeps Dashboard calm & uncluttered on load)
+  const [showOwnerPillars, setShowOwnerPillars] = useState(false);
+  const [showThreeDayTracker, setShowThreeDayTracker] = useState(false);
+
   // Donut & Bar Chart States
   const [selectedExpenseCat, setSelectedExpenseCat] = useState('ALL');
   const [hoveredExpenseCat, setHoveredExpenseCat] = useState(null);
@@ -1491,29 +1495,54 @@ export const DashboardView = ({ onNavigate, onOpenDueModal, onSeedData }) => {
           {/* 2.5 OWNER FINANCIAL COMMAND CENTER (12 STRATEGIC PILLARS - SHOWN AT TOP)   */}
           {/* ========================================================================= */}
           <section className={styles.ownerCommandCard}>
-            <div className={styles.ownerCommandHeaderRow}>
+            <div
+              className={styles.ownerCommandHeaderRow}
+              onClick={() => setShowOwnerPillars(v => !v)}
+              style={{ cursor: 'pointer', marginBottom: showOwnerPillars ? undefined : 0 }}
+            >
               <div className={styles.ownerCommandTitleGroup}>
                 <div className={styles.ownerCommandIconSquare}>
                   <Scale size={18} />
                 </div>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <h2 className={styles.ownerCommandHeading}>OMMLV &mdash; Owner Financial Command Center</h2>
-                    <span className={styles.ownerSuperAdminPill}>SUPER ADMINISTRATOR</span>
+                    <h2 className={styles.ownerCommandHeading}>Owner Financial Command Center</h2>
+                    <span className={styles.ownerSuperAdminPill}>12 PILLARS</span>
                   </div>
                   <span className={styles.ownerCommandSubtext}>
-                    12 Executive Financial &amp; Compliance Control Pillars matching TMS Specification (Page 1 Reference)
+                    {showOwnerPillars ? 'Click to collapse modules' : 'Click to expand all 12 financial & compliance control shortcuts'}
                   </span>
                 </div>
               </div>
-              <div className={styles.ownerCommandMeta}>
+              <div className={styles.ownerCommandMeta} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <span className={styles.ownerCommandLiveIndicator}>
                   <span className={styles.greenDot} />
-                  <span>Real-Time P&amp;L Connected</span>
+                  <span>Live P&amp;L</span>
                 </span>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setShowOwnerPillars(v => !v); }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--bg-surface-elevated)',
+                    color: 'var(--text-primary)',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  <span>{showOwnerPillars ? 'Hide' : 'Show Modules'}</span>
+                  <ChevronRight size={14} style={{ transform: showOwnerPillars ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.18s ease' }} />
+                </button>
               </div>
             </div>
 
+            {showOwnerPillars && (
             <div className={styles.ownerCommandGrid}>
               {ownerCommandPillars.map((p) => {
                 const Icon = p.icon;
@@ -1556,6 +1585,7 @@ export const DashboardView = ({ onNavigate, onOpenDueModal, onSeedData }) => {
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* ========================================================================= */}
@@ -1728,7 +1758,7 @@ export const DashboardView = ({ onNavigate, onOpenDueModal, onSeedData }) => {
                     </div>
                   </div>
 
-                  <div className={styles.tripTrackerActions}>
+                  <div className={styles.tripTrackerActions} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <button
                       type="button"
                       className={styles.tripTrackerNavBtn}
@@ -1738,9 +1768,30 @@ export const DashboardView = ({ onNavigate, onOpenDueModal, onSeedData }) => {
                       <Truck size={13} />
                       <span>View All TT Loadings</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowThreeDayTracker(v => !v)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '6px 11px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--border-color)',
+                        background: 'var(--bg-surface-elevated)',
+                        color: 'var(--text-primary)',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <span>{showThreeDayTracker ? 'Hide' : 'Show'}</span>
+                      <ChevronRight size={14} style={{ transform: showThreeDayTracker ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.18s ease' }} />
+                    </button>
                   </div>
                 </div>
 
+                {showThreeDayTracker && (
                 <div className={styles.tripTrackerGrid}>
                   {trackedDays.map((day) => {
                     const dayLoadings = (metrics?.loadingsList || []).filter(l => isMatchDate(l, day.isoDate));
@@ -1820,6 +1871,7 @@ export const DashboardView = ({ onNavigate, onOpenDueModal, onSeedData }) => {
                     );
                   })}
                 </div>
+                )}
               </section>
             );
           })()}
