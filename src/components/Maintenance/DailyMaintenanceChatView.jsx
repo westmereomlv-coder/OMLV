@@ -1476,7 +1476,7 @@ export const DailyMaintenanceChatView = ({
       {isEmpQrModalOpen && (() => {
         const isVehicleRole = qrCategory === 'Driver' || qrCategory === 'Helper';
         const getEmpQr = (emp) =>
-          emp?.upiScannerImage || emp?.upiScanner || emp?.qrImage || emp?.qrCode || emp?.scannerImage || '';
+          emp?.upiScannerPhoto || emp?.upiScannerImage || emp?.upiScanner || emp?.qrImage || emp?.qrCode || emp?.scannerImage || '';
 
         const filteredEmps = (employees || []).filter((e) => {
           const role = String(e.role || e.designation || '').toLowerCase();
