@@ -76,6 +76,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   const [showBankBalances, setShowBankBalances] = useState(false);
   const [selectedFuelDateFolder, setSelectedFuelDateFolder] = useState(null);
   const [selectedPumpFolder, setSelectedPumpFolder] = useState(null);
+  const [selectedPumpForDetail, setSelectedPumpForDetail] = useState(null);
   const [selectedPumpMonthFolder, setSelectedPumpMonthFolder] = useState(null);
 
   const handleToggleBankBalances = async () => {
@@ -2167,8 +2168,115 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           {/* ========================================================
           TAB 4: 4.4 PETROL PUMP MANAGEMENT (PAGES 11, 12, 13)
           ======================================================== */}
-          {activeTab === 'petrol-pump' && (
+          {activeTab === 'petrol-pump' && !selectedPumpForDetail && (
+            <div className={styles.sectionCard}>
+              <div className={styles.sectionHeader}>
+                <div>
+                  <h2 className={styles.sectionTitle}>
+                    <Fuel size={18} style={{ color: '#0284c7' }} />
+                    <span>Petrol Pump Directory (Select a Pump Folder)</span>
+                  </h2>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Click any petrol pump folder to view its vendor profile, fuel &amp; urea supply logs, and daily reports
+                  </span>
+                </div>
+                <span className={styles.badgeAlert} style={{ background: '#e0f2fe', color: '#0284c7' }}>
+                  {allPumps.length} Active Pumps
+                </span>
+              </div>
+
+              {allPumps.length === 0 ? (
+                <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13.5px' }}>
+                  No petrol pumps found. Add petrol pump outlets in <strong>Vendor Management &rarr; 3. Petrol Pump Outlets</strong>.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))', gap: '14px', padding: '4px 0' }}>
+                  {allPumps.map((pump, idx) => {
+                    const pName = pump.pumpName || pump.name || `Pump ${idx + 1}`;
+                    const pCode = pump.pumpId || pump.code || pump.id || '-';
+                    const pLoc = pump.location || pump.city || pump.address || 'Location not set';
+                    const pPhone = pump.contactNumber || pump.phone || pump.mobile || '-';
+                    const dieselRate = Number(pump.dieselPrice || pump.dieselRate || 0);
+                    const ureaRate = Number(pump.ureaPrice || pump.ureaRate || 0);
+                    return (
+                      <div
+                        key={pump.id || idx}
+                        onClick={() => setSelectedPumpForDetail(pump)}
+                        style={{
+                          cursor: 'pointer',
+                          padding: '16px',
+                          borderRadius: '10px',
+                          border: '1px solid #cbd5e1',
+                          background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.05)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                          transition: 'transform 0.15s ease, border-color 0.15s ease'
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <div style={{ width: '38px', height: '38px', borderRadius: '8px', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px' }}>
+                              📁
+                            </div>
+                            <div>
+                              <div style={{ fontWeight: 800, fontSize: '14.5px', color: '#0f172a' }}>{pName}</div>
+                              <div style={{ fontSize: '11.5px', color: '#64748b', fontWeight: 600 }}>ID: {pCode}</div>
+                            </div>
+                          </div>
+                          <span style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: '#dcfce7', color: '#166534' }}>
+                            {pump.status || 'Active'}
+                          </span>
+                        </div>
+
+                        <div style={{ fontSize: '12px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                          <div>📍 {pLoc}</div>
+                          <div>📞 {pPhone}</div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', borderTop: '1px dashed #cbd5e1', fontSize: '12px', fontWeight: 700 }}>
+                          <span style={{ color: '#0369a1' }}>Diesel: ₹{dieselRate}/L</span>
+                          <span style={{ color: '#0f766e' }}>Urea: ₹{ureaRate}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'petrol-pump' && selectedPumpForDetail && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPumpForDetail(null)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '6px',
+                      border: '1px solid #0284c7',
+                      background: '#ffffff',
+                      color: '#0284c7',
+                      fontWeight: 700,
+                      fontSize: '12.5px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    &larr; Back to All Petrol Pumps
+                  </button>
+                  <div>
+                    <div style={{ fontWeight: 800, fontSize: '15px', color: '#0f172a' }}>
+                      {selectedPumpForDetail.pumpName || selectedPumpForDetail.name}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#475569' }}>
+                      {selectedPumpForDetail.location || 'Location N/A'} &bull; Diesel: ₹{selectedPumpForDetail.dieselPrice || selectedPumpForDetail.dieselRate || 0}/L
+                    </div>
+                  </div>
+                </div>
+              </div>
               {/* Card 2: Step 1. Petrol Pump Vendor Profiles (Page 11 Specification) */}
               <div className={styles.sectionCard}>
                 <div className={styles.sectionHeader}>
