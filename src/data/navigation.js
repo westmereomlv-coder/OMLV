@@ -152,7 +152,6 @@ export const NAVIGATION_ITEMS = [
     isCategory: true,
     children: [
       { id: 'create-user', label: "User Setting", icon: Users, path: '/Admin/CreateUser' },
-      { id: 'user-screen-access', label: 'Manage Software', icon: ShieldCheck, path: '/UserScreenAccess/Index' },
       { id: 'whatsapp-api-master', label: 'WhatsApp API Master', icon: MessageSquare, path: '/Admin/WhatsAppApiMaster', badge: '2-Num' }
     ]
   },
