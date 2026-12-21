@@ -6055,37 +6055,8 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                   </div>
                 </div>
 
-                {/* Row 7: Bank Account & Status */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '14px' }}>
-                  <div className={styles.formGroup}>
-                    <label>Bank Account (Payment Account) *</label>
-                    <select
-                      value={emiForm.bankAccount}
-                      onChange={(e) => {
-                        const nextBank = e.target.value;
-                        const matched = companyAccounts.find((b) => {
-                          const lbl = `${b.bankName || b.name || 'Bank'} (A/C: ${b.accountNumber || b.accountNo || 'N/A'})`;
-                          return lbl === nextBank;
-                        });
-                        const autoAccNo = matched?.accountNumber || matched?.accountNo || '';
-                        setEmiForm({
-                          ...emiForm,
-                          bankAccount: nextBank,
-                          loanAccountNumber: autoAccNo || emiForm.loanAccountNumber
-                        });
-                      }}
-                      required
-                    >
-                      <option value="">
-                        {companyAccounts.length > 0 ? 'Select Bank Account...' : 'Add bank in Bank Master first'}
-                      </option>
-                      {companyAccounts.map((b, bIdx) => {
-                        const label = `${b.bankName || b.name || 'Bank'} (A/C: ${b.accountNumber || b.accountNo || 'N/A'})`;
-                        return <option key={b.id || bIdx} value={label}>{label}</option>;
-                      })}
-                    </select>
-                  </div>
-
+                {/* Row 7: Status */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '14px' }}>
                   <div className={styles.formGroup}>
                     <label>Status (Active / Closed) *</label>
                     <select
