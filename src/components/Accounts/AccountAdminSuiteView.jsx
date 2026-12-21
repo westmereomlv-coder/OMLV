@@ -2162,7 +2162,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
           ======================================================== */}
           {activeTab === 'petrol-pump' && !selectedPumpForDetail && (() => {
             const todayStr = new Date().toISOString().split('T')[0];
-            const filteredLogs = (fuelLogs || []).filter((log) => {
+            const filteredLogs = (pumpTransactions || []).filter((log) => {
               const d = String(log.date || log.dispenseDate || log.createdAt || '').split('T')[0];
               if (pumpSummaryMode === 'today') return d === todayStr;
               if (pumpSummaryMode === 'range') {
