@@ -4905,37 +4905,119 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
       <RightDetailsDrawer
         open={Boolean(viewingRecord)}
         onClose={() => setViewingRecord(null)}
-        title={`${config.title} — Record Details`}
-        subtitle="Complete record information"
+        title={`${config.title} — Details`}
+        subtitle="Clean summary of record fields"
       >
-        {viewingRecord && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {Object.entries(viewingRecord)
-              .filter(([k, v]) => v !== null && v !== undefined && v !== '' && typeof v !== 'object' && k !== 'password')
-              .map(([k, v]) => (
-                <div
-                  key={k}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    padding: '8px 10px',
-                    borderRadius: '5px',
-                    background: 'var(--bg-app)',
-                    border: '1px solid var(--border-color)',
-                    fontSize: '12.5px'
-                  }}
-                >
-                  <span style={{ fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
-                    {k.replace(/([A-Z])/g, ' $1').trim()}
-                  </span>
-                  <span style={{ fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right', wordBreak: 'break-word' }}>
-                    {String(v)}
-                  </span>
+        {viewingRecord && (() => {
+          const hiddenKeys = new Set([
+            'id', 'companyId', 'subCompanyId', 'driverId', 'managerId', 'helperId',
+            'plantId', 'roId', 'vendorId', 'customerId', 'employeeId',
+            'createdById', 'createdByUserId', 'createdByRole', 'updatedById',
+            'isActive', 'updatedAt', 'deletedAt', '__v', 'password', 'upiScannerPhoto'
+          ]);
+          const formatLabel = (key) => {
+            const spaced = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ').trim();
+            return spaced
+              .replace(/\bTt\b/gi, 'TT')
+              .replace(/\bRo\b/gi, 'RO')
+              .replace(/\bKl\b/gi, 'KL')
+              .replace(/\bDl\b/gi, 'DL')
+              .replace(/\bGst\b/gi, 'GST')
+              .replace(/\bPan\b/gi, 'PAN')
+              .replace(/\bUpi\b/gi, 'UPI')
+              .replace(/\bIfsc\b/gi, 'IFSC')
+              .replace(/\bRtkm\b/gi, 'RTKM')
+              .replace(/\bHsd\b/gi, 'HSD')
+              .replace(/\bId\b/gi, 'ID')
+              .replace(/\bNo\b/gi, 'No.')
+              .replace(/^./, (c) => c.toUpperCase());
+          };
+          const primaryTitle =
+            viewingRecord.ttNumber ||
+            viewingRecord.name ||
+            viewingRecord.companyName ||
+            viewingRecord.code ||
+            viewingRecord.id ||
+            'Record';
+          const primarySub =
+            viewingRecord.companyName && viewingRecord.companyName !== primaryTitle
+              ? viewingRecord.companyName
+              : viewingRecord.subCompanyName || viewingRecord.role || viewingRecord.designation || '';
+          const statusVal = viewingRecord.status || (viewingRecord.isActive === false ? 'Inactive' : viewingRecord.isActive === true ? 'Active' : '');
+          const isPositiveStatus = /^(active|approved|passed|completed|paid|verified)$/i.test(String(statusVal));
+          const entries = Object.entries(viewingRecord).filter(
+            ([k, v]) => !hiddenKeys.has(k) && v !== null && v !== undefined && v !== '' && typeof v !== 'object'
+          );
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {/* Clean Summary Header */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: '12px',
+                paddingBottom: '14px',
+                borderBottom: '1px solid var(--border-color)'
+              }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.25 }}>
+                    {String(primaryTitle)}
+                  </div>
+                  {primarySub && (
+                    <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '3px', fontWeight: 500 }}>
+                      {String(primarySub)}
+                    </div>
+                  )}
                 </div>
-              ))}
-          </div>
-        )}
+                {statusVal && (
+                  <span style={{
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    whiteSpace: 'nowrap',
+                    background: isPositiveStatus ? 'var(--success-light)' : 'var(--warning-light)',
+                    color: isPositiveStatus ? 'var(--success)' : 'var(--warning)',
+                    border: `1px solid ${isPositiveStatus ? 'var(--success-border)' : 'var(--warning-border)'}`
+                  }}>
+                    {String(statusVal)}
+                  </span>
+                )}
+              </div>
+
+              {/* Single Clean Grouped Card with Hairline Dividers (Zero Boxy Clutter) */}
+              <div style={{
+                background: 'var(--bg-surface-muted)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-lg)',
+                overflow: 'hidden'
+              }}>
+                {entries.map(([k, v], idx) => (
+                  <div
+                    key={k}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '16px',
+                      padding: '11px 16px',
+                      borderBottom: idx < entries.length - 1 ? '1px solid var(--border-color)' : 'none',
+                      fontSize: '13px'
+                    }}
+                  >
+                    <span style={{ fontWeight: 500, color: 'var(--text-muted)', flexShrink: 0 }}>
+                      {formatLabel(k)}
+                    </span>
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right', wordBreak: 'break-word' }}>
+                      {String(v)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
       </RightDetailsDrawer>
 
       {/* Right-Side More Details Drawer (Stats Summary) */}
@@ -5760,6 +5842,11 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                               <>
                                 <td style={{ fontWeight: '700', color: 'var(--primary)' }}>{row.code}</td>
                                 <td style={{ fontWeight: '600' }}>{row.name}</td>
+                                <td>
+                                  <span style={{ background: 'var(--bg-surface-muted)', border: '1px solid var(--border-color)', borderRadius: '6px', padding: '3px 9px', fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                                    {row.companyType || row.typeOfCompany || row.type || 'Private Limited'}
+                                  </span>
+                                </td>
                                 <td>
                                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                                     {allSubCompanies
