@@ -737,8 +737,21 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
       }
     }
     if (pageId === 'tt-master' && ttCompanyFilter !== 'ALL') {
-      const compStr = `${row.companyName || ''} ${row.companyId || ''} ${row.subCompanyName || ''}`.toUpperCase();
-      if (!compStr.includes(ttCompanyFilter)) {
+      const targetComp = companies.find(
+        (c) => (c.code || c.name || '').toUpperCase() === ttCompanyFilter || c.id === ttCompanyFilter
+      );
+      const rCode = String(row.companyCode || '').trim().toUpperCase();
+      const rName = String(row.companyName || '').trim().toUpperCase();
+      const rId = String(row.companyId || '').trim();
+      const tCode = String(targetComp?.code || ttCompanyFilter).trim().toUpperCase();
+      const tName = String(targetComp?.name || '').trim().toUpperCase();
+      const tId = String(targetComp?.id || '').trim();
+      const matched =
+        (tId && rId === tId) ||
+        (tCode && rCode === tCode) ||
+        (tName && rName === tName) ||
+        `${rName} ${rCode} ${rId} ${row.subCompanyName || ''}`.toUpperCase().includes(ttCompanyFilter);
+      if (!matched) {
         return false;
       }
     }
@@ -4607,10 +4620,24 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
             ...companies.map((comp, idx) => {
               const palette = ['#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'];
               const key = (comp.code || comp.name || '').toUpperCase();
+              const tCode = String(comp.code || '').trim().toUpperCase();
+              const tName = String(comp.name || '').trim().toUpperCase();
+              const tId = String(comp.id || '').trim();
+              const matchCount = tableData.filter((t) => {
+                const rCode = String(t.companyCode || '').trim().toUpperCase();
+                const rName = String(t.companyName || '').trim().toUpperCase();
+                const rId = String(t.companyId || '').trim();
+                return (
+                  (tId && rId === tId) ||
+                  (tCode && rCode === tCode) ||
+                  (tName && rName === tName) ||
+                  `${rName} ${rCode} ${rId} ${t.subCompanyName || ''}`.toUpperCase().includes(key)
+                );
+              }).length;
               return {
                 id: key,
                 name: comp.name || comp.code,
-                count: tableData.filter(t => `${t.companyName || ''} ${t.companyId || ''} ${t.subCompanyName || ''}`.toUpperCase().includes(key)).length,
+                count: matchCount,
                 color: palette[idx % palette.length],
                 sub: comp.description || `${comp.code || comp.name} assigned fleet`
               };
