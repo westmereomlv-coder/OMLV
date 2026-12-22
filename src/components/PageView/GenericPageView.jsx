@@ -1818,7 +1818,21 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
         } else if (pageId === 'depo-master') {
           await depoService.createDepo(formData);
         } else if (pageId === 'reliance-freight-master') {
-          await freightService.createRelianceRate(formData);
+          const rateRows =
+            Array.isArray(formData.capacityRates) && formData.capacityRates.length > 0
+              ? formData.capacityRates
+              : [{ capacityKL: Number(formData.capacity || formData.capacityKL || 20), rate: formData.rate }];
+          for (const rowItem of rateRows) {
+            const klVal = Number(rowItem.capacityKL || 20);
+            const rVal = Number(rowItem.rate || 0);
+            if (!rVal && rateRows.length > 1) continue;
+            await freightService.createRelianceRate({
+              ...formData,
+              capacity: String(klVal),
+              capacityKL: klVal,
+              rate: rVal
+            });
+          }
         } else if (pageId === 'customer-master') {
           await customerService.createCustomer(formData);
         } else if (pageId === 'vendor-master') {
@@ -7351,6 +7365,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                           </select>
                         </div>
 
+                        {editingRecord && (
                         <div className={styles.formGroup}>
                           <label className={styles.formLabel}>Capacity (KL) *</label>
                           <select
@@ -7364,6 +7379,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                             ))}
                           </select>
                         </div>
+                        )}
                       </div>
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
@@ -7441,6 +7457,119 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                         </div>
                       </div>
 
+                      {!editingRecord ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <label className={styles.formLabel} style={{ margin: 0 }}>
+                              Capacity (KL) &amp; Freight Rate {activeFormula === 'RATE_X_KL' ? '(₹ Flat / KL)' : '(₹ / KL / KM)'} *
+                            </label>
+                            <button
+                              type="button"
+                              className="omlv-btn omlv-btn-accent"
+                              style={{ height: '30px', padding: '0 10px', fontSize: '12px' }}
+                              onClick={() => {
+                                const currentRows = Array.isArray(formData.capacityRates) && formData.capacityRates.length > 0
+                                  ? formData.capacityRates
+                                  : [{ capacityKL: klVal, rate: formData.rate || '' }];
+                                const klPool = [12, 14, 20, 24, 25, 28, 29, 35];
+                                const used = new Set(currentRows.map(r => Number(r.capacityKL)));
+                                const nextKl = klPool.find(k => !used.has(k)) || 20;
+                                setFormData(prev => ({
+                                  ...prev,
+                                  capacityRates: [...currentRows, { capacityKL: nextKl, rate: '' }]
+                                }));
+                              }}
+                            >
+                              <Plus size={14} />
+                              <span>Add</span>
+                            </button>
+                          </div>
+
+                          {(Array.isArray(formData.capacityRates) && formData.capacityRates.length > 0
+                            ? formData.capacityRates
+                            : [{ capacityKL: klVal, rate: formData.rate || '' }]
+                          ).map((rowItem, rIdx, arr) => {
+                            const rowKl = Number(rowItem.capacityKL || 20);
+                            const rowRate = Number(rowItem.rate || 0);
+                            const rowBase = rowKl * rowRate;
+
+                            return (
+                              <div
+                                key={rIdx}
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: arr.length > 1 ? '1fr 1.2fr auto auto' : '1fr 1.2fr auto',
+                                  gap: '10px',
+                                  alignItems: 'center',
+                                  padding: '10px 12px',
+                                  borderRadius: '8px',
+                                  background: 'var(--bg-app)',
+                                  border: '1px solid var(--border-color)'
+                                }}
+                              >
+                                <select
+                                  className={styles.formInput}
+                                  value={rowKl}
+                                  onChange={(e) => {
+                                    const newKl = Number(e.target.value);
+                                    const next = arr.map((item, idx) => idx === rIdx ? { ...item, capacityKL: newKl } : item);
+                                    setFormData(prev => ({
+                                      ...prev,
+                                      capacityRates: next,
+                                      capacity: String(next[0]?.capacityKL || newKl),
+                                      capacityKL: next[0]?.capacityKL || newKl
+                                    }));
+                                  }}
+                                  required
+                                >
+                                  {[12, 14, 20, 24, 25, 28, 29, 35].map(kl => (
+                                    <option key={kl} value={kl}>{kl} KL</option>
+                                  ))}
+                                </select>
+                                <input
+                                  type="number"
+                                  step="any"
+                                  className={styles.formInput}
+                                  placeholder={activeFormula === 'RATE_X_KL' ? 'e.g. 140' : 'e.g. 2.1433'}
+                                  value={rowItem.rate !== undefined && rowItem.rate !== null ? rowItem.rate : ''}
+                                  onChange={(e) => {
+                                    const newRate = sanitizeNumericInput(e.target.value);
+                                    const next = arr.map((item, idx) => idx === rIdx ? { ...item, rate: newRate } : item);
+                                    setFormData(prev => ({
+                                      ...prev,
+                                      capacityRates: next,
+                                      rate: next[0]?.rate !== undefined ? next[0].rate : newRate
+                                    }));
+                                  }}
+                                  required={rIdx === 0}
+                                />
+                                <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary)', whiteSpace: 'nowrap' }}>
+                                  ₹{rowBase.toFixed(2)}
+                                </span>
+                                {arr.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = arr.filter((_, idx) => idx !== rIdx);
+                                      setFormData(prev => ({
+                                        ...prev,
+                                        capacityRates: next,
+                                        capacity: String(next[0]?.capacityKL || 20),
+                                        capacityKL: next[0]?.capacityKL || 20,
+                                        rate: next[0]?.rate || ''
+                                      }));
+                                    }}
+                                    style={{ padding: '6px', borderRadius: '6px', border: '1px solid var(--danger-border)', background: 'var(--danger-light)', color: 'var(--danger)', cursor: 'pointer' }}
+                                    title="Remove row"
+                                  >
+                                    <X size={14} />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
                         <div className={styles.formGroup}>
                           <label className={styles.formLabel}>
@@ -7456,6 +7585,8 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                             required
                           />
                         </div>
+                      </div>
+                      )}
 
                         <div className={styles.formGroup}>
                           <label className={styles.formLabel}>Calculation Formula</label>
@@ -7468,7 +7599,6 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                             <option value="RATE_X_KL">RATE × KL (Flat)</option>
                           </select>
                         </div>
-                      </div>
 
                       <div style={{
                         padding: '12px 16px',
