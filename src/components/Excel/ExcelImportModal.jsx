@@ -12,7 +12,11 @@ import {
   Edit3,
   Loader2,
   Database,
-  FileDown
+  FileDown,
+  Maximize2,
+  Minimize2,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 
 export const ExcelImportModal = ({
@@ -39,6 +43,8 @@ export const ExcelImportModal = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [importResult, setImportResult] = useState(null);
+  const [isFullScreen, setIsFullScreen] = useState(false);
+  const [showErrorsList, setShowErrorsList] = useState(false);
   const fileInputRef = useRef(null);
 
   if (!isOpen) return null;
@@ -206,8 +212,17 @@ export const ExcelImportModal = ({
   };
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.modal}>
+    <div className={styles.overlay} style={isFullScreen ? { padding: 0 } : undefined}>
+      <div
+        className={styles.modal}
+        style={isFullScreen ? {
+          width: '100vw',
+          height: '100vh',
+          maxWidth: '100vw',
+          maxHeight: '100vh',
+          borderRadius: 0
+        } : undefined}
+      >
         {/* Full-Modal Uploading Loader Overlay */}
         {isProcessing && (
           <div className={styles.loadingOverlay}>
@@ -250,6 +265,14 @@ export const ExcelImportModal = ({
                 <span>Sample Excel</span>
               </button>
             )}
+            <button
+              type="button"
+              className={styles.closeBtn}
+              onClick={() => setIsFullScreen((v) => !v)}
+              title={isFullScreen ? 'Exit full screen' : 'Expand to full screen'}
+            >
+              {isFullScreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+            </button>
             <button
               type="button"
               className={styles.closeBtn}
@@ -394,26 +417,49 @@ export const ExcelImportModal = ({
                 Total Records: <strong>{importResult.totalRows}</strong> | Imported: <strong style={{ color: '#059669' }}>{importResult.imported}</strong> | Skipped: <strong style={{ color: importResult.skipped > 0 ? '#dc2626' : 'inherit' }}>{importResult.skipped}</strong> {importResult.duplicateRows ? `| Duplicates: ${importResult.duplicateRows}` : ''}
               </div>
               {importResult.errors && importResult.errors.length > 0 && (
-                <div style={{
-                  marginTop: '10px',
-                  padding: '10px 12px',
-                  background: '#ffffff',
-                  border: '1px solid #fecaca',
-                  borderRadius: '8px',
-                  maxHeight: '160px',
-                  overflowY: 'auto'
-                }}>
-                  <div style={{ fontSize: '12px', fontWeight: '700', color: '#b91c1c', marginBottom: '6px' }}>
-                    Issues detected in {importResult.errors.length} row(s):
-                  </div>
-                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: '#7f1d1d', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {importResult.errors.map((errItem, idx) => (
-                      <li key={idx}>
-                        <strong>Row {errItem.row || idx + 1}{errItem.name ? ` (${errItem.name})` : ''}:</strong>{' '}
-                        {errItem.error || errItem.message || String(errItem)}
-                      </li>
-                    ))}
-                  </ul>
+                <div style={{ marginTop: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowErrorsList((v) => !v)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #fca5a5',
+                      background: 'var(--bg-surface)',
+                      color: '#b91c1c',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <span>
+                      {showErrorsList ? 'Hide' : 'Show'} {importResult.errors.length} Row Issue(s)
+                    </span>
+                    {showErrorsList ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                  {showErrorsList && (
+                    <div style={{
+                      marginTop: '8px',
+                      padding: '10px 12px',
+                      background: 'var(--bg-surface)',
+                      border: '1px solid #fecaca',
+                      borderRadius: '8px',
+                      maxHeight: isFullScreen ? '240px' : '150px',
+                      overflowY: 'auto'
+                    }}>
+                      <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12px', color: 'var(--danger, #b91c1c)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {importResult.errors.map((errItem, idx) => (
+                          <li key={idx}>
+                            <strong>Row {errItem.row || idx + 1}{errItem.name ? ` (${errItem.name})` : ''}:</strong>{' '}
+                            {errItem.error || errItem.message || String(errItem)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
