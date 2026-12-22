@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import styles from './Sidebar.module.css';
 import { NAVIGATION_ITEMS } from '../../data/navigation';
 import { userService } from '../../services/userService';
+import { superAdminDataService } from '../../services/superAdminDataService';
 import { applyMenuPreference, loadUserMenuPreference } from '../../utils/menuOrder';
 import {
   Truck,
@@ -10,7 +11,12 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Settings,
+  Trash2,
+  Database,
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 
 export const Sidebar = ({
@@ -33,6 +39,58 @@ export const Sidebar = ({
     'tyres-menu': true
   });
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Hidden Super Admin Data Control Modal (Clear All / Load Dummy Data)
+  const isSuperAdminUser = Boolean(
+    currentUser?.isSuperAdmin ||
+    currentUser?.role === 'Super Administrator' ||
+    String(currentUser?.userId || '').toUpperCase() === 'PUPU'
+  );
+  const [isDataModalOpen, setIsDataModalOpen] = useState(false);
+  const [dataActionBusy, setDataActionBusy] = useState('');
+  const [dataProgress, setDataProgress] = useState('');
+  const [dataResult, setDataResult] = useState(null);
+
+  const handleClearAllData = async () => {
+    const confirmText = window.prompt(
+      '⚠️ This will permanently DELETE ALL data across the entire software (including WhatsApp chats & Daily Maintenance chats).\n\nYour Super Admin login & Meta API settings will be kept safe.\n\nType CLEAR to confirm:'
+    );
+    if (confirmText !== 'CLEAR') return;
+    setDataActionBusy('clear');
+    setDataResult(null);
+    setDataProgress('Starting full database wipe...');
+    try {
+      const res = await superAdminDataService.clearAllWebsiteData((msg) => setDataProgress(msg));
+      setDataResult({
+        type: 'success',
+        message: `Cleared ${res.documentsDeleted} record(s) across ${res.collectionsCleared} collections. Software is now at 0.`
+      });
+    } catch (err) {
+      setDataResult({ type: 'error', message: `Clear failed: ${err?.message || 'Unknown error'}` });
+    } finally {
+      setDataActionBusy('');
+    }
+  };
+
+  const handleLoadDummyData = async () => {
+    if (!window.confirm('Load 3–4 realistic connected dummy records across every module?\n(WhatsApp & Daily Maintenance chats will stay empty.)')) {
+      return;
+    }
+    setDataActionBusy('seed');
+    setDataResult(null);
+    setDataProgress('Seeding connected dummy dataset...');
+    try {
+      await superAdminDataService.loadComprehensiveDummyData((msg) => setDataProgress(msg));
+      setDataResult({
+        type: 'success',
+        message: 'Dummy data loaded across all modules! WhatsApp & Maintenance chats were kept empty.'
+      });
+    } catch (err) {
+      setDataResult({ type: 'error', message: `Load failed: ${err?.message || 'Unknown error'}` });
+    } finally {
+      setDataActionBusy('');
+    }
+  };
 
   const handleItemClick = (pageId) => {
     onSelectPage(pageId);
@@ -298,6 +356,223 @@ export const Sidebar = ({
           </button>
         </div>
       </div>
+
+      {/* Subtle Bottom Footer with Hidden Super Admin Data Control Gear Icon */}
+      <div className={styles.sidebarFooter}>
+        <button
+          type="button"
+          className={styles.toggleBtn}
+          onClick={onToggleCollapse}
+          title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {isCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+          {!isCollapsed && <span>Collapse</span>}
+        </button>
+
+        {isSuperAdminUser && (
+          <button
+            type="button"
+            onClick={() => {
+              setDataResult(null);
+              setDataProgress('');
+              setIsDataModalOpen(true);
+            }}
+            title="Super Admin System Data Controls"
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '7px',
+              background: 'transparent',
+              border: '1px solid rgba(255,255,255,0.08)',
+              color: 'rgba(148,163,184,0.55)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer'
+            }}
+          >
+            <Settings size={14} />
+          </button>
+        )}
+      </div>
+
+      {/* Super Admin Data Control Modal */}
+      {isSuperAdminUser && isDataModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(9, 12, 19, 0.72)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px'
+          }}
+          onClick={() => !dataActionBusy && setIsDataModalOpen(false)}
+        >
+          <div
+            style={{
+              width: 'min(480px, 95vw)',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '16px',
+              boxShadow: 'var(--shadow-xl)',
+              padding: '22px',
+              color: 'var(--text-primary)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '16px'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16.5px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Settings size={17} color="var(--primary)" />
+                  <span>Super Admin Data Controls</span>
+                </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+                  Only visible to Super Administrator. Manage full test dataset safely.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(dataActionBusy)}
+                onClick={() => setIsDataModalOpen(false)}
+                style={{
+                  background: 'var(--bg-surface-muted)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '8px',
+                  width: '30px',
+                  height: '30px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: dataActionBusy ? 'not-allowed' : 'pointer',
+                  color: 'var(--text-secondary)'
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {/* Load Dummy Data */}
+              <button
+                type="button"
+                disabled={Boolean(dataActionBusy)}
+                onClick={handleLoadDummyData}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--primary-border)',
+                  background: 'var(--primary-light)',
+                  color: 'var(--text-primary)',
+                  cursor: dataActionBusy ? 'not-allowed' : 'pointer',
+                  textAlign: 'left'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {dataActionBusy === 'seed' ? <Loader2 size={19} className="omlv-spin" color="var(--primary)" /> : <Database size={19} color="var(--primary)" />}
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--primary)' }}>Load Dummy Data</div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Seeds 3–4 connected records across all modules (keeps chats empty)
+                    </div>
+                  </div>
+                </div>
+              </button>
+
+              {/* Clear All Data */}
+              <button
+                type="button"
+                disabled={Boolean(dataActionBusy)}
+                onClick={handleClearAllData}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--danger-border)',
+                  background: 'var(--danger-light)',
+                  color: 'var(--text-primary)',
+                  cursor: dataActionBusy ? 'not-allowed' : 'pointer',
+                  textAlign: 'left'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {dataActionBusy === 'clear' ? <Loader2 size={19} className="omlv-spin" color="var(--danger)" /> : <Trash2 size={19} color="var(--danger)" />}
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '13.5px', color: 'var(--danger)' }}>Clear All Data (Reset to 0)</div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Wipes all records including WhatsApp &amp; Maintenance chats (keeps login &amp; API config)
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {dataActionBusy && (
+              <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'var(--bg-surface-muted)', border: '1px solid var(--border-color)', fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Loader2 size={14} className="omlv-spin" />
+                <span>{dataProgress}</span>
+              </div>
+            )}
+
+            {dataResult && (
+              <div
+                style={{
+                  padding: '11px 14px',
+                  borderRadius: '8px',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  background: dataResult.type === 'success' ? 'var(--success-light)' : 'var(--danger-light)',
+                  color: dataResult.type === 'success' ? 'var(--success)' : 'var(--danger)',
+                  border: `1px solid ${dataResult.type === 'success' ? 'var(--success-border)' : 'var(--danger-border)'}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px'
+                }}
+              >
+                <span>{dataResult.message}</span>
+                {dataResult.type === 'success' && (
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      background: 'var(--success)',
+                      color: '#fff',
+                      fontSize: '11.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    Reload App
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <AlertTriangle size={13} />
+              <span>Always refresh the app after clearing or loading dummy data.</span>
+            </div>
+          </div>
+        </div>
+      )}
     </aside>
   );
 };
