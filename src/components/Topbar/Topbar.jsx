@@ -15,10 +15,16 @@ import {
   Truck,
   Users,
   ShieldCheck,
-  MessageSquare
+  MessageSquare,
+  Info,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Lightbulb
 } from 'lucide-react';
 import { isFirebaseConfigured } from '../../config/firebase';
 import { loadingTracker } from '../../services/loadingTracker';
+import { RightDetailsDrawer } from '../Common/RightDetailsDrawer';
+import { getPageGuide } from '../../data/pageGuideData';
 
 export const Topbar = ({
   category,
@@ -39,6 +45,8 @@ export const Topbar = ({
   hideMobileSubBar = false
 }) => {
   const [activity, setActivity] = useState(() => loadingTracker.getSnapshot());
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const pageGuide = getPageGuide(activePage);
 
   useEffect(() => {
     return loadingTracker.subscribe(setActivity);
@@ -167,6 +175,18 @@ export const Topbar = ({
             </select>
           </div>
 
+          {/* Page Info Guide Button (Opens Right-Side Drawer) */}
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={() => setIsGuideOpen(true)}
+            title="Page Info & Data Flow Guide"
+            aria-label="Open Page Info Guide"
+            style={{ color: 'var(--primary)' }}
+          >
+            <Info size={16} />
+          </button>
+
           {/* Dark / Light Theme Toggle */}
           <button
             type="button"
@@ -233,6 +253,83 @@ export const Topbar = ({
           </div>
         </div>
       )}
+
+      {/* Right-Side Page Guide Drawer */}
+      <RightDetailsDrawer
+        open={isGuideOpen}
+        onClose={() => setIsGuideOpen(false)}
+        title={title || 'Page Guide'}
+        subtitle={`${category || 'OMLV'} • Quick info & data flow`}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{
+            padding: '14px 16px',
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--primary-light)',
+            border: '1px solid var(--primary-border)'
+          }}>
+            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--primary)', marginBottom: '6px' }}>
+              What This Page Does
+            </div>
+            <div style={{ fontSize: '13.5px', lineHeight: 1.55, color: 'var(--text-primary)', fontWeight: 500 }}>
+              {pageGuide.purpose}
+            </div>
+          </div>
+
+          <div style={{
+            padding: '14px 16px',
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--bg-surface-muted)',
+            border: '1px solid var(--border-color)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--info)', marginBottom: '8px' }}>
+              <ArrowDownToLine size={14} />
+              <span>Where Data Comes From</span>
+            </div>
+            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+              {(pageGuide.dataFrom || []).map((item, idx) => (
+                <li key={idx}>{item}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div style={{
+            padding: '14px 16px',
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--bg-surface-muted)',
+            border: '1px solid var(--border-color)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--success)', marginBottom: '8px' }}>
+              <ArrowUpFromLine size={14} />
+              <span>Where This Data Goes</span>
+            </div>
+            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+              {(pageGuide.usedIn || []).map((item, idx) => (
+                <li key={idx}>{item}</li>
+              ))}
+            </ul>
+          </div>
+
+          {pageGuide.tips && pageGuide.tips.length > 0 && (
+            <div style={{
+              padding: '14px 16px',
+              borderRadius: 'var(--radius-lg)',
+              background: 'var(--warning-light)',
+              border: '1px solid var(--warning-border)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--warning)', marginBottom: '8px' }}>
+                <Lightbulb size={14} />
+                <span>Quick Admin Tips</span>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', color: 'var(--text-primary)', lineHeight: 1.45 }}>
+                {pageGuide.tips.map((tip, idx) => (
+                  <li key={idx}>{tip}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </RightDetailsDrawer>
     </header>
   );
 };
