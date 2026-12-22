@@ -507,7 +507,7 @@ export const PAGES_CONFIG = {
     formFields: [
       { name: 'name', label: 'Company Name', type: 'text', placeholder: 'e.g. OMM MAA LOGIVENTURES PVT LTD' },
       { name: 'code', label: 'Company Code', type: 'text', placeholder: 'e.g. OMLV' },
-      { name: 'companyType', label: 'Type of Company', type: 'select', options: ['Proprietorship', 'Partnership', 'Private Limited (Pvt Ltd)', 'LLP', 'Public Limited', 'OPC'] },
+      { name: 'companyType', label: 'Type of Company', type: 'text', placeholder: 'e.g. Pvt Ltd, Partnership, Proprietorship, LLP...' },
       { name: 'subCompanies', label: 'Our Sub-Companies (Comma separated)', type: 'text', placeholder: 'e.g. Reliance, Pradeep, HCCL, KCCL' },
       { name: 'description', label: 'Description & Operational Hub', type: 'text', placeholder: 'Registered office / Hub' }
     ]

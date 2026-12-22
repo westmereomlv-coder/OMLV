@@ -173,7 +173,7 @@ export const companyService = {
     return dbHelper.get('companies', id);
   },
 
-  createCompany: async ({ name, code, description = '', subCompanies = '', subCompanyConfigs = [] }) => {
+  createCompany: async ({ name, code, companyType = '', description = '', subCompanies = '', subCompanyConfigs = [] }) => {
     if (!name || !name.trim()) throw new Error('Company Name is required');
     const trimmedName = name.trim();
     const cleanCode = (code || trimmedName.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8)).trim();
@@ -215,6 +215,7 @@ export const companyService = {
     const createdCompany = await dbHelper.create('companies', {
       name: trimmedName,
       code: cleanCode,
+      companyType: String(companyType || '').trim(),
       description,
       subCompanies: parsedSubs.join(', '),
       subCompanyConfigs: finalSubConfigs,
