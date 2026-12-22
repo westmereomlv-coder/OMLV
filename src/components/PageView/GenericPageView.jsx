@@ -8392,6 +8392,17 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                     })()}
 
                     <div className={styles.formGroup}>
+                      <label className={styles.formLabel}>Type of Company</label>
+                      <input
+                        type="text"
+                        className={styles.formInput}
+                        placeholder="e.g. Pvt Ltd, Partnership, Proprietorship, LLP..."
+                        value={formData.companyType || ''}
+                        onChange={(e) => setFormData({ ...formData, companyType: e.target.value })}
+                      />
+                    </div>
+
+                    <div className={styles.formGroup}>
                       <label className={styles.formLabel}>Operational Notes / State</label>
                       <input
                         type="text"
