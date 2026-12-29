@@ -125,7 +125,72 @@ const isoDaysAgo = (days) => {
   return d.toISOString().split('T')[0];
 };
 
+export const CLEARABLE_PAGE_GROUPS = [
+  { id: 'company-master', label: 'Company Master (Companies & Sub-Companies)', collections: ['companies', 'subCompanies'] },
+  { id: 'employee-master', label: 'Employee Master (Drivers / Helpers / Staff)', collections: ['employees'] },
+  { id: 'tt-master', label: 'TT Master (Vehicles & Transfer History)', collections: ['tts', 'ttHistory'] },
+  { id: 'plant-master', label: 'Plant Master', collections: ['plants'] },
+  { id: 'depo-master', label: 'Depo Master (Reliance)', collections: ['depos'] },
+  { id: 'ro-master', label: 'RO Master & Reliance RO Master', collections: ['ros'] },
+  { id: 'customer-master', label: 'Customer Master', collections: ['customers'] },
+  { id: 'vendor-master', label: 'Vendor Master', collections: ['vendors'] },
+  { id: 'account-ledger', label: 'Ledger Master & Khata Transactions', collections: ['ledgers', 'khataTransactions', 'vehicleKhataEdits'] },
+  { id: 'freight-master', label: 'Freight Master & Reliance Freight', collections: ['freightRates', 'monthlyFreightSheets'] },
+  { id: 'bank-master', label: 'Bank Master (Company Accounts)', collections: ['companyBankAccounts', 'companyAccounts'] },
+  { id: 'toll-master', label: 'Toll Master & FASTag Transactions', collections: ['tollTransactions'] },
+  { id: 'tt-loading', label: 'TT Loading Dispatches', collections: ['ttLoadings'] },
+  { id: 'fuel-requests', label: 'Fuel Requests & Pump Dispatches', collections: ['fuelRequests', 'pumpFuelDispatches', 'pumpPriceRevisions', 'petrolPumps'] },
+  { id: 'hsd-balance', label: 'HSD Balance & Extra Allotments', collections: ['ttFuelBalances', 'ttFuelBalanceLogs', 'extraHsdAllotments'] },
+  { id: 'otp-fuel', label: 'OTP Fuel Cards, Recharges & Entries', collections: ['otpFuelCards', 'otpCardRecharges', 'otpFuelEntries'] },
+  { id: 'payments-received', label: 'Payments Received', collections: ['paymentsReceived'] },
+  { id: 'vendor-payments', label: 'Vendor Disbursements / Payments', collections: ['vendorDisbursements'] },
+  { id: 'emi-management', label: 'EMI / Vehicle Loans', collections: ['emis'] },
+  { id: 'driver-expenses', label: 'Driver Expenses', collections: ['driverExpenses'] },
+  { id: 'maintenance', label: 'Garage Jobs, Spares & Work Allocations', collections: ['garageRepairJobs', 'sparePartsSales', 'workAllocations', 'maintenanceLogs'] },
+  { id: 'tyres', label: 'Tyre Master, Tyres & Expenses', collections: ['tyreMasterCatalog', 'tyres', 'tyreExpenses'] },
+  { id: 'batteries', label: 'Batteries & Battery Expenses', collections: ['batteries', 'batteryExpenses'] },
+  { id: 'mobil-oil', label: 'Mobil Oil Drums & Stock Logs', collections: ['mobilDrums', 'mobilStockIn', 'mobilStockOut'] },
+  { id: 'tt-documents', label: 'TT Documents & Vault (Haddi Files)', collections: ['ttDocuments', 'ttDocumentRenewals', 'ttVaultBinders', 'ttVaultPapers'] },
+  { id: 'passing', label: 'Passing Hub Requests', collections: ['assetPassingRequests'] },
+  { id: 'daily-maint-chat', label: 'Daily Maintenance Chat & Vouchers', collections: ['maintenanceChatMessages', 'dailyMaintenanceChecks', 'dailyMaintenanceVouchers'] },
+  { id: 'whatsapp-logs', label: 'Software WhatsApp Message Logs', collections: ['whatsappSoftwareLogs', 'whatsappPaymentMessages'] },
+  { id: 'activity-logs', label: 'Activity Logs & Imports', collections: ['activityLogs', 'imports'] }
+];
+
 export const superAdminDataService = {
+  /**
+   * Clears only the selected Firestore collections (for single-page/module resets).
+   */
+  clearSelectedCollections: async (collectionNames = [], onProgress) => {
+    let totalDocsDeleted = 0;
+    const safeCols = collectionNames.filter((c) => c !== 'users' && c !== 'whatsappApiMaster');
+    for (let idx = 0; idx < safeCols.length; idx += 1) {
+      const colName = safeCols[idx];
+      onProgress?.(`Clearing ${colName} (${idx + 1}/${safeCols.length})...`);
+      if (isFirebaseConfigured && db) {
+        try {
+          const snap = await getDocs(collection(db, colName));
+          if (!snap.empty) {
+            const docsList = snap.docs;
+            for (let i = 0; i < docsList.length; i += 400) {
+              const batch = writeBatch(db);
+              docsList.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+              await batch.commit();
+            }
+            totalDocsDeleted += docsList.length;
+          }
+        } catch (err) {
+          console.warn(`[superAdminDataService] Failed clearing ${colName}:`, err);
+        }
+      }
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(`omlv_db_${colName}`);
+      }
+    }
+    onProgress?.('Selected page data cleared!');
+    return { collectionsCleared: safeCols.length, documentsDeleted: totalDocsDeleted };
+  },
+
   /**
    * Completely wipes ALL Firestore data collections (including WhatsApp chats
    * and Daily Maintenance chats) and local caches back to a clean 0 state.

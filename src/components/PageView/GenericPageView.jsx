@@ -747,10 +747,10 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
       const tName = String(targetComp?.name || '').trim().toUpperCase();
       const tId = String(targetComp?.id || '').trim();
       const matched =
-        (tId && rId === tId) ||
-        (tCode && rCode === tCode) ||
-        (tName && rName === tName) ||
-        `${rName} ${rCode} ${rId} ${row.subCompanyName || ''}`.toUpperCase().includes(ttCompanyFilter);
+        (tId && rId && rId === tId) ||
+        (tCode && rCode && rCode === tCode) ||
+        (tName && rName && rName === tName) ||
+        (!rCode && tCode && rName === tCode);
       if (!matched) {
         return false;
       }
@@ -4642,10 +4642,10 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                 const rName = String(t.companyName || '').trim().toUpperCase();
                 const rId = String(t.companyId || '').trim();
                 return (
-                  (tId && rId === tId) ||
-                  (tCode && rCode === tCode) ||
-                  (tName && rName === tName) ||
-                  `${rName} ${rCode} ${rId} ${t.subCompanyName || ''}`.toUpperCase().includes(key)
+                  (tId && rId && rId === tId) ||
+                  (tCode && rCode && rCode === tCode) ||
+                  (tName && rName && rName === tName) ||
+                  (!rCode && tCode && rName === tCode)
                 );
               }).length;
               return {
@@ -6373,10 +6373,10 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                                 </td>
                                 <td>{row.capacityKL ? `${row.capacityKL} KL` : 'All KL'}</td>
                                 <td style={{ fontWeight: '700', color: 'var(--primary)' }}>
-                                  {row.rate !== null && row.rate !== undefined ? (
+                                  {row.rate !== null && row.rate !== undefined && row.rate !== '' ? (
                                     row.subCompanyName?.toUpperCase().includes('KCCL') || row.distanceSlab === 'BELOW 30KM'
-                                      ? `₹ ${row.rate} / KL`
-                                      : `₹ ${row.rate} / KL / KM`
+                                      ? `₹ ${Number(row.rate).toFixed(4)} / KL`
+                                      : `₹ ${Number(row.rate).toFixed(4)} / KL / KM`
                                   ) : (
                                     <span style={{ color: 'var(--text-muted)' }}>Not configured</span>
                                   )}
@@ -6416,7 +6416,7 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                                   {row.routeFrom || '—'} &rarr; <span style={{ color: (row.routeTo || '').toUpperCase() === 'ANYWHERE' ? '#059669' : 'var(--primary)' }}>{row.routeTo || '—'}</span>
                                 </td>
                                 <td style={{ fontWeight: '700' }}>{row.capacity || row.capacityKL || 20} KL</td>
-                                <td style={{ fontWeight: '800', color: '#2563eb' }}>₹ {row.rate}</td>
+                                <td style={{ fontWeight: '800', color: '#2563eb' }}>₹ {Number(row.rate || 0).toFixed(4)}</td>
                                 <td>
                                   <code style={{ fontSize: '11px', fontWeight: '700', background: 'var(--bg-app)', padding: '2px 7px', borderRadius: '4px' }}>
                                     {row.formulaType === 'RATE_X_KL' ? 'RATE × KL' : 'RATE × KL × RTKM'}

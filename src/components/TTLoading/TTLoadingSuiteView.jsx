@@ -3328,20 +3328,42 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                   <strong>Trip:</strong> {selectedLoadingForShortage.ttNumber} ({selectedLoadingForShortage.company}) &bull; Driver: {selectedLoadingForShortage.driverName}
                 </div>
 
-                <div className={styles.formGrid2}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
                   <div className={styles.formGroup}>
                     <label>HSD Diesel Loss (Litres)</label>
                     <input
                       type="number"
+                      step="any"
                       placeholder="e.g. 10"
                       className={styles.formInput}
                       value={shortageFormData.hsdLossLtr}
                       onChange={(e) => {
                         const raw = sanitizeNumericInput(e.target.value);
+                        const ppu = Number(shortageFormData.hsdPpu ?? 89.50) || 0;
                         setShortageFormData(prev => ({
                           ...prev,
                           hsdLossLtr: raw,
-                          hsdLossAmt: raw === '' ? '' : Math.round(Number(raw) * 89.50)
+                          hsdLossAmt: raw === '' ? '' : Number((Number(raw) * ppu).toFixed(2))
+                        }));
+                      }}
+                    />
+                  </div>
+
+                  <div className={styles.formGroup}>
+                    <label>HSD PPU (₹ / Litre)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="e.g. 89.50"
+                      className={styles.formInput}
+                      value={shortageFormData.hsdPpu ?? 89.50}
+                      onChange={(e) => {
+                        const ppuRaw = sanitizeNumericInput(e.target.value);
+                        const ltr = Number(shortageFormData.hsdLossLtr || 0);
+                        setShortageFormData(prev => ({
+                          ...prev,
+                          hsdPpu: ppuRaw,
+                          hsdLossAmt: prev.hsdLossLtr === '' || ppuRaw === '' ? prev.hsdLossAmt : Number((ltr * Number(ppuRaw)).toFixed(2))
                         }));
                       }}
                     />
@@ -3351,6 +3373,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                     <label>HSD Loss Amount (₹)</label>
                     <input
                       type="number"
+                      step="any"
                       placeholder="e.g. 895"
                       className={styles.formInput}
                       value={shortageFormData.hsdLossAmt}
@@ -3359,20 +3382,42 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                   </div>
                 </div>
 
-                <div className={styles.formGrid2}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
                   <div className={styles.formGroup}>
                     <label>MS Petrol Loss (Litres)</label>
                     <input
                       type="number"
+                      step="any"
                       placeholder="e.g. 12"
                       className={styles.formInput}
                       value={shortageFormData.msLossLtr}
                       onChange={(e) => {
                         const raw = sanitizeNumericInput(e.target.value);
+                        const ppu = Number(shortageFormData.msPpu ?? 96.00) || 0;
                         setShortageFormData(prev => ({
                           ...prev,
                           msLossLtr: raw,
-                          msLossAmt: raw === '' ? '' : Math.round(Number(raw) * 96.00)
+                          msLossAmt: raw === '' ? '' : Number((Number(raw) * ppu).toFixed(2))
+                        }));
+                      }}
+                    />
+                  </div>
+
+                  <div className={styles.formGroup}>
+                    <label>MS PPU (₹ / Litre)</label>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="e.g. 96.00"
+                      className={styles.formInput}
+                      value={shortageFormData.msPpu ?? 96.00}
+                      onChange={(e) => {
+                        const ppuRaw = sanitizeNumericInput(e.target.value);
+                        const ltr = Number(shortageFormData.msLossLtr || 0);
+                        setShortageFormData(prev => ({
+                          ...prev,
+                          msPpu: ppuRaw,
+                          msLossAmt: prev.msLossLtr === '' || ppuRaw === '' ? prev.msLossAmt : Number((ltr * Number(ppuRaw)).toFixed(2))
                         }));
                       }}
                     />
@@ -3382,6 +3427,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                     <label>MS Loss Amount (₹)</label>
                     <input
                       type="number"
+                      step="any"
                       placeholder="e.g. 1150"
                       className={styles.formInput}
                       value={shortageFormData.msLossAmt}

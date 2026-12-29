@@ -41,6 +41,9 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
   const [docs, setDocs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [companyFilter, setCompanyFilter] = useState('ALL');
+  const [fileStatusFilter, setFileStatusFilter] = useState('ALL'); // 'ALL' | 'COMPLETE' | 'PARTIAL' | 'EMPTY'
+  const [sortBy, setSortBy] = useState('TT_ASC'); // 'TT_ASC' | 'HADDI_ASC' | 'DOCS_DESC' | 'DOCS_ASC' | 'COMP_ASC'
   const [openBinderTT, setOpenBinderTT] = useState(initialTT ? normalizeTTKey(initialTT) : '');
 
   // Edit Haddi File Number Modal
@@ -118,13 +121,40 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
     });
   }, [tts, binders, papers, docs]);
 
+  const availableCompanies = useMemo(() => {
+    const names = new Set();
+    binderShelf.forEach((b) => {
+      if (b.companyName && b.companyName.trim()) names.add(b.companyName.trim());
+    });
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [binderShelf]);
+
   const filteredShelf = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return binderShelf;
-    return binderShelf.filter((b) =>
-      `${b.ttNumber} ${b.haddiNumber} ${b.companyName} ${b.subCompanyName} ${b.driverName} ${b.shelfLocation}`.toLowerCase().includes(q)
-    );
-  }, [binderShelf, searchTerm]);
+    const list = binderShelf.filter((b) => {
+      if (companyFilter !== 'ALL' && (b.companyName || '').trim() !== companyFilter) return false;
+      const stdCount = TT_DOCUMENT_TYPES.filter((dt) => b.papers.some((p) => p.docTypeKey === dt.key)).length;
+      if (fileStatusFilter === 'COMPLETE' && stdCount < TT_DOCUMENT_TYPES.length) return false;
+      if (fileStatusFilter === 'PARTIAL' && (stdCount === 0 || stdCount >= TT_DOCUMENT_TYPES.length)) return false;
+      if (fileStatusFilter === 'EMPTY' && b.papers.length > 0) return false;
+      if (q) {
+        return `${b.ttNumber} ${b.haddiNumber} ${b.companyName} ${b.subCompanyName} ${b.driverName} ${b.shelfLocation}`.toLowerCase().includes(q);
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sortBy === 'HADDI_ASC') {
+        return String(a.haddiNumber || 'ZZZ').localeCompare(String(b.haddiNumber || 'ZZZ'), undefined, { numeric: true });
+      }
+      if (sortBy === 'DOCS_DESC') return b.papers.length - a.papers.length;
+      if (sortBy === 'DOCS_ASC') return a.papers.length - b.papers.length;
+      if (sortBy === 'COMP_ASC') return String(a.companyName || '').localeCompare(String(b.companyName || ''));
+      return String(a.ttNumber || '').localeCompare(String(b.ttNumber || ''));
+    });
+    return sorted;
+  }, [binderShelf, searchTerm, companyFilter, fileStatusFilter, sortBy]);
 
   const activeBinder = useMemo(() => {
     if (!openBinderTT) return null;
@@ -320,7 +350,7 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
       {/* Mode 1: Shelf of Physical Haddi Binders OR Mode 2: Inside an Open TT File */}
       {!activeBinder ? (
         <div className={styles.panelCard}>
-          <div className={styles.toolbar}>
+          <div className={styles.toolbar} style={{ flexWrap: 'wrap', gap: '10px' }}>
             <div className={styles.searchWrap}>
               <Search size={15} style={{ position: 'absolute', left: '11px', top: '11px', color: 'var(--text-muted)' }} />
               <input
@@ -331,9 +361,48 @@ export const TTVaultView = ({ currentUser, initialTT = '' }) => {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '600' }}>
-              Click any File Folder below to view or upload papers inside
-            </span>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <select
+                value={companyFilter}
+                onChange={(e) => setCompanyFilter(e.target.value)}
+                className={styles.searchInput}
+                style={{ width: 'auto', minWidth: '150px', padding: '7px 10px' }}
+                title="Filter by Company"
+              >
+                <option value="ALL">All Companies</option>
+                {availableCompanies.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+
+              <select
+                value={fileStatusFilter}
+                onChange={(e) => setFileStatusFilter(e.target.value)}
+                className={styles.searchInput}
+                style={{ width: 'auto', minWidth: '140px', padding: '7px 10px' }}
+                title="Filter by File Status"
+              >
+                <option value="ALL">All File Status</option>
+                <option value="COMPLETE">Complete (9/9 Docs)</option>
+                <option value="PARTIAL">Partial (1–8 Docs)</option>
+                <option value="EMPTY">Empty (0 Docs)</option>
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className={styles.searchInput}
+                style={{ width: 'auto', minWidth: '150px', padding: '7px 10px' }}
+                title="Sort Files"
+              >
+                <option value="TT_ASC">Sort: TT No (A → Z)</option>
+                <option value="HADDI_ASC">Sort: Haddi File No</option>
+                <option value="DOCS_DESC">Sort: Most Docs First</option>
+                <option value="DOCS_ASC">Sort: Fewest Docs First</option>
+                <option value="COMP_ASC">Sort: Company (A → Z)</option>
+              </select>
+            </div>
           </div>
 
           {isLoading ? (

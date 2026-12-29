@@ -54,13 +54,45 @@ export const garageService = {
     }
   },
 
-  // 1. Garage Users Management
+  // 1. Garage Users Management (merges Portal Login Users + Vendor Master Garage Workshops)
   listGarages: async (includeInactive = false) => {
     await garageService.initSeeds();
-    const users = await dbHelper.list('users');
-    const garages = users.filter(u => u.role === 'Garage' || u.portalType === 'garage');
-    if (includeInactive) return garages;
-    return garages.filter(g => g.isActive !== false && g.status !== 'Inactive');
+    const [users, vendors] = await Promise.all([
+      dbHelper.list('users').catch(() => []),
+      vendorService.listVendors({}, true).catch(() => [])
+    ]);
+    const userGarages = (users || []).filter(u => u.role === 'Garage' || u.portalType === 'garage');
+    const vendorGarages = (vendors || [])
+      .filter(v => {
+        const cat = String(v.vendorCategory || v.category || v.type || '').toLowerCase();
+        return cat.includes('garage') || cat.includes('workshop') || cat.includes('repair') || cat.includes('maintenance');
+      })
+      .map(v => ({
+        ...v,
+        role: v.role || 'Garage',
+        portalType: 'garage',
+        name: v.name || v.vendorName || 'Garage Workshop',
+        city: v.city || v.address || '',
+        contactPerson: v.contactPerson || v.ownerName || '',
+        mobile: v.mobile || v.phone || '',
+        gstn: v.gstn || v.gstNo || ''
+      }));
+
+    // Merge deduplicated by normalized id or name
+    const merged = [...userGarages];
+    const seenIds = new Set(userGarages.map(g => g.id));
+    const seenNames = new Set(userGarages.map(g => String(g.name || '').trim().toLowerCase()).filter(Boolean));
+    for (const vg of vendorGarages) {
+      const nameKey = String(vg.name || '').trim().toLowerCase();
+      if (!seenIds.has(vg.id) && (!nameKey || !seenNames.has(nameKey))) {
+        merged.push(vg);
+        seenIds.add(vg.id);
+        if (nameKey) seenNames.add(nameKey);
+      }
+    }
+
+    if (includeInactive) return merged;
+    return merged.filter(g => g.isActive !== false && g.status !== 'Inactive');
   },
 
   getGarage: async (id) => {

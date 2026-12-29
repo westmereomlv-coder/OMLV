@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import styles from './Sidebar.module.css';
 import { NAVIGATION_ITEMS } from '../../data/navigation';
 import { userService } from '../../services/userService';
-import { superAdminDataService } from '../../services/superAdminDataService';
+import { superAdminDataService, CLEARABLE_PAGE_GROUPS } from '../../services/superAdminDataService';
 import { applyMenuPreference, loadUserMenuPreference } from '../../utils/menuOrder';
 import {
   Truck,
@@ -50,6 +50,27 @@ export const Sidebar = ({
   const [dataActionBusy, setDataActionBusy] = useState('');
   const [dataProgress, setDataProgress] = useState('');
   const [dataResult, setDataResult] = useState(null);
+  const [selectedClearPageId, setSelectedClearPageId] = useState('');
+
+  const handleClearSelectedPage = async () => {
+    const group = CLEARABLE_PAGE_GROUPS.find((g) => g.id === selectedClearPageId);
+    if (!group) return;
+    if (!window.confirm(`Clear all data for:\n"${group.label}"?\n\nOther pages will NOT be affected.`)) return;
+    setDataActionBusy('page-clear');
+    setDataResult(null);
+    setDataProgress(`Clearing ${group.label}...`);
+    try {
+      const res = await superAdminDataService.clearSelectedCollections(group.collections, (msg) => setDataProgress(msg));
+      setDataResult({
+        type: 'success',
+        message: `Cleared ${res.documentsDeleted} record(s) from "${group.label}".`
+      });
+    } catch (err) {
+      setDataResult({ type: 'error', message: `Page clear failed: ${err?.message || 'Unknown error'}` });
+    } finally {
+      setDataActionBusy('');
+    }
+  };
 
   const handleClearAllData = async () => {
     const confirmText = window.prompt(
@@ -488,6 +509,61 @@ export const Sidebar = ({
                   </div>
                 </div>
               </button>
+
+              {/* Selective Page-Wise Clear */}
+              <div style={{
+                padding: '12px 14px',
+                borderRadius: '12px',
+                border: '1px solid var(--warning-border)',
+                background: 'var(--warning-light)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px'
+              }}>
+                <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--warning)' }}>
+                  Clear Single Page / Module Data
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <select
+                    value={selectedClearPageId}
+                    onChange={(e) => setSelectedClearPageId(e.target.value)}
+                    disabled={Boolean(dataActionBusy)}
+                    style={{
+                      flex: 1,
+                      minWidth: '200px',
+                      padding: '8px 10px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-color)',
+                      background: 'var(--bg-surface)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12.5px'
+                    }}
+                  >
+                    <option value="">-- Select Page / Module to Clear --</option>
+                    {CLEARABLE_PAGE_GROUPS.map((g) => (
+                      <option key={g.id} value={g.id}>{g.label}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!selectedClearPageId || Boolean(dataActionBusy)}
+                    onClick={handleClearSelectedPage}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: !selectedClearPageId || dataActionBusy ? 'var(--border-subtle)' : 'var(--warning)',
+                      color: '#fff',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: !selectedClearPageId || dataActionBusy ? 'not-allowed' : 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {dataActionBusy === 'page-clear' ? 'Clearing...' : 'Clear Selected'}
+                  </button>
+                </div>
+              </div>
 
               {/* Clear All Data */}
               <button
