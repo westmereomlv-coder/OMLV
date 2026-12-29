@@ -647,11 +647,11 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
       }
     }
 
-    const resolvedRate = bestMatch ? Number(bestMatch.rate || 0) : 0;
+    const resolvedRate = bestMatch ? Number(Number(bestMatch.rate || 0).toFixed(4)) : 0;
     const resolvedFormula = bestMatch?.formulaType || rateConfig.defaultFormulaType || 'RATE_X_KL_X_RTKM';
     const estimatedFreight = resolvedFormula === 'RATE_X_KL'
-      ? Math.round(resolvedRate * kl)
-      : Math.round(resolvedRate * kl * km);
+      ? Number((resolvedRate * kl).toFixed(4))
+      : Number((resolvedRate * kl * km).toFixed(4));
 
     return {
       freightRate: resolvedRate,
@@ -2906,8 +2906,8 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                         <span>
                           &bull; <strong>Freight Master Rate:</strong>{' '}
                           {formData.formulaType === 'RATE_X_KL'
-                            ? `₹${formData.freightRate} × ${formData.capacityKL} KL (Flat Rate)`
-                            : `₹${formData.freightRate} × ${formData.capacityKL} KL × ${formData.rtkm} RTKM`}
+                            ? `₹${Number(formData.freightRate || 0).toFixed(4)} × ${formData.capacityKL} KL (Flat Rate)`
+                            : `₹${Number(formData.freightRate || 0).toFixed(4)} × ${formData.capacityKL} KL × ${formData.rtkm} RTKM`}
                         </span>
                       </div>
                     </div>
