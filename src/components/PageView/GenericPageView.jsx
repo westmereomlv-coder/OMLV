@@ -9445,15 +9445,32 @@ export const GenericPageView = ({ pageId, config, currentUser, onUserUpdated }) 
                   <>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                       <div className={styles.formGroup}>
-                        <label className={styles.formLabel}>Staff Name *</label>
-                        <input
-                          type="text"
+                        <label className={styles.formLabel}>Staff Name (From Employee Master) *</label>
+                        <select
                           className={styles.formInput}
-                          placeholder="e.g. Sunil Kumar Behera"
                           value={formData.name || ''}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                          onChange={(e) => {
+                            const selectedName = e.target.value;
+                            const emp = (employees || []).find((em) => String(em.name || '') === selectedName);
+                            setFormData({
+                              ...formData,
+                              name: selectedName,
+                              employeeId: emp?.id || formData.employeeId || '',
+                              mobile: emp?.mobile || emp?.phone || formData.mobile || ''
+                            });
+                          }}
                           required
-                        />
+                        >
+                          <option value="">-- Select Staff from Employee Master --</option>
+                          {(employees || []).map((emp) => (
+                            <option key={emp.id || emp.name} value={emp.name}>
+                              {emp.name}{emp.designation || emp.role ? ` — ${emp.designation || emp.role}` : ''}
+                            </option>
+                          ))}
+                          {formData.name && !(employees || []).some((em) => String(em.name || '') === formData.name) && (
+                            <option value={formData.name}>{formData.name}</option>
+                          )}
+                        </select>
                       </div>
 
                       <div className={styles.formGroup}>
