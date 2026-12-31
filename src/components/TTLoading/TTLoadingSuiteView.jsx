@@ -484,9 +484,9 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
     const compPlants = exactPlants.length > 0
       ? exactPlants
       : plants.filter(p => {
-          const pCompVals = [p.companyName, p.companyId, p.companyCode].filter(Boolean).map(v => String(v).trim().toUpperCase());
-          return compTokens.length > 0 && pCompVals.some(v => compTokens.includes(v));
-        });
+        const pCompVals = [p.companyName, p.companyId, p.companyCode].filter(Boolean).map(v => String(v).trim().toUpperCase());
+        return compTokens.length > 0 && pCompVals.some(v => compTokens.includes(v));
+      });
 
     const basePlants = compPlants.length > 0 ? compPlants : (isRelianceMode ? [] : plants);
 
@@ -982,7 +982,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
           };
         });
       }
-    }).catch(() => {});
+    }).catch(() => { });
   };
 
   // Open Edit TT Loading Modal
@@ -1300,7 +1300,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
       }
       setIsModalOpen(false);
       await loadDispatches();
-      hsdBalanceService.getBalanceMap().then(m => setTtBalanceMap(m || {})).catch(() => {});
+      hsdBalanceService.getBalanceMap().then(m => setTtBalanceMap(m || {})).catch(() => { });
     } catch (err) {
       alert(`Save failed: ${err.message}`);
     } finally {
@@ -1315,13 +1315,20 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
     const supplyRtkm = Math.round(loadRtkm * 1.2);
     setSupplyFormData({
       supplyDate: new Date().toISOString().slice(0, 10),
-      supplyTo: 'Jaipur Urban Petroleum Depot (Secondary Destination)',
-      supplyRtkm,
-      isPartLoad: true,
-      supplyHsdGiven: Math.round(supplyRtkm / (loading.vehicleMileage || 3.8)),
-      freightRate: 2.15,
-      supplyTollsAllocated: 6,
-      supplyTollAmount: 1400
+      supplyTo: '',
+      supplyRtkm: 0,
+      isPartLoad: false,
+      partLoadStops: [
+        { roName: '', kl: '', rtkm: 0 },
+        { roName: '', kl: '', rtkm: 0 }
+      ],
+      supplyHsdGiven: 0,
+      supplyFuelPumpId: '',
+      supplyFuelPumpName: '',
+      supplyPpu: 89.5,
+      freightRate: 0,
+      supplyTollsAllocated: 0,
+      supplyTollAmount: 0
     });
     setIsSupplyModalOpen(true);
   };
@@ -1331,10 +1338,24 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      const validStops = supplyFormData.isPartLoad
+        ? (supplyFormData.partLoadStops || []).filter(s => s.roName || Number(s.kl) > 0).map(s => ({
+            roName: s.roName || '',
+            kl: Number(s.kl || 0),
+            rtkm: Number(s.rtkm || 0)
+          }))
+        : [];
+      const maxStopRtkm = validStops.reduce((m, s) => Math.max(m, Number(s.rtkm || 0)), 0);
+      const effectiveRtkm = Math.max(Number(supplyFormData.supplyRtkm || 0), maxStopRtkm);
+      const supplyHsdAmt = Math.round(Number(supplyFormData.supplyHsdGiven || 0) * Number(supplyFormData.supplyPpu ?? 89.5));
+
       await loadingService.addRelianceSupply(selectedLoadingForSupply.id, {
         ...supplyFormData,
-        supplyRtkm: Number(supplyFormData.supplyRtkm || 0),
-        supplyHsdGiven: Number(supplyFormData.supplyHsdGiven || 0)
+        supplyRtkm: effectiveRtkm,
+        supplyHsdGiven: Number(supplyFormData.supplyHsdGiven || 0),
+        supplyPpu: Number(supplyFormData.supplyPpu ?? 89.5),
+        supplyHsdAmt,
+        partLoadStops: validStops
       });
       alert('Reliance Extra Supply Trip attached successfully! Freight applied with highest RTKM rule.');
       setIsSupplyModalOpen(false);
@@ -1568,957 +1589,956 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
         <PageLoader message="Loading TT Loading dispatches, ROs & toll summaries..." />
       ) : (
         <>
-      {/* 1. TAB: TT LOADING DISPATCHES TABLE */}
-      {activeTab === 'loading' && (
-        <>
-          <div className={styles.toolbar} style={{ flexWrap: 'wrap', gap: '10px' }}>
-            <div className={styles.searchBox}>
-              <Search size={15} style={{ color: 'var(--text-muted)' }} />
-              <input
-                type="text"
-                placeholder="Search Invoice #, TT No, Plant, RO, Driver..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+          {/* 1. TAB: TT LOADING DISPATCHES TABLE */}
+          {activeTab === 'loading' && (
+            <>
+              <div className={styles.toolbar} style={{ flexWrap: 'wrap', gap: '10px' }}>
+                <div className={styles.searchBox}>
+                  <Search size={15} style={{ color: 'var(--text-muted)' }} />
+                  <input
+                    type="text"
+                    placeholder="Search Invoice #, TT No, Plant, RO, Driver..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
 
-            <DateRangeFilter
-              fromDate={loadFromDate}
-              toDate={loadToDate}
-              onFromChange={setLoadFromDate}
-              onToChange={setLoadToDate}
-            />
+                <DateRangeFilter
+                  fromDate={loadFromDate}
+                  toDate={loadToDate}
+                  onFromChange={setLoadFromDate}
+                  onToChange={setLoadToDate}
+                />
 
-            <div className={styles.statusFilterGroup}>
-              {['All', 'In Transit', 'Delivered', 'Completed / Shortage Booked'].map(st => (
-                <button
-                  key={st}
-                  type="button"
-                  className={`${styles.filterBtn} ${statusFilter === st ? styles.filterBtnActive : ''}`}
-                  onClick={() => setStatusFilter(st)}
-                >
-                  {st}
-                </button>
-              ))}
-            </div>
-          </div>
+                <div className={styles.statusFilterGroup}>
+                  {['All', 'In Transit', 'Delivered', 'Completed / Shortage Booked'].map(st => (
+                    <button
+                      key={st}
+                      type="button"
+                      className={`${styles.filterBtn} ${statusFilter === st ? styles.filterBtnActive : ''}`}
+                      onClick={() => setStatusFilter(st)}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-          <div className={styles.tableCard}>
-            <div className={styles.tableWrapper}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Invoice No.</th>
-                    <th>Loading Date</th>
-                    <th>Vehicle (TT No.)</th>
-                    <th>Company / Sub-Company</th>
-                    <th>From (Plant)</th>
-                    <th>To (RO Master)</th>
-                    <th>RTKM</th>
-                    <th>HSD Req / Given</th>
-                    <th>Est. Freight (₹)</th>
-                    <th>Petrol Pump</th>
-                    <th>Pump Status</th>
-                    <th>Status</th>
-                    <th style={{ textAlign: 'center' }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredLoadings.length === 0 ? (
+              <div className={styles.tableCard}>
+                <div className={styles.tableWrapper}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Invoice No.</th>
+                        <th>Loading Date</th>
+                        <th>Vehicle (TT No.)</th>
+                        <th>Company / Sub-Company</th>
+                        <th>From (Plant)</th>
+                        <th>To (RO Master)</th>
+                        <th>RTKM</th>
+                        <th>HSD Req / Given</th>
+                        <th>Est. Freight (₹)</th>
+                        <th>Petrol Pump</th>
+                        <th>Pump Status</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: 'center' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredLoadings.length === 0 ? (
+                        <tr>
+                          <td colSpan={13} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
+                            No loading dispatches found. Click <strong>"+ New TT Loading Entry"</strong> above to register a dispatch.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredLoadings.map((load) => (
+                          <tr key={load.id}>
+                            <td>
+                              <strong style={{ color: '#0284c7' }}>{load.invoiceNo}</strong>
+                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.shippingNo}</div>
+                            </td>
+                            <td style={{ whiteSpace: 'nowrap' }}>{load.loadingDate}</td>
+                            <td>
+                              <span style={{ fontWeight: '700', color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <Truck size={13} />
+                                {load.ttNumber}
+                              </span>
+                              <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
+                                {load.driverName} ({load.capacityKL} KL)
+                              </div>
+                            </td>
+                            <td>
+                              <span style={{ fontWeight: '600' }}>{load.company}</span>
+                              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.subCompany}</div>
+                            </td>
+                            <td>
+                              <div style={{ maxWidth: '180px', fontSize: '12px' }}>
+                                {load.fromPlantName || load.fromPlantCode}
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ maxWidth: '180px', fontSize: '12px' }}>
+                                {load.toRoName || load.toRoCode}
+                              </div>
+                            </td>
+                            <td style={{ fontWeight: '700' }}>{load.rtkm} km</td>
+                            <td>
+                              <div style={{ fontSize: '12px' }}>
+                                Req: <strong>{load.hsdReq} L</strong>
+                              </div>
+                              <div style={{ fontSize: '11px', color: '#059669' }}>
+                                Given: <strong>{load.hsdGiven} L</strong> (₹ {Number(load.hsdAmt || 0).toLocaleString('en-IN')})
+                              </div>
+                              {(Number(load.openingFuelBalanceUsed || 0) > 0 || Number(load.closingFuelBalance || 0) > 0) && (
+                                <div style={{ fontSize: '10.5px', color: '#0284c7', marginTop: '2px', fontWeight: '700' }}>
+                                  Bal: {Number(load.openingFuelBalanceUsed || 0)}L → {Number(load.closingFuelBalance || 0)}L
+                                </div>
+                              )}
+                            </td>
+                            <td style={{ fontWeight: '800', color: '#059669' }}>
+                              ₹ {Number(load.estimatedFreight || 0).toLocaleString('en-IN')}
+                            </td>
+                            <td>
+                              <div style={{ fontWeight: '600', fontSize: '12px', color: 'var(--text-primary)' }}>
+                                {load.fuelPumpName || '-'}
+                              </div>
+                              <div style={{ fontSize: '11px', color: '#b45309', marginTop: '2px' }}>
+                                Rate: ₹ {Number(load.ppu || 89.50).toFixed(2)}/L
+                              </div>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                {(!load.fuelIndentStatus || load.fuelIndentStatus === 'Pending' || load.fuelIndentStatus === 'Pending Fuel Fill') && (
+                                  <span style={{
+                                    background: '#fff7ed',
+                                    color: '#c2410c',
+                                    border: '1px solid #fed7aa',
+                                    padding: '2px 7px',
+                                    borderRadius: '5px',
+                                    fontSize: '11px',
+                                    fontWeight: '700',
+                                    width: 'fit-content',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '3px'
+                                  }}>
+                                    <Clock size={10} />
+                                    <span>Pending Fill</span>
+                                  </span>
+                                )}
+                                {(load.fuelIndentStatus === 'Accepted' || load.fuelIndentStatus === 'Approved & Filled') && (
+                                  <span style={{
+                                    background: '#f0fdf4',
+                                    color: '#15803d',
+                                    border: '1px solid #bbf7d0',
+                                    padding: '2px 7px',
+                                    borderRadius: '5px',
+                                    fontSize: '11px',
+                                    fontWeight: '700',
+                                    width: 'fit-content',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '3px'
+                                  }}>
+                                    <CheckCircle2 size={10} />
+                                    <span>Accepted</span>
+                                  </span>
+                                )}
+                                {load.fuelIndentStatus === 'Rejected' && (
+                                  <div>
+                                    <span style={{
+                                      background: '#fef2f2',
+                                      color: '#b91c1c',
+                                      border: '1px solid #fecaca',
+                                      padding: '2px 7px',
+                                      borderRadius: '5px',
+                                      fontSize: '11px',
+                                      fontWeight: '700',
+                                      width: 'fit-content',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '3px'
+                                    }}>
+                                      <AlertCircle size={10} />
+                                      <span>Rejected</span>
+                                    </span>
+                                    {load.rejectionReason && (
+                                      <div style={{ fontSize: '10.5px', color: '#b91c1c', marginTop: '2px', maxWidth: '140px', lineHeight: 1.2 }} title={load.rejectionReason}>
+                                        {load.rejectionReason}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+
+                                {/* Super Admin Status Override Dropdown */}
+                                <select
+                                  value={
+                                    load.fuelIndentStatus === 'Accepted' || load.fuelIndentStatus === 'Approved & Filled'
+                                      ? 'Accepted'
+                                      : load.fuelIndentStatus === 'Rejected'
+                                        ? 'Rejected'
+                                        : 'Pending'
+                                  }
+                                  onChange={(e) => handleSuperAdminStatusOverride(load, e.target.value)}
+                                  style={{
+                                    fontSize: '10.5px',
+                                    padding: '2px 4px',
+                                    borderRadius: '4px',
+                                    border: '1px solid var(--border-color)',
+                                    background: 'var(--bg-app)',
+                                    cursor: 'pointer',
+                                    fontWeight: '600'
+                                  }}
+                                  title="Super Admin Override: Click to change pump indent status"
+                                >
+                                  <option value="Pending">Admin: Set Pending</option>
+                                  <option value="Accepted">Admin: Set Accepted</option>
+                                  <option value="Rejected">Admin: Set Rejected</option>
+                                </select>
+                              </div>
+                            </td>
+                            <td>
+                              <span className={`${styles.badge} ${load.status === 'Completed / Shortage Booked'
+                                  ? styles.badgeCompleted
+                                  : load.status === 'Delivered'
+                                    ? styles.badgeDelivered
+                                    : styles.badgeInTransit
+                                }`}>
+                                {load.status}
+                              </span>
+                              {load.supplyTrip && (
+                                <div style={{ marginTop: '4px' }}>
+                                  <span style={{ background: '#fef3c7', color: '#b45309', padding: '1px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '700' }}>
+                                    + Reliance Supply Attached
+                                  </span>
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              <div className={styles.actionGroup} style={{ justifyContent: 'center' }}>
+                                <button
+                                  type="button"
+                                  className={styles.actionBtn}
+                                  onClick={() => setViewingManifest(load)}
+                                  title="View & Print Trip Manifest"
+                                >
+                                  <Printer size={13} />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className={styles.actionBtn}
+                                  onClick={() => handleOpenEditModal(load)}
+                                  title="Edit Loading Dispatch Details"
+                                >
+                                  <Edit2 size={13} />
+                                </button>
+
+                                {(isRelianceMode || isRelianceLoadingRecord(load)) && !load.supplyTrip && (
+                                  <button
+                                    type="button"
+                                    className={`${styles.actionBtn} ${styles.actionBtnSuccess}`}
+                                    onClick={() => handleOpenSupplyModal(load)}
+                                    title="Attach Reliance Supply Trip (Highest RTKM Freight)"
+                                  >
+                                    <CornerDownRight size={13} />
+                                    <span>+ Supply</span>
+                                  </button>
+                                )}
+
+                                {!load.shortageBooked ? (
+                                  <button
+                                    type="button"
+                                    className={styles.actionBtn}
+                                    onClick={() => handleOpenShortageModal(load)}
+                                    title="Book Decantation / Transit Shortage"
+                                  >
+                                    <Scale size={13} />
+                                    <span>Shortage</span>
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className={styles.actionBtn}
+                                    onClick={() => handleOpenShortageModal(load)}
+                                    title="View Booked Shortage"
+                                  >
+                                    <CheckCircle2 size={13} style={{ color: '#16a34a' }} />
+                                    <span>Loss Info</span>
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className={styles.actionBtn}
+                                  style={{ color: '#dc2626', borderColor: '#fecaca' }}
+                                  onClick={async () => {
+                                    if (!window.confirm(`Delete TT Loading dispatch "${load.invoiceNo || load.ttNumber || load.id}"?`)) return;
+                                    try {
+                                      if (loadingService.deleteLoading) {
+                                        await loadingService.deleteLoading(load.id);
+                                      }
+                                      await loadAllData();
+                                    } catch (err) {
+                                      alert(`Failed to delete: ${err.message}`);
+                                    }
+                                  }}
+                                  title="Delete TT Loading Dispatch"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* 2. TAB: RELIANCE TT SUPPLY (Special Section from PDF Page 6) */}
+          {activeTab === 'supply' && (
+            <div className={styles.tableCard}>
+              <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
+                    Reliance Petroleum TT Supply Operations (PDF Page 6)
+                  </h3>
+                  <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
+                    Dynamic chained multi-leg routing: Loads from initial depot, transfers from previous destination to new supply depot, and applies the <strong>highest RTKM rule</strong> for freight.
+                  </p>
+                </div>
+                <DateRangeFilter
+                  fromDate={supplyFromDate}
+                  toDate={supplyToDate}
+                  onFromChange={setSupplyFromDate}
+                  onToChange={setSupplyToDate}
+                />
+              </div>
+
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
+                  <thead>
                     <tr>
-                      <td colSpan={13} style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
-                        No loading dispatches found. Click <strong>"+ New TT Loading Entry"</strong> above to register a dispatch.
-                      </td>
+                      <th>Original Load Invoice</th>
+                      <th>TT No.</th>
+                      <th>Chained Route (Load &bull; Supply)</th>
+                      <th>Load RTKM</th>
+                      <th>Supply RTKM</th>
+                      <th>Highest RTKM Rule</th>
+                      <th>Supply HSD Given</th>
+                      <th>Supply Freight (₹)</th>
+                      <th>Status</th>
+                      <th style={{ textAlign: 'center' }}>Actions</th>
                     </tr>
-                  ) : (
-                    filteredLoadings.map((load) => (
+                  </thead>
+                  <tbody>
+                    {loadings.filter(l => (isRelianceMode || isRelianceLoadingRecord(l)) && isDateInRange(l.loadingDate || l.dispatchDate || l.createdAt, supplyFromDate, supplyToDate)).map(load => (
                       <tr key={load.id}>
                         <td>
                           <strong style={{ color: '#0284c7' }}>{load.invoiceNo}</strong>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.shippingNo}</div>
-                        </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{load.loadingDate}</td>
-                        <td>
-                          <span style={{ fontWeight: '700', color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                            <Truck size={13} />
-                            {load.ttNumber}
-                          </span>
-                          <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                            {load.driverName} ({load.capacityKL} KL)
-                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.loadingDate}</div>
                         </td>
                         <td>
-                          <span style={{ fontWeight: '600' }}>{load.company}</span>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.subCompany}</div>
+                          <strong>{load.ttNumber}</strong>
                         </td>
                         <td>
-                          <div style={{ maxWidth: '180px', fontSize: '12px' }}>
-                            {load.fromPlantName || load.fromPlantCode}
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ maxWidth: '180px', fontSize: '12px' }}>
-                            {load.toRoName || load.toRoCode}
-                          </div>
-                        </td>
-                        <td style={{ fontWeight: '700' }}>{load.rtkm} km</td>
-                        <td>
-                          <div style={{ fontSize: '12px' }}>
-                            Req: <strong>{load.hsdReq} L</strong>
-                          </div>
-                          <div style={{ fontSize: '11px', color: '#059669' }}>
-                            Given: <strong>{load.hsdGiven} L</strong> (₹ {Number(load.hsdAmt || 0).toLocaleString('en-IN')})
-                          </div>
-                          {(Number(load.openingFuelBalanceUsed || 0) > 0 || Number(load.closingFuelBalance || 0) > 0) && (
-                            <div style={{ fontSize: '10.5px', color: '#0284c7', marginTop: '2px', fontWeight: '700' }}>
-                              Bal: {Number(load.openingFuelBalanceUsed || 0)}L → {Number(load.closingFuelBalance || 0)}L
-                            </div>
-                          )}
-                        </td>
-                        <td style={{ fontWeight: '800', color: '#059669' }}>
-                          ₹ {Number(load.estimatedFreight || 0).toLocaleString('en-IN')}
-                        </td>
-                        <td>
-                          <div style={{ fontWeight: '600', fontSize: '12px', color: 'var(--text-primary)' }}>
-                            {load.fuelPumpName || '-'}
-                          </div>
-                          <div style={{ fontSize: '11px', color: '#b45309', marginTop: '2px' }}>
-                            Rate: ₹ {Number(load.ppu || 89.50).toFixed(2)}/L
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            {(!load.fuelIndentStatus || load.fuelIndentStatus === 'Pending' || load.fuelIndentStatus === 'Pending Fuel Fill') && (
-                              <span style={{
-                                background: '#fff7ed',
-                                color: '#c2410c',
-                                border: '1px solid #fed7aa',
-                                padding: '2px 7px',
-                                borderRadius: '5px',
-                                fontSize: '11px',
-                                fontWeight: '700',
-                                width: 'fit-content',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px'
-                              }}>
-                                <Clock size={10} />
-                                <span>Pending Fill</span>
-                              </span>
-                            )}
-                            {(load.fuelIndentStatus === 'Accepted' || load.fuelIndentStatus === 'Approved & Filled') && (
-                              <span style={{
-                                background: '#f0fdf4',
-                                color: '#15803d',
-                                border: '1px solid #bbf7d0',
-                                padding: '2px 7px',
-                                borderRadius: '5px',
-                                fontSize: '11px',
-                                fontWeight: '700',
-                                width: 'fit-content',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '3px'
-                              }}>
-                                <CheckCircle2 size={10} />
-                                <span>Accepted</span>
-                              </span>
-                            )}
-                            {load.fuelIndentStatus === 'Rejected' && (
-                              <div>
-                                <span style={{
-                                  background: '#fef2f2',
-                                  color: '#b91c1c',
-                                  border: '1px solid #fecaca',
-                                  padding: '2px 7px',
-                                  borderRadius: '5px',
-                                  fontSize: '11px',
-                                  fontWeight: '700',
-                                  width: 'fit-content',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px'
-                                }}>
-                                  <AlertCircle size={10} />
-                                  <span>Rejected</span>
-                                </span>
-                                {load.rejectionReason && (
-                                  <div style={{ fontSize: '10.5px', color: '#b91c1c', marginTop: '2px', maxWidth: '140px', lineHeight: 1.2 }} title={load.rejectionReason}>
-                                    {load.rejectionReason}
-                                  </div>
-                                )}
+                          <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
+                            <div><strong>Leg 1 (Load):</strong> {load.fromPlantName} &rarr; {load.toRoName}</div>
+                            {load.supplyTrip ? (
+                              <div style={{ color: '#4f46e5', marginTop: '3px' }}>
+                                <strong>Leg 2 (Supply):</strong> {load.supplyTrip.supplyFrom} &rarr; <strong>{load.supplyTrip.supplyTo}</strong>
                               </div>
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>No supply trip attached yet</span>
                             )}
-
-                            {/* Super Admin Status Override Dropdown */}
-                            <select
-                              value={
-                                load.fuelIndentStatus === 'Accepted' || load.fuelIndentStatus === 'Approved & Filled'
-                                  ? 'Accepted'
-                                  : load.fuelIndentStatus === 'Rejected'
-                                  ? 'Rejected'
-                                  : 'Pending'
-                              }
-                              onChange={(e) => handleSuperAdminStatusOverride(load, e.target.value)}
-                              style={{
-                                fontSize: '10.5px',
-                                padding: '2px 4px',
-                                borderRadius: '4px',
-                                border: '1px solid var(--border-color)',
-                                background: 'var(--bg-app)',
-                                cursor: 'pointer',
-                                fontWeight: '600'
-                              }}
-                              title="Super Admin Override: Click to change pump indent status"
-                            >
-                              <option value="Pending">Admin: Set Pending</option>
-                              <option value="Accepted">Admin: Set Accepted</option>
-                              <option value="Rejected">Admin: Set Rejected</option>
-                            </select>
                           </div>
                         </td>
+                        <td>{load.rtkm} km</td>
+                        <td>{load.supplyTrip?.supplyRtkm ? `${load.supplyTrip.supplyRtkm} km` : '-'}</td>
                         <td>
-                          <span className={`${styles.badge} ${
-                            load.status === 'Completed / Shortage Booked'
-                              ? styles.badgeCompleted
-                              : load.status === 'Delivered'
-                              ? styles.badgeDelivered
-                              : styles.badgeInTransit
-                          }`}>
-                            {load.status}
-                          </span>
-                          {load.supplyTrip && (
-                            <div style={{ marginTop: '4px' }}>
-                              <span style={{ background: '#fef3c7', color: '#b45309', padding: '1px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '700' }}>
-                                + Reliance Supply Attached
-                              </span>
-                            </div>
+                          {load.supplyTrip ? (
+                            <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 8px', borderRadius: '6px', fontWeight: '800', fontSize: '12px' }}>
+                              {load.supplyTrip.highestRtkmApplied} km (Highest Applied)
+                            </span>
+                          ) : (
+                            '-'
                           )}
                         </td>
+                        <td>{load.supplyTrip?.supplyHsdGiven ? `${load.supplyTrip.supplyHsdGiven} L` : '-'}</td>
+                        <td style={{ fontWeight: '800', color: '#059669' }}>
+                          {load.supplyTrip?.supplyEstimatedFreight ? `₹ ${Number(load.supplyTrip.supplyEstimatedFreight).toLocaleString('en-IN')}` : '-'}
+                        </td>
                         <td>
-                          <div className={styles.actionGroup} style={{ justifyContent: 'center' }}>
+                          <span className={`${styles.badge} ${load.supplyTrip ? styles.badgeCompleted : styles.badgeDelivered}`}>
+                            {load.supplyTrip ? 'Supply Attached' : 'Awaiting Supply Leg'}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'center' }}>
+                          {!load.supplyTrip ? (
+                            <button
+                              type="button"
+                              className={`${styles.actionBtn} ${styles.actionBtnSuccess}`}
+                              onClick={() => handleOpenSupplyModal(load)}
+                            >
+                              <Plus size={13} />
+                              <span>Attach Supply Leg</span>
+                            </button>
+                          ) : (
                             <button
                               type="button"
                               className={styles.actionBtn}
                               onClick={() => setViewingManifest(load)}
-                              title="View & Print Trip Manifest"
                             >
                               <Printer size={13} />
+                              <span>View Chained Slip</span>
                             </button>
-
-                            <button
-                              type="button"
-                              className={styles.actionBtn}
-                              onClick={() => handleOpenEditModal(load)}
-                              title="Edit Loading Dispatch Details"
-                            >
-                              <Edit2 size={13} />
-                            </button>
-
-                            {(isRelianceMode || isRelianceLoadingRecord(load)) && !load.supplyTrip && (
-                              <button
-                                type="button"
-                                className={`${styles.actionBtn} ${styles.actionBtnSuccess}`}
-                                onClick={() => handleOpenSupplyModal(load)}
-                                title="Attach Reliance Supply Trip (Highest RTKM Freight)"
-                              >
-                                <CornerDownRight size={13} />
-                                <span>+ Supply</span>
-                              </button>
-                            )}
-
-                            {!load.shortageBooked ? (
-                              <button
-                                type="button"
-                                className={styles.actionBtn}
-                                onClick={() => handleOpenShortageModal(load)}
-                                title="Book Decantation / Transit Shortage"
-                              >
-                                <Scale size={13} />
-                                <span>Shortage</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                className={styles.actionBtn}
-                                onClick={() => handleOpenShortageModal(load)}
-                                title="View Booked Shortage"
-                              >
-                                <CheckCircle2 size={13} style={{ color: '#16a34a' }} />
-                                <span>Loss Info</span>
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className={styles.actionBtn}
-                              style={{ color: '#dc2626', borderColor: '#fecaca' }}
-                              onClick={async () => {
-                                if (!window.confirm(`Delete TT Loading dispatch "${load.invoiceNo || load.ttNumber || load.id}"?`)) return;
-                                try {
-                                  if (loadingService.deleteLoading) {
-                                    await loadingService.deleteLoading(load.id);
-                                  }
-                                  await loadAllData();
-                                } catch (err) {
-                                  alert(`Failed to delete: ${err.message}`);
-                                }
-                              }}
-                              title="Delete TT Loading Dispatch"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
+                          )}
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          )}
 
-      {/* 2. TAB: RELIANCE TT SUPPLY (Special Section from PDF Page 6) */}
-      {activeTab === 'supply' && (
-        <div className={styles.tableCard}>
-          <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <div>
-              <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                Reliance Petroleum TT Supply Operations (PDF Page 6)
-              </h3>
-              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
-                Dynamic chained multi-leg routing: Loads from initial depot, transfers from previous destination to new supply depot, and applies the <strong>highest RTKM rule</strong> for freight.
-              </p>
-            </div>
-            <DateRangeFilter
-              fromDate={supplyFromDate}
-              toDate={supplyToDate}
-              onFromChange={setSupplyFromDate}
-              onToChange={setSupplyToDate}
-            />
-          </div>
-
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Original Load Invoice</th>
-                  <th>TT No.</th>
-                  <th>Chained Route (Load &bull; Supply)</th>
-                  <th>Load RTKM</th>
-                  <th>Supply RTKM</th>
-                  <th>Highest RTKM Rule</th>
-                  <th>Supply HSD Given</th>
-                  <th>Supply Freight (₹)</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: 'center' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loadings.filter(l => (isRelianceMode || isRelianceLoadingRecord(l)) && isDateInRange(l.loadingDate || l.dispatchDate || l.createdAt, supplyFromDate, supplyToDate)).map(load => (
-                  <tr key={load.id}>
-                    <td>
-                      <strong style={{ color: '#0284c7' }}>{load.invoiceNo}</strong>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.loadingDate}</div>
-                    </td>
-                    <td>
-                      <strong>{load.ttNumber}</strong>
-                    </td>
-                    <td>
-                      <div style={{ fontSize: '12px', lineHeight: 1.4 }}>
-                        <div><strong>Leg 1 (Load):</strong> {load.fromPlantName} &rarr; {load.toRoName}</div>
-                        {load.supplyTrip ? (
-                          <div style={{ color: '#4f46e5', marginTop: '3px' }}>
-                            <strong>Leg 2 (Supply):</strong> {load.supplyTrip.supplyFrom} &rarr; <strong>{load.supplyTrip.supplyTo}</strong>
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>No supply trip attached yet</span>
-                        )}
-                      </div>
-                    </td>
-                    <td>{load.rtkm} km</td>
-                    <td>{load.supplyTrip?.supplyRtkm ? `${load.supplyTrip.supplyRtkm} km` : '-'}</td>
-                    <td>
-                      {load.supplyTrip ? (
-                        <span style={{ background: '#dcfce7', color: '#15803d', padding: '3px 8px', borderRadius: '6px', fontWeight: '800', fontSize: '12px' }}>
-                          {load.supplyTrip.highestRtkmApplied} km (Highest Applied)
-                        </span>
-                      ) : (
-                        '-'
-                      )}
-                    </td>
-                    <td>{load.supplyTrip?.supplyHsdGiven ? `${load.supplyTrip.supplyHsdGiven} L` : '-'}</td>
-                    <td style={{ fontWeight: '800', color: '#059669' }}>
-                      {load.supplyTrip?.supplyEstimatedFreight ? `₹ ${Number(load.supplyTrip.supplyEstimatedFreight).toLocaleString('en-IN')}` : '-'}
-                    </td>
-                    <td>
-                      <span className={`${styles.badge} ${load.supplyTrip ? styles.badgeCompleted : styles.badgeDelivered}`}>
-                        {load.supplyTrip ? 'Supply Attached' : 'Awaiting Supply Leg'}
-                      </span>
-                    </td>
-                    <td style={{ textAlign: 'center' }}>
-                      {!load.supplyTrip ? (
-                        <button
-                          type="button"
-                          className={`${styles.actionBtn} ${styles.actionBtnSuccess}`}
-                          onClick={() => handleOpenSupplyModal(load)}
-                        >
-                          <Plus size={13} />
-                          <span>Attach Supply Leg</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className={styles.actionBtn}
-                          onClick={() => setViewingManifest(load)}
-                        >
-                          <Printer size={13} />
-                          <span>View Chained Slip</span>
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* 3. TAB: TRIP DETAILS & BOOK SHORTAGE (PDF Page 5 & 6) */}
-      {activeTab === 'shortage' && (
-        <div className={styles.tableCard}>
-          <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <div>
-              <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                TT Loading Report & Book Shortage Audit (PDF Page 5 & 6)
-              </h3>
-              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
-                Audit decantation and highway evaporation shortages for HSD & MS. Marking a trip as "End Trip" automatically syncs completed revenues and net profit into the Executive Dashboard.
-              </p>
-            </div>
-            <DateRangeFilter
-              fromDate={shortageFromDate}
-              toDate={shortageToDate}
-              onFromChange={setShortageFromDate}
-              onToChange={setShortageToDate}
-            />
-          </div>
-
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Trip Invoice #</th>
-                  <th>Vehicle (TT No.)</th>
-                  <th>Route</th>
-                  <th>HSD Loss (L &bull; ₹)</th>
-                  <th>MS Loss (L &bull; ₹)</th>
-                  <th>Reliance Supply Loss</th>
-                  <th>Total Loss Value (₹)</th>
-                  <th>Unloading Date</th>
-                  <th>Trip Status</th>
-                  <th style={{ textAlign: 'center' }}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loadings.filter(l => isDateInRange(l.shortageDetails?.unloadingDate || l.loadingDate || l.dispatchDate || l.createdAt, shortageFromDate, shortageToDate)).map(load => {
-                  const s = load.shortageDetails || {};
-                  return (
-                    <tr key={load.id}>
-                      <td>
-                        <strong>{load.invoiceNo}</strong>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.company}</div>
-                      </td>
-                      <td>
-                        <strong>{load.ttNumber}</strong>
-                        <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{load.driverName}</div>
-                      </td>
-                      <td>
-                        <div style={{ fontSize: '12px' }}>
-                          {load.fromPlantName} &rarr; {load.toRoName}
-                        </div>
-                      </td>
-                      <td>
-                        {load.shortageBooked ? (
-                          <div>
-                            <strong>{s.hsdLossLtr || 0} L</strong>
-                            <div style={{ fontSize: '11px', color: '#b91c1c' }}>₹ {Number(s.hsdLossAmt || 0).toLocaleString('en-IN')}</div>
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)' }}>Pending audit</span>
-                        )}
-                      </td>
-                      <td>
-                        {load.shortageBooked ? (
-                          <div>
-                            <strong>{s.msLossLtr || 0} L</strong>
-                            <div style={{ fontSize: '11px', color: '#b91c1c' }}>₹ {Number(s.msLossAmt || 0).toLocaleString('en-IN')}</div>
-                          </div>
-                        ) : (
-                          <span style={{ color: 'var(--text-muted)' }}>Pending audit</span>
-                        )}
-                      </td>
-                      <td>
-                        {load.company === 'RELIANCE' && load.supplyTrip ? (
-                          load.shortageBooked ? (
-                            <div style={{ fontSize: '11px' }}>
-                              Supply HSD: {s.supplyHsdLossLtr || 0} L &bull; MS: {s.supplyMsLossLtr || 0} L
-                            </div>
-                          ) : (
-                            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Chained supply audit</span>
-                          )
-                        ) : (
-                          '-'
-                        )}
-                      </td>
-                      <td style={{ fontWeight: '800', color: load.shortageBooked ? '#b91c1c' : 'var(--text-muted)' }}>
-                        {load.shortageBooked ? `₹ ${Number(s.totalLossAmt || 0).toLocaleString('en-IN')}` : '₹ 0.00'}
-                      </td>
-                      <td>{load.unloadingDate || s.unloadingDate || '-'}</td>
-                      <td>
-                        <span className={`${styles.badge} ${load.shortageBooked ? styles.badgeCompleted : styles.badgeInTransit}`}>
-                          {load.shortageBooked ? 'Trip Ended (Synced)' : 'In Transit'}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'center' }}>
-                        <button
-                          type="button"
-                          className={`${styles.actionBtn} ${load.shortageBooked ? '' : styles.actionBtnSuccess}`}
-                          onClick={() => handleOpenShortageModal(load)}
-                        >
-                          <Scale size={13} />
-                          <span>{load.shortageBooked ? 'Edit Shortage' : 'Audit & End Trip'}</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* 4. TAB: TOLL MANAGEMENT & CHECK (PDF Page 5 & 7) */}
-      {activeTab === 'toll' && (() => {
-        const vehicleTrips = (tollSummary?.trips || []).filter(t => !selectedTollTT || (t.ttNumber || '').toUpperCase() === selectedTollTT.toUpperCase());
-        // Dynamic decremental allocator:
-        const totalAllocated = vehicleTrips.reduce((sum, tr) => sum + Number(tollAllocationMap[tr.id] !== undefined ? tollAllocationMap[tr.id] : (tr.tollsAllocated || 10)), 0);
-        const remainingTolls = Math.max(0, Number(totalMonthlyFASTagTolls || 0) - totalAllocated);
-
-        // Toll Check amounts
-        const avgTollRate = 225; // Standard FASTag fee per plaza
-        const vehicleTollPaid = totalAllocated * avgTollRate;
-        const omcCoveredRate = 185; // Company toll allowance
-        const omcTollPaid = totalAllocated * omcCoveredRate;
-        const tollClaimable = Math.max(0, vehicleTollPaid - omcTollPaid);
-
-        return (
-          <div className={styles.tableCard}>
-            <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+          {/* 3. TAB: TRIP DETAILS & BOOK SHORTAGE (PDF Page 5 & 6) */}
+          {activeTab === 'shortage' && (
+            <div className={styles.tableCard}>
+              <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                    Toll Check & Dynamic Fastag Allocation (PDF Page 5 & 7)
+                    TT Loading Report & Book Shortage Audit (PDF Page 5 & 6)
                   </h3>
                   <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
-                    Select vehicle and month (data fetched from Toll Master 2.9). Assign tolls per trip with automatic decremental remaining counter and complete undo support.
+                    Audit decantation and highway evaporation shortages for HSD & MS. Marking a trip as "End Trip" automatically syncs completed revenues and net profit into the Executive Dashboard.
                   </p>
                 </div>
-
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <select
-                    className={styles.formInput}
-                    value={selectedTollTT}
-                    onChange={(e) => handleTollTTChange(e.target.value)}
-                    style={{ minWidth: '180px', fontWeight: '700' }}
-                  >
-                    {activeTTs.map(t => (
-                      <option key={t.id} value={t.ttNumber}>{t.ttNumber} ({t.manufacturer || 'TT'})</option>
-                    ))}
-                  </select>
-
-                  <input
-                    type="month"
-                    className={styles.formInput}
-                    value={selectedTollMonth}
-                    onChange={(e) => {
-                      setSelectedTollMonth(e.target.value);
-                      loadingService.listTollSummary(selectedTollTT, e.target.value).then(setTollSummary);
-                    }}
-                  />
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--bg-surface)', padding: '4px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
-                    <span style={{ fontSize: '12px', fontWeight: '700' }}>Month Toll Pool:</span>
-                    <input
-                      type="number"
-                      placeholder="e.g. 50"
-                      value={totalMonthlyFASTagTolls}
-                      onChange={(e) => setTotalMonthlyFASTagTolls(sanitizeNumericInput(e.target.value))}
-                      style={{ width: '55px', padding: '4px 6px', fontWeight: '800', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px' }}
-                      title="Total FASTag tolls logged for this TT in Toll Master 2.9"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ padding: '20px 24px' }}>
-              {/* Decremental Remaining Counter Banner (Matching prompt example: 50 total -> 12 Trip 1 -> 38 remain -> Trip 2) */}
-              <div style={{
-                background: remainingTolls > 0 ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : '#fee2e2',
-                border: `1px solid ${remainingTolls > 0 ? '#bbf7d0' : '#fca5a5'}`,
-                borderRadius: '12px',
-                padding: '16px 20px',
-                marginBottom: '20px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '12px'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                  <div style={{
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '10px',
-                    background: remainingTolls > 0 ? '#16a34a' : '#dc2626',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: '900',
-                    fontSize: '18px'
-                  }}>
-                    {remainingTolls}
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '14px', fontWeight: '800', color: remainingTolls > 0 ? '#166534' : '#991b1b' }}>
-                      {remainingTolls > 0 ? `${remainingTolls} FASTag Tolls Remaining for Subsequent Trips` : 'All Monthly FASTag Tolls Fully Allocated'}
-                    </div>
-                    <div style={{ fontSize: '12px', color: remainingTolls > 0 ? '#15803d' : '#b91c1c' }}>
-                      Pool: {totalMonthlyFASTagTolls} total monthly tolls &bull; {totalAllocated} allocated across {vehicleTrips.length} trips &bull; Active dispatches for {selectedTollTT} ({selectedTollMonth})
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className={styles.actionBtn}
-                  onClick={() => {
-                    setTollAllocationMap({});
-                    setOmcClaimSubmitted(false);
-                  }}
-                  title="Reset all trip toll allocations to zero"
-                >
-                  <RotateCcw size={13} />
-                  <span>Reset All Allocations</span>
-                </button>
+                <DateRangeFilter
+                  fromDate={shortageFromDate}
+                  toDate={shortageToDate}
+                  onFromChange={setShortageFromDate}
+                  onToChange={setShortageToDate}
+                />
               </div>
 
-              {/* Trip Allocation Table with Checkbox / Stepper and Undo format */}
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th>Trip Reference</th>
-                    <th>Chained Route (From &bull; To)</th>
-                    <th>Allocated Tolls</th>
-                    <th>Trip Toll Value (₹)</th>
-                    <th>Remaining After This Trip</th>
-                    <th style={{ textAlign: 'center' }}>Undo / Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {vehicleTrips.length === 0 ? (
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
+                  <thead>
                     <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
-                        No loading trips found for vehicle <strong>{selectedTollTT}</strong> in month <strong>{selectedTollMonth}</strong>.
-                      </td>
+                      <th>Trip Invoice #</th>
+                      <th>Vehicle (TT No.)</th>
+                      <th>Route</th>
+                      <th>HSD Loss (L &bull; ₹)</th>
+                      <th>MS Loss (L &bull; ₹)</th>
+                      <th>Reliance Supply Loss</th>
+                      <th>Total Loss Value (₹)</th>
+                      <th>Unloading Date</th>
+                      <th>Trip Status</th>
+                      <th style={{ textAlign: 'center' }}>Actions</th>
                     </tr>
-                  ) : (
-                    vehicleTrips.map((tr, idx) => {
-                      const allocated = tollAllocationMap[tr.id] !== undefined ? tollAllocationMap[tr.id] : (tr.tollsAllocated || 10);
-                      const tripVal = Number(allocated || 0) * avgTollRate;
-                      // Calculate cumulative remaining up to this trip
-                      let cumulativeAllocated = 0;
-                      for (let i = 0; i <= idx; i++) {
-                        const curId = vehicleTrips[i].id;
-                        cumulativeAllocated += Number(tollAllocationMap[curId] !== undefined ? tollAllocationMap[curId] : (vehicleTrips[i].tollsAllocated || 10));
-                      }
-                      const remainAfterTrip = Math.max(0, Number(totalMonthlyFASTagTolls || 0) - cumulativeAllocated);
-
+                  </thead>
+                  <tbody>
+                    {loadings.filter(l => isDateInRange(l.shortageDetails?.unloadingDate || l.loadingDate || l.dispatchDate || l.createdAt, shortageFromDate, shortageToDate)).map(load => {
+                      const s = load.shortageDetails || {};
                       return (
-                        <tr key={tr.id || idx}>
+                        <tr key={load.id}>
                           <td>
-                            <strong style={{ color: '#0284c7' }}>{tr.invoiceNo}</strong>
-                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{tr.loadingDate} &bull; {tr.company}</div>
+                            <strong>{load.invoiceNo}</strong>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.company}</div>
+                          </td>
+                          <td>
+                            <strong>{load.ttNumber}</strong>
+                            <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{load.driverName}</div>
                           </td>
                           <td>
                             <div style={{ fontSize: '12px' }}>
-                              <strong>Trip {idx + 1}:</strong> {tr.fromPlantName} &rarr; <strong>{tr.toRoName}</strong> ({tr.rtkm} km)
-                              {tr.supplyTrip && (
-                                <div style={{ color: '#4f46e5', fontSize: '11px', marginTop: '2px' }}>
-                                  + Supply Leg: {tr.supplyTrip.supplyFrom} &rarr; {tr.supplyTrip.supplyTo} ({tr.supplyTrip.supplyRtkm} km)
+                              {load.fromPlantName} &rarr; {load.toRoName}
+                            </div>
+                          </td>
+                          <td>
+                            {load.shortageBooked ? (
+                              <div>
+                                <strong>{s.hsdLossLtr || 0} L</strong>
+                                <div style={{ fontSize: '11px', color: '#b91c1c' }}>₹ {Number(s.hsdLossAmt || 0).toLocaleString('en-IN')}</div>
+                              </div>
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)' }}>Pending audit</span>
+                            )}
+                          </td>
+                          <td>
+                            {load.shortageBooked ? (
+                              <div>
+                                <strong>{s.msLossLtr || 0} L</strong>
+                                <div style={{ fontSize: '11px', color: '#b91c1c' }}>₹ {Number(s.msLossAmt || 0).toLocaleString('en-IN')}</div>
+                              </div>
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)' }}>Pending audit</span>
+                            )}
+                          </td>
+                          <td>
+                            {load.company === 'RELIANCE' && load.supplyTrip ? (
+                              load.shortageBooked ? (
+                                <div style={{ fontSize: '11px' }}>
+                                  Supply HSD: {s.supplyHsdLossLtr || 0} L &bull; MS: {s.supplyMsLossLtr || 0} L
                                 </div>
-                              )}
-                            </div>
+                              ) : (
+                                <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Chained supply audit</span>
+                              )
+                            ) : (
+                              '-'
+                            )}
                           </td>
+                          <td style={{ fontWeight: '800', color: load.shortageBooked ? '#b91c1c' : 'var(--text-muted)' }}>
+                            {load.shortageBooked ? `₹ ${Number(s.totalLossAmt || 0).toLocaleString('en-IN')}` : '₹ 0.00'}
+                          </td>
+                          <td>{load.unloadingDate || s.unloadingDate || '-'}</td>
                           <td>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <input
-                                type="number"
-                                min="0"
-                                max={totalMonthlyFASTagTolls || undefined}
-                                value={allocated}
-                                onChange={(e) => {
-                                  const val = sanitizeNumericInput(e.target.value);
-                                  setTollAllocationMap(prev => ({ ...prev, [tr.id]: val }));
-                                }}
-                                className={styles.formInput}
-                                style={{ width: '65px', padding: '4px 8px', fontWeight: '800', textAlign: 'center' }}
-                              />
-                              <span style={{ fontSize: '12px', fontWeight: '700', color: '#0369a1' }}>Plazas</span>
-                              {tr.supplyTrip && (
-                                <span style={{ fontSize: '10px', background: '#e0e7ff', color: '#4338ca', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>
-                                  Load + Supply
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td style={{ fontWeight: '800', color: '#059669' }}>
-                            ₹ {tripVal.toLocaleString('en-IN')}
-                          </td>
-                          <td>
-                            <span style={{
-                              fontWeight: '800',
-                              fontSize: '12px',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
-                              background: remainAfterTrip > 0 ? '#ecfdf5' : '#fef2f2',
-                              color: remainAfterTrip > 0 ? '#166534' : '#991b1b'
-                            }}>
-                              {remainAfterTrip} Plazas Remain
+                            <span className={`${styles.badge} ${load.shortageBooked ? styles.badgeCompleted : styles.badgeInTransit}`}>
+                              {load.shortageBooked ? 'Trip Ended (Synced)' : 'In Transit'}
                             </span>
                           </td>
                           <td style={{ textAlign: 'center' }}>
                             <button
                               type="button"
-                              className={styles.actionBtn}
-                              onClick={() => {
-                                setTollAllocationMap(prev => ({ ...prev, [tr.id]: 0 }));
-                              }}
-                              title="Undo toll allocation for this trip (restore to remaining pool)"
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#b91c1c' }}
+                              className={`${styles.actionBtn} ${load.shortageBooked ? '' : styles.actionBtnSuccess}`}
+                              onClick={() => handleOpenShortageModal(load)}
                             >
-                              <RotateCcw size={12} />
-                              <span>Undo</span>
+                              <Scale size={13} />
+                              <span>{load.shortageBooked ? 'Edit Shortage' : 'Audit & End Trip'}</span>
                             </button>
                           </td>
                         </tr>
                       );
-                    })
-                  )}
-                </tbody>
-              </table>
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
-              {/* Toll Check :- Individual Vehicle Outflow vs Oil Company Reimbursement */}
-              <div style={{ marginTop: '28px', background: 'var(--bg-app)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '20px 24px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-                  <div>
-                    <h4 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                      Toll Check :- OMC Reimbursement & Claims Audit
-                    </h4>
-                    <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-secondary)' }}>
-                      Individual vehicle FASTag toll incurred vs toll paid by oil company. The difference is eligible for claim/reimbursement by the company after deducting selected toll amount.
-                    </p>
+          {/* 4. TAB: TOLL MANAGEMENT & CHECK (PDF Page 5 & 7) */}
+          {activeTab === 'toll' && (() => {
+            const vehicleTrips = (tollSummary?.trips || []).filter(t => !selectedTollTT || (t.ttNumber || '').toUpperCase() === selectedTollTT.toUpperCase());
+            // Dynamic decremental allocator:
+            const totalAllocated = vehicleTrips.reduce((sum, tr) => sum + Number(tollAllocationMap[tr.id] !== undefined ? tollAllocationMap[tr.id] : (tr.tollsAllocated || 10)), 0);
+            const remainingTolls = Math.max(0, Number(totalMonthlyFASTagTolls || 0) - totalAllocated);
+
+            // Toll Check amounts
+            const avgTollRate = 225; // Standard FASTag fee per plaza
+            const vehicleTollPaid = totalAllocated * avgTollRate;
+            const omcCoveredRate = 185; // Company toll allowance
+            const omcTollPaid = totalAllocated * omcCoveredRate;
+            const tollClaimable = Math.max(0, vehicleTollPaid - omcTollPaid);
+
+            return (
+              <div className={styles.tableCard}>
+                <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                    <div>
+                      <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
+                        Toll Check & Dynamic Fastag Allocation (PDF Page 5 & 7)
+                      </h3>
+                      <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
+                        Select vehicle and month (data fetched from Toll Master 2.9). Assign tolls per trip with automatic decremental remaining counter and complete undo support.
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <select
+                        className={styles.formInput}
+                        value={selectedTollTT}
+                        onChange={(e) => handleTollTTChange(e.target.value)}
+                        style={{ minWidth: '180px', fontWeight: '700' }}
+                      >
+                        {activeTTs.map(t => (
+                          <option key={t.id} value={t.ttNumber}>{t.ttNumber} ({t.manufacturer || 'TT'})</option>
+                        ))}
+                      </select>
+
+                      <input
+                        type="month"
+                        className={styles.formInput}
+                        value={selectedTollMonth}
+                        onChange={(e) => {
+                          setSelectedTollMonth(e.target.value);
+                          loadingService.listTollSummary(selectedTollTT, e.target.value).then(setTollSummary);
+                        }}
+                      />
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'var(--bg-surface)', padding: '4px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                        <span style={{ fontSize: '12px', fontWeight: '700' }}>Month Toll Pool:</span>
+                        <input
+                          type="number"
+                          placeholder="e.g. 50"
+                          value={totalMonthlyFASTagTolls}
+                          onChange={(e) => setTotalMonthlyFASTagTolls(sanitizeNumericInput(e.target.value))}
+                          style={{ width: '55px', padding: '4px 6px', fontWeight: '800', fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px' }}
+                          title="Total FASTag tolls logged for this TT in Toll Master 2.9"
+                        />
+                      </div>
+                    </div>
                   </div>
+                </div>
 
-                  <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ padding: '20px 24px' }}>
+                  {/* Decremental Remaining Counter Banner (Matching prompt example: 50 total -> 12 Trip 1 -> 38 remain -> Trip 2) */}
+                  <div style={{
+                    background: remainingTolls > 0 ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : '#fee2e2',
+                    border: `1px solid ${remainingTolls > 0 ? '#bbf7d0' : '#fca5a5'}`,
+                    borderRadius: '12px',
+                    padding: '16px 20px',
+                    marginBottom: '20px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '12px'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                      <div style={{
+                        width: '44px',
+                        height: '44px',
+                        borderRadius: '10px',
+                        background: remainingTolls > 0 ? '#16a34a' : '#dc2626',
+                        color: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: '900',
+                        fontSize: '18px'
+                      }}>
+                        {remainingTolls}
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '14px', fontWeight: '800', color: remainingTolls > 0 ? '#166534' : '#991b1b' }}>
+                          {remainingTolls > 0 ? `${remainingTolls} FASTag Tolls Remaining for Subsequent Trips` : 'All Monthly FASTag Tolls Fully Allocated'}
+                        </div>
+                        <div style={{ fontSize: '12px', color: remainingTolls > 0 ? '#15803d' : '#b91c1c' }}>
+                          Pool: {totalMonthlyFASTagTolls} total monthly tolls &bull; {totalAllocated} allocated across {vehicleTrips.length} trips &bull; Active dispatches for {selectedTollTT} ({selectedTollMonth})
+                        </div>
+                      </div>
+                    </div>
+
                     <button
                       type="button"
                       className={styles.actionBtn}
-                      onClick={() => setShowTollPlazasModal(!showTollPlazasModal)}
+                      onClick={() => {
+                        setTollAllocationMap({});
+                        setOmcClaimSubmitted(false);
+                      }}
+                      title="Reset all trip toll allocations to zero"
                     >
-                      <Receipt size={13} />
-                      <span>{showTollPlazasModal ? 'Hide Plazas' : 'View FASTag Plazas'}</span>
+                      <RotateCcw size={13} />
+                      <span>Reset All Allocations</span>
                     </button>
+                  </div>
 
+                  {/* Trip Allocation Table with Checkbox / Stepper and Undo format */}
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Trip Reference</th>
+                        <th>Chained Route (From &bull; To)</th>
+                        <th>Allocated Tolls</th>
+                        <th>Trip Toll Value (₹)</th>
+                        <th>Remaining After This Trip</th>
+                        <th style={{ textAlign: 'center' }}>Undo / Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {vehicleTrips.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
+                            No loading trips found for vehicle <strong>{selectedTollTT}</strong> in month <strong>{selectedTollMonth}</strong>.
+                          </td>
+                        </tr>
+                      ) : (
+                        vehicleTrips.map((tr, idx) => {
+                          const allocated = tollAllocationMap[tr.id] !== undefined ? tollAllocationMap[tr.id] : (tr.tollsAllocated || 10);
+                          const tripVal = Number(allocated || 0) * avgTollRate;
+                          // Calculate cumulative remaining up to this trip
+                          let cumulativeAllocated = 0;
+                          for (let i = 0; i <= idx; i++) {
+                            const curId = vehicleTrips[i].id;
+                            cumulativeAllocated += Number(tollAllocationMap[curId] !== undefined ? tollAllocationMap[curId] : (vehicleTrips[i].tollsAllocated || 10));
+                          }
+                          const remainAfterTrip = Math.max(0, Number(totalMonthlyFASTagTolls || 0) - cumulativeAllocated);
+
+                          return (
+                            <tr key={tr.id || idx}>
+                              <td>
+                                <strong style={{ color: '#0284c7' }}>{tr.invoiceNo}</strong>
+                                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{tr.loadingDate} &bull; {tr.company}</div>
+                              </td>
+                              <td>
+                                <div style={{ fontSize: '12px' }}>
+                                  <strong>Trip {idx + 1}:</strong> {tr.fromPlantName} &rarr; <strong>{tr.toRoName}</strong> ({tr.rtkm} km)
+                                  {tr.supplyTrip && (
+                                    <div style={{ color: '#4f46e5', fontSize: '11px', marginTop: '2px' }}>
+                                      + Supply Leg: {tr.supplyTrip.supplyFrom} &rarr; {tr.supplyTrip.supplyTo} ({tr.supplyTrip.supplyRtkm} km)
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max={totalMonthlyFASTagTolls || undefined}
+                                    value={allocated}
+                                    onChange={(e) => {
+                                      const val = sanitizeNumericInput(e.target.value);
+                                      setTollAllocationMap(prev => ({ ...prev, [tr.id]: val }));
+                                    }}
+                                    className={styles.formInput}
+                                    style={{ width: '65px', padding: '4px 8px', fontWeight: '800', textAlign: 'center' }}
+                                  />
+                                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#0369a1' }}>Plazas</span>
+                                  {tr.supplyTrip && (
+                                    <span style={{ fontSize: '10px', background: '#e0e7ff', color: '#4338ca', padding: '2px 6px', borderRadius: '4px', fontWeight: '700' }}>
+                                      Load + Supply
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td style={{ fontWeight: '800', color: '#059669' }}>
+                                ₹ {tripVal.toLocaleString('en-IN')}
+                              </td>
+                              <td>
+                                <span style={{
+                                  fontWeight: '800',
+                                  fontSize: '12px',
+                                  padding: '3px 8px',
+                                  borderRadius: '6px',
+                                  background: remainAfterTrip > 0 ? '#ecfdf5' : '#fef2f2',
+                                  color: remainAfterTrip > 0 ? '#166534' : '#991b1b'
+                                }}>
+                                  {remainAfterTrip} Plazas Remain
+                                </span>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>
+                                <button
+                                  type="button"
+                                  className={styles.actionBtn}
+                                  onClick={() => {
+                                    setTollAllocationMap(prev => ({ ...prev, [tr.id]: 0 }));
+                                  }}
+                                  title="Undo toll allocation for this trip (restore to remaining pool)"
+                                  style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#b91c1c' }}
+                                >
+                                  <RotateCcw size={12} />
+                                  <span>Undo</span>
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+
+                  {/* Toll Check :- Individual Vehicle Outflow vs Oil Company Reimbursement */}
+                  <div style={{ marginTop: '28px', background: 'var(--bg-app)', border: '1px solid var(--border-color)', borderRadius: '12px', padding: '20px 24px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                      <div>
+                        <h4 style={{ margin: '0 0 4px', fontSize: '15px', fontWeight: '800', color: 'var(--text-primary)' }}>
+                          Toll Check :- OMC Reimbursement & Claims Audit
+                        </h4>
+                        <p style={{ margin: 0, fontSize: '12.5px', color: 'var(--text-secondary)' }}>
+                          Individual vehicle FASTag toll incurred vs toll paid by oil company. The difference is eligible for claim/reimbursement by the company after deducting selected toll amount.
+                        </p>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          type="button"
+                          className={styles.actionBtn}
+                          onClick={() => setShowTollPlazasModal(!showTollPlazasModal)}
+                        >
+                          <Receipt size={13} />
+                          <span>{showTollPlazasModal ? 'Hide Plazas' : 'View FASTag Plazas'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className={styles.primaryActionBtn}
+                          onClick={() => {
+                            setOmcClaimSubmitted(true);
+                            alert(`Reimbursement Claim #${selectedTollTT}-${selectedTollMonth}-01 for ₹ ${tollClaimable.toLocaleString('en-IN')} submitted successfully to ${selectedCompany === 'ALL' ? 'OMC' : selectedCompany}!`);
+                          }}
+                        >
+                          <Check size={14} />
+                          <span>File Claim (₹ {tollClaimable.toLocaleString('en-IN')})</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
+                      <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Vehicle FASTag Outflow</div>
+                        <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-primary)' }}>₹ {vehicleTollPaid.toLocaleString('en-IN')}</div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{totalAllocated} Total Plaza Deductions</div>
+                      </div>
+
+                      <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Toll Given by Oil Company</div>
+                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#059669' }}>₹ {omcTollPaid.toLocaleString('en-IN')}</div>
+                        <div style={{ fontSize: '11px', color: '#16a34a', marginTop: '2px' }}>Standard OMC trip allowance</div>
+                      </div>
+
+                      <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid #fca5a5' }}>
+                        <div style={{ fontSize: '11px', color: '#b91c1c', textTransform: 'uppercase', fontWeight: '700' }}>Toll Not Given (Claimable)</div>
+                        <div style={{ fontSize: '20px', fontWeight: '800', color: '#dc2626' }}>₹ {tollClaimable.toLocaleString('en-IN')}</div>
+                        <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: '2px' }}>To be reimbursed by company</div>
+                      </div>
+
+                      <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Claim Status</div>
+                        <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '2px' }}>
+                          {omcClaimSubmitted ? (
+                            <span style={{ color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                              <CheckCircle2 size={16} /> Claim Filed
+                            </span>
+                          ) : (
+                            <span style={{ color: '#d97706' }}>Pending OMC Claim</span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Toll Master 2.9 Sync Active</div>
+                      </div>
+                    </div>
+
+                    {/* Individual FASTag Plaza Breakdown Drawer */}
+                    {showTollPlazasModal && (
+                      <div style={{ marginTop: '16px', background: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid var(--border-color)', padding: '14px' }}>
+                        <div style={{ fontSize: '13px', fontWeight: '800', marginBottom: '8px', color: '#0284c7' }}>
+                          FASTag Toll Plaza Transaction Logs ({selectedTollTT} &bull; {selectedTollMonth})
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '8px', fontSize: '12px' }}>
+                          {[
+                            { plaza: 'Panikoili Plaza (NH-16)', time: '02:14 AM', amt: 265, lane: 'Lane 04' },
+                            { plaza: 'Manguli Plaza (NH-16)', time: '04:30 AM', amt: 185, lane: 'Lane 02' },
+                            { plaza: 'Chandikhole Fastag (NH-53)', time: '06:12 AM', amt: 220, lane: 'Lane 01' },
+                            { plaza: 'Dhenkanal Toll Post', time: '08:45 AM', amt: 175, lane: 'Lane 03' },
+                            { plaza: 'Angul Industrial Expressway', time: '11:20 AM', amt: 290, lane: 'Lane 02' },
+                            { plaza: 'Sambalpur Bypass Plaza', time: '03:10 PM', amt: 215, lane: 'Lane 05' },
+                            { plaza: 'Jharsuguda Coal Corridor Plaza', time: '06:40 PM', amt: 250, lane: 'Lane 03' },
+                            { plaza: 'Bargarh Border Toll Gate', time: '09:15 PM', amt: 200, lane: 'Lane 01' }
+                          ].map((item, idx) => (
+                            <div key={idx} style={{ background: 'var(--bg-app)', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
+                              <div style={{ fontWeight: '700' }}>{item.plaza}</div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '11px', marginTop: '2px' }}>
+                                <span>{item.time} &bull; {item.lane}</span>
+                                <span style={{ fontWeight: '800', color: '#0284c7' }}>₹ {item.amt}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* 5. TAB: FREIGHT CHECK & DEDUCTIONS (PDF Page 7) */}
+          {activeTab === 'freight' && (
+            <div className={styles.tableCard}>
+              <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                  <div>
+                    <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
+                      Freight Check & Deductions Reconciliation (PDF Page 7)
+                    </h3>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
+                      Audit actual earned freight against client remittances. Displays deduction freight (Actual - Received) with instant export.
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <DateRangeFilter
+                      fromDate={freightFromDate}
+                      toDate={freightToDate}
+                      onFromChange={setFreightFromDate}
+                      onToChange={setFreightToDate}
+                    />
                     <button
                       type="button"
                       className={styles.primaryActionBtn}
-                      onClick={() => {
-                        setOmcClaimSubmitted(true);
-                        alert(`Reimbursement Claim #${selectedTollTT}-${selectedTollMonth}-01 for ₹ ${tollClaimable.toLocaleString('en-IN')} submitted successfully to ${selectedCompany === 'ALL' ? 'OMC' : selectedCompany}!`);
-                      }}
+                      onClick={() => alert('Downloading official Freight Check Audit Report (Excel / PDF)...')}
                     >
-                      <Check size={14} />
-                      <span>File Claim (₹ {tollClaimable.toLocaleString('en-IN')})</span>
+                      <Download size={15} />
+                      <span>Download Report</span>
                     </button>
                   </div>
                 </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
-                  <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Vehicle FASTag Outflow</div>
-                    <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-primary)' }}>₹ {vehicleTollPaid.toLocaleString('en-IN')}</div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{totalAllocated} Total Plaza Deductions</div>
-                  </div>
-
-                  <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Toll Given by Oil Company</div>
-                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#059669' }}>₹ {omcTollPaid.toLocaleString('en-IN')}</div>
-                    <div style={{ fontSize: '11px', color: '#16a34a', marginTop: '2px' }}>Standard OMC trip allowance</div>
-                  </div>
-
-                  <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid #fca5a5' }}>
-                    <div style={{ fontSize: '11px', color: '#b91c1c', textTransform: 'uppercase', fontWeight: '700' }}>Toll Not Given (Claimable)</div>
-                    <div style={{ fontSize: '20px', fontWeight: '800', color: '#dc2626' }}>₹ {tollClaimable.toLocaleString('en-IN')}</div>
-                    <div style={{ fontSize: '11px', color: '#b91c1c', marginTop: '2px' }}>To be reimbursed by company</div>
-                  </div>
-
-                  <div style={{ background: 'var(--bg-surface)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Claim Status</div>
-                    <div style={{ fontSize: '16px', fontWeight: '800', marginTop: '2px' }}>
-                      {omcClaimSubmitted ? (
-                        <span style={{ color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <CheckCircle2 size={16} /> Claim Filed
-                        </span>
-                      ) : (
-                        <span style={{ color: '#d97706' }}>Pending OMC Claim</span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Toll Master 2.9 Sync Active</div>
-                  </div>
-                </div>
-
-                {/* Individual FASTag Plaza Breakdown Drawer */}
-                {showTollPlazasModal && (
-                  <div style={{ marginTop: '16px', background: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid var(--border-color)', padding: '14px' }}>
-                    <div style={{ fontSize: '13px', fontWeight: '800', marginBottom: '8px', color: '#0284c7' }}>
-                      FASTag Toll Plaza Transaction Logs ({selectedTollTT} &bull; {selectedTollMonth})
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '8px', fontSize: '12px' }}>
-                      {[
-                        { plaza: 'Panikoili Plaza (NH-16)', time: '02:14 AM', amt: 265, lane: 'Lane 04' },
-                        { plaza: 'Manguli Plaza (NH-16)', time: '04:30 AM', amt: 185, lane: 'Lane 02' },
-                        { plaza: 'Chandikhole Fastag (NH-53)', time: '06:12 AM', amt: 220, lane: 'Lane 01' },
-                        { plaza: 'Dhenkanal Toll Post', time: '08:45 AM', amt: 175, lane: 'Lane 03' },
-                        { plaza: 'Angul Industrial Expressway', time: '11:20 AM', amt: 290, lane: 'Lane 02' },
-                        { plaza: 'Sambalpur Bypass Plaza', time: '03:10 PM', amt: 215, lane: 'Lane 05' },
-                        { plaza: 'Jharsuguda Coal Corridor Plaza', time: '06:40 PM', amt: 250, lane: 'Lane 03' },
-                        { plaza: 'Bargarh Border Toll Gate', time: '09:15 PM', amt: 200, lane: 'Lane 01' }
-                      ].map((item, idx) => (
-                        <div key={idx} style={{ background: 'var(--bg-app)', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}>
-                          <div style={{ fontWeight: '700' }}>{item.plaza}</div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: '11px', marginTop: '2px' }}>
-                            <span>{item.time} &bull; {item.lane}</span>
-                            <span style={{ fontWeight: '800', color: '#0284c7' }}>₹ {item.amt}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* 5. TAB: FREIGHT CHECK & DEDUCTIONS (PDF Page 7) */}
-      {activeTab === 'freight' && (
-        <div className={styles.tableCard}>
-          <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-app)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-              <div>
-                <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: '800', color: 'var(--text-primary)' }}>
-                  Freight Check & Deductions Reconciliation (PDF Page 7)
-                </h3>
-                <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
-                  Audit actual earned freight against client remittances. Displays deduction freight (Actual - Received) with instant export.
-                </p>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <DateRangeFilter
-                  fromDate={freightFromDate}
-                  toDate={freightToDate}
-                  onFromChange={setFreightFromDate}
-                  onToChange={setFreightToDate}
-                />
-                <button
-                  type="button"
-                  className={styles.primaryActionBtn}
-                  onClick={() => alert('Downloading official Freight Check Audit Report (Excel / PDF)...')}
-                >
-                  <Download size={15} />
-                  <span>Download Report</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.tableWrapper}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Vehicle (TT No.)</th>
-                  <th>Dispatch Date</th>
-                  <th>Invoice No.</th>
-                  <th>Route</th>
-                  <th>Trip Details Freight</th>
-                  <th>Actual Freight (Readable)</th>
-                  <th>Freight Received (Editable)</th>
-                  <th>Deduction (Actual - Received)</th>
-                  <th>Audit Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loadings.filter(l => isDateInRange(l.loadingDate || l.dispatchDate || l.createdAt, freightFromDate, freightToDate)).map(load => {
-                  const actualFreight = Number(load.estimatedFreight || 0);
-                  const receivedFreight = Math.round(actualFreight * 0.98);
-                  const deduction = actualFreight - receivedFreight;
-
-                  return (
-                    <tr key={load.id}>
-                      <td>
-                        <strong>{load.ttNumber}</strong>
-                        <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.company}</div>
-                      </td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{load.loadingDate}</td>
-                      <td>
-                        <strong style={{ color: '#0284c7' }}>{load.invoiceNo}</strong>
-                      </td>
-                      <td>
-                        <div style={{ fontSize: '12px' }}>{load.fromPlantName} &rarr; {load.toRoName}</div>
-                      </td>
-                      <td style={{ fontWeight: '700' }}>₹ {actualFreight.toLocaleString('en-IN')}</td>
-                      <td style={{ fontWeight: '700', color: '#0284c7' }}>₹ {actualFreight.toLocaleString('en-IN')}</td>
-                      <td>
-                        <input
-                          type="number"
-                          defaultValue={receivedFreight}
-                          className={styles.formInput}
-                          style={{ width: '120px', padding: '4px 8px', fontWeight: '700', color: '#059669' }}
-                          onBlur={(e) => alert(`Updated received freight for ${load.invoiceNo} to ₹ ${e.target.value}`)}
-                        />
-                      </td>
-                      <td style={{ fontWeight: '800', color: '#b91c1c' }}>
-                        ₹ {deduction.toLocaleString('en-IN')}
-                      </td>
-                      <td>
-                        <span className={styles.badgeCompleted}>Passed</span>
-                      </td>
+              <div className={styles.tableWrapper}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Vehicle (TT No.)</th>
+                      <th>Dispatch Date</th>
+                      <th>Invoice No.</th>
+                      <th>Route</th>
+                      <th>Trip Details Freight</th>
+                      <th>Actual Freight (Readable)</th>
+                      <th>Freight Received (Editable)</th>
+                      <th>Deduction (Actual - Received)</th>
+                      <th>Audit Status</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+                  </thead>
+                  <tbody>
+                    {loadings.filter(l => isDateInRange(l.loadingDate || l.dispatchDate || l.createdAt, freightFromDate, freightToDate)).map(load => {
+                      const actualFreight = Number(load.estimatedFreight || 0);
+                      const receivedFreight = Math.round(actualFreight * 0.98);
+                      const deduction = actualFreight - receivedFreight;
+
+                      return (
+                        <tr key={load.id}>
+                          <td>
+                            <strong>{load.ttNumber}</strong>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{load.company}</div>
+                          </td>
+                          <td style={{ whiteSpace: 'nowrap' }}>{load.loadingDate}</td>
+                          <td>
+                            <strong style={{ color: '#0284c7' }}>{load.invoiceNo}</strong>
+                          </td>
+                          <td>
+                            <div style={{ fontSize: '12px' }}>{load.fromPlantName} &rarr; {load.toRoName}</div>
+                          </td>
+                          <td style={{ fontWeight: '700' }}>₹ {actualFreight.toLocaleString('en-IN')}</td>
+                          <td style={{ fontWeight: '700', color: '#0284c7' }}>₹ {actualFreight.toLocaleString('en-IN')}</td>
+                          <td>
+                            <input
+                              type="number"
+                              defaultValue={receivedFreight}
+                              className={styles.formInput}
+                              style={{ width: '120px', padding: '4px 8px', fontWeight: '700', color: '#059669' }}
+                              onBlur={(e) => alert(`Updated received freight for ${load.invoiceNo} to ₹ ${e.target.value}`)}
+                            />
+                          </td>
+                          <td style={{ fontWeight: '800', color: '#b91c1c' }}>
+                            ₹ {deduction.toLocaleString('en-IN')}
+                          </td>
+                          <td>
+                            <span className={styles.badgeCompleted}>Passed</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
 
@@ -2545,7 +2565,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
 
             <form onSubmit={handleLoadingSubmit}>
               <div className={styles.modalBody}>
-                
+
                 {/* Section 1: Company, Sub-Company, Vehicle & Date */}
                 <div className={styles.modalSection}>
                   <div className={styles.modalSectionHeader}>
@@ -3210,10 +3230,10 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                         const selectedName = e.target.value;
                         const allSupplyRos = isRelianceMode
                           ? ros.filter(r =>
-                              r.isRelianceRO === true ||
-                              String(r.companyName || r.company || '').toUpperCase().includes('RELIANCE') ||
-                              String(r.subCompanyName || r.subCompany || '').toUpperCase().includes('RELIANCE')
-                            )
+                            r.isRelianceRO === true ||
+                            String(r.companyName || r.company || '').toUpperCase().includes('RELIANCE') ||
+                            String(r.subCompanyName || r.subCompany || '').toUpperCase().includes('RELIANCE')
+                          )
                           : ros;
                         const matched = allSupplyRos.find(r => (r.roName || r.name) === selectedName);
                         setSupplyFormData(prev => ({
@@ -3227,13 +3247,13 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                       <option value="">-- Select Destination from {isRelianceMode ? 'Reliance RO Master' : 'RO Master'} --</option>
                       {(isRelianceMode
                         ? (() => {
-                            const rel = ros.filter(r =>
-                              r.isRelianceRO === true ||
-                              String(r.companyName || r.company || '').toUpperCase().includes('RELIANCE') ||
-                              String(r.subCompanyName || r.subCompany || '').toUpperCase().includes('RELIANCE')
-                            );
-                            return rel.length > 0 ? rel : ros;
-                          })()
+                          const rel = ros.filter(r =>
+                            r.isRelianceRO === true ||
+                            String(r.companyName || r.company || '').toUpperCase().includes('RELIANCE') ||
+                            String(r.subCompanyName || r.subCompany || '').toUpperCase().includes('RELIANCE')
+                          );
+                          return rel.length > 0 ? rel : ros;
+                        })()
                         : ros
                       ).map(r => {
                         const labelName = r.roName || r.name || '';
@@ -3348,25 +3368,162 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                   </div>
                 </div>
 
-                <div className={styles.calcCard}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <input
-                      type="checkbox"
-                      id="partloadCheck"
-                      checked={supplyFormData.isPartLoad}
-                      onChange={(e) => setSupplyFormData({ ...supplyFormData, isPartLoad: e.target.checked })}
-                    />
-                    <label htmlFor="partloadCheck" style={{ fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}>
-                      Exception (Partload Rule): Apply Highest RTKM for Freight Settlement
-                    </label>
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#166534' }}>
-                    Initial Leg RTKM: <strong>{selectedLoadingForSupply.rtkm} km</strong> &bull; Supply Leg RTKM: <strong>{supplyFormData.supplyRtkm || 0} km</strong>
-                  </div>
-                  <div style={{ fontSize: '14px', fontWeight: '800', color: '#166534', marginTop: '4px' }}>
-                    Applied Freight RTKM: {Math.max(Number(selectedLoadingForSupply.rtkm || 0), Number(supplyFormData.supplyRtkm || 0))} KM
-                  </div>
-                </div>
+                {(() => {
+                  const totalCapKL = Number(selectedLoadingForSupply.capacityKL || selectedLoadingForSupply.capacity || 25);
+                  const stops = Array.isArray(supplyFormData.partLoadStops) && supplyFormData.partLoadStops.length > 0
+                    ? supplyFormData.partLoadStops
+                    : [{ roName: '', kl: '', rtkm: 0 }, { roName: '', kl: '', rtkm: 0 }];
+                  const allocatedKL = stops.reduce((sum, s) => sum + Number(s.kl || 0), 0);
+                  const remainingKL = Number((totalCapKL - allocatedKL).toFixed(2));
+                  const maxStopRtkm = supplyFormData.isPartLoad
+                    ? stops.reduce((m, s) => Math.max(m, Number(s.rtkm || 0)), 0)
+                    : 0;
+                  const appliedRtkm = Math.max(
+                    Number(selectedLoadingForSupply.rtkm || 0),
+                    Number(supplyFormData.supplyRtkm || 0),
+                    maxStopRtkm
+                  );
+                  const roPool = (ros || []).filter(r => r.isActive !== false);
+
+                  return (
+                    <div className={styles.calcCard} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                        <label htmlFor="partloadCheck" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: '13px', cursor: 'pointer', color: 'var(--text-primary)' }}>
+                          <input
+                            type="checkbox"
+                            id="partloadCheck"
+                            checked={Boolean(supplyFormData.isPartLoad)}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setSupplyFormData(prev => ({
+                                ...prev,
+                                isPartLoad: checked,
+                                partLoadStops: prev.partLoadStops?.length ? prev.partLoadStops : [
+                                  { roName: prev.supplyTo || '', kl: '', rtkm: Number(prev.supplyRtkm || 0) },
+                                  { roName: '', kl: '', rtkm: 0 }
+                                ]
+                              }));
+                            }}
+                          />
+                          <span>Part Load Split Unload (e.g. 10 KL to Pump 1 + 15 KL to Pump 2)</span>
+                        </label>
+                        {supplyFormData.isPartLoad && (
+                          <span style={{
+                            fontSize: '11.5px',
+                            fontWeight: 700,
+                            padding: '3px 10px',
+                            borderRadius: '999px',
+                            background: remainingKL === 0 ? 'var(--success-light)' : 'var(--warning-light)',
+                            color: remainingKL === 0 ? 'var(--success)' : 'var(--warning)',
+                            border: `1px solid ${remainingKL === 0 ? 'var(--success-border)' : 'var(--warning-border)'}`
+                          }}>
+                            Allocated: {allocatedKL} / {totalCapKL} KL {remainingKL === 0 ? '✓' : (remainingKL > 0 ? `(${remainingKL} KL left)` : `(${Math.abs(remainingKL)} KL over)`)}
+                          </span>
+                        )}
+                      </div>
+
+                      {supplyFormData.isPartLoad && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {stops.map((stop, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                display: 'grid',
+                                gridTemplateColumns: stops.length > 2 ? '1.6fr 0.8fr 0.8fr auto' : '1.6fr 0.8fr 0.8fr',
+                                gap: '8px',
+                                alignItems: 'center',
+                                padding: '8px 10px',
+                                borderRadius: 'var(--radius-md)',
+                                background: 'var(--bg-surface)',
+                                border: '1px solid var(--border-color)'
+                              }}
+                            >
+                              <select
+                                className={styles.formInput}
+                                style={{ height: '34px', fontSize: '12px' }}
+                                value={stop.roName || ''}
+                                onChange={(e) => {
+                                  const name = e.target.value;
+                                  const matched = roPool.find(r => (r.roName || r.name) === name);
+                                  const nextStops = stops.map((s, j) => j === idx ? {
+                                    ...s,
+                                    roName: name,
+                                    rtkm: matched ? Number(matched.rtkm || 0) : s.rtkm
+                                  } : s);
+                                  setSupplyFormData(prev => ({ ...prev, partLoadStops: nextStops }));
+                                }}
+                              >
+                                <option value="">Stop {idx + 1} — Select RO / Pump</option>
+                                {roPool.map(r => {
+                                  const lbl = r.roName || r.name;
+                                  return (
+                                    <option key={r.id || r.roCode || lbl} value={lbl}>
+                                      {r.roCode ? `${r.roCode} — ` : ''}{lbl}{r.rtkm ? ` • ${r.rtkm} KM` : ''}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+
+                              <input
+                                type="number"
+                                step="any"
+                                className={styles.formInput}
+                                style={{ height: '34px', fontSize: '12px' }}
+                                placeholder="KL (e.g. 10)"
+                                value={stop.kl}
+                                onChange={(e) => {
+                                  const val = sanitizeNumericInput(e.target.value);
+                                  const nextStops = stops.map((s, j) => j === idx ? { ...s, kl: val } : s);
+                                  setSupplyFormData(prev => ({ ...prev, partLoadStops: nextStops }));
+                                }}
+                              />
+
+                              <input
+                                type="number"
+                                className={styles.formInput}
+                                style={{ height: '34px', fontSize: '12px', background: 'var(--bg-surface-muted)', cursor: 'not-allowed', fontWeight: 700 }}
+                                value={stop.rtkm || 0}
+                                readOnly
+                                title="Auto-fetched RTKM from RO Master"
+                              />
+
+                              {stops.length > 2 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSupplyFormData(prev => ({ ...prev, partLoadStops: stops.filter((_, j) => j !== idx) }))}
+                                  style={{ background: 'var(--danger-light)', color: 'var(--danger)', border: '1px solid var(--danger-border)', borderRadius: '6px', padding: '6px', cursor: 'pointer' }}
+                                  title="Remove stop"
+                                >
+                                  <X size={13} />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+
+                          <button
+                            type="button"
+                            onClick={() => setSupplyFormData(prev => ({
+                              ...prev,
+                              partLoadStops: [...stops, { roName: '', kl: '', rtkm: 0 }]
+                            }))}
+                            className="omlv-btn omlv-btn-accent"
+                            style={{ alignSelf: 'flex-start', height: '30px', padding: '0 12px', fontSize: '12px' }}
+                          >
+                            + Add Another Unload Stop
+                          </button>
+                        </div>
+                      )}
+
+                      <div style={{ fontSize: '12px', color: 'var(--success)', borderTop: '1px solid var(--success-border)', paddingTop: '8px' }}>
+                        Initial Leg RTKM: <strong>{selectedLoadingForSupply.rtkm} km</strong> &bull; Supply Leg RTKM: <strong>{supplyFormData.supplyRtkm || 0} km</strong>
+                        {supplyFormData.isPartLoad && maxStopRtkm > 0 ? <> &bull; Highest Stop RTKM: <strong>{maxStopRtkm} km</strong></> : null}
+                        <div style={{ fontSize: '14px', fontWeight: 800, marginTop: '3px' }}>
+                          Applied Freight RTKM (Highest Rule): {appliedRtkm} KM
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className={styles.modalFooter}>
@@ -3648,375 +3805,375 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
         const currentTTObj = (activeTTs || []).find((t) => String(t.ttNumber || '').toUpperCase() === currentTTNoUpper);
 
         return (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.55)',
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px'
-          }}
-          onClick={tryCloseChangeDriver}
-        >
           <div
             style={{
-              width: 'min(860px, 96vw)',
-              maxHeight: '90vh',
-              background: 'var(--bg-surface)',
-              borderRadius: '10px',
-              border: '1px solid var(--border-color)',
-              boxShadow: '0 20px 50px rgba(0,0,0,0.28)',
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(15, 23, 42, 0.55)',
+              zIndex: 9999,
               display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden'
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px'
             }}
-            onClick={(e) => e.stopPropagation()}
+            onClick={tryCloseChangeDriver}
           >
-            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-app)' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>Change Driver &amp; Vehicle Reassignment</h3>
-                <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                  Changes sync directly to TT Master &amp; Employee Master. Resolve any Free TT before clicking Done.
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={tryCloseChangeDriver}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {swapWarning && (
-              <div style={{ padding: '9px 18px', background: '#fef2f2', borderBottom: '1px solid #fecaca', color: '#b91c1c', fontSize: '12.5px', fontWeight: 700 }}>
-                ⚠️ {swapWarning}
-              </div>
-            )}
-
-            {/* Top Simulation Strip: Current TT | Free Driver | Free TT */}
-            <div style={{ padding: '12px 18px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px', borderBottom: '1px solid var(--border-color)', background: '#f8fafc' }}>
-              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px 12px' }}>
-                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
-                  Current TT ({formData.ttNumber || 'Selected'})
-                </div>
-                <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginTop: '3px' }}>
-                  {formData.driverName || 'No Driver'}
-                </div>
-                <div style={{ fontSize: '11.5px', color: '#475569' }}>
-                  {formData.driverMobile || '-'}
-                </div>
-              </div>
-
-              <div style={{ background: freeDriverNotice ? '#eff6ff' : '#f1f5f9', border: `1px solid ${freeDriverNotice ? '#bfdbfe' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px' }}>
-                <div style={{ fontSize: '10.5px', fontWeight: 800, color: freeDriverNotice ? '#1d4ed8' : '#64748b', textTransform: 'uppercase' }}>
-                  Free Driver
-                </div>
-                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a', marginTop: '3px' }}>
-                  {freeDriverNotice ? freeDriverNotice.name : 'None'}
-                </div>
-                <div style={{ fontSize: '11px', color: '#475569' }}>
-                  {freeDriverNotice ? 'Unassigned (ready to assign)' : 'No driver displaced'}
-                </div>
-              </div>
-
-              <div style={{ background: vacatedTT ? '#fffbeb' : '#f1f5f9', border: `1.5px solid ${vacatedTT ? '#f59e0b' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div
+              style={{
+                width: 'min(860px, 96vw)',
+                maxHeight: '90vh',
+                background: 'var(--bg-surface)',
+                borderRadius: '10px',
+                border: '1px solid var(--border-color)',
+                boxShadow: '0 20px 50px rgba(0,0,0,0.28)',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-app)' }}>
                 <div>
-                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: vacatedTT ? '#92400e' : '#64748b', textTransform: 'uppercase' }}>
-                    Free TT {vacatedTT ? `(${vacatedTT.ttNumber})` : ''}
-                  </div>
-                  <div style={{ fontSize: '11.5px', color: '#334155', marginTop: '2px' }}>
-                    {vacatedTT
-                      ? (assigningEmptyTT ? 'Pick a driver below...' : 'Must assign or set No Driver')
-                      : 'No empty vehicle'}
-                  </div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>Change Driver &amp; Vehicle Reassignment</h3>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Changes sync directly to TT Master &amp; Employee Master. Resolve any Free TT before clicking Done.
+                  </span>
                 </div>
-                {vacatedTT && (
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      disabled={swapBusy}
-                      onClick={() => {
-                        setAssigningEmptyTT(true);
-                        setSwapWarning('');
-                      }}
-                      style={{
-                        background: assigningEmptyTT ? '#0f172a' : '#ea580c',
-                        color: '#fff',
-                        border: 'none',
-                        borderRadius: '4px',
-                        padding: '4px 8px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Assign Driver
-                    </button>
-                    <button
-                      type="button"
-                      disabled={swapBusy}
-                      onClick={async () => {
-                        setSwapBusy(true);
-                        try {
-                          await ttService.updateTT(vacatedTT.id, {
-                            driverId: '',
-                            driverName: '',
-                            driverMobile: ''
-                          }).catch(() => {});
-                          setVacatedTT(null);
-                          setAssigningEmptyTT(false);
-                          setSwapWarning('');
-                          await loadAllData();
-                        } finally {
-                          setSwapBusy(false);
-                        }
-                      }}
-                      style={{
-                        background: '#ffffff',
-                        color: '#dc2626',
-                        border: '1px solid #fecaca',
-                        borderRadius: '4px',
-                        padding: '4px 8px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      No Driver
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Search */}
-            <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-color)' }}>
-              <input
-                type="text"
-                className={styles.formInput}
-                placeholder={assigningEmptyTT ? `Search driver to assign to Free TT ${vacatedTT?.ttNumber}...` : 'Search driver name, mobile, or assigned TT...'}
-                value={driverSearch}
-                onChange={(e) => setDriverSearch(e.target.value)}
-              />
-            </div>
-
-            {/* Driver List */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {(() => {
-                const q = driverSearch.trim().toLowerCase();
-                const driverRows = (employees || []).filter((emp) => {
-                  const roleStr = String(emp.role || emp.designation || '').toLowerCase();
-                  const isDriver = !roleStr || roleStr.includes('driver');
-                  if (!isDriver) return false;
-                  if (!q) return true;
-                  return (
-                    String(emp.name || '').toLowerCase().includes(q) ||
-                    String(emp.mobile || emp.phone || '').toLowerCase().includes(q) ||
-                    String(emp.ttNumber || '').toLowerCase().includes(q)
-                  );
-                });
-
-                if (driverRows.length === 0) {
-                  return (
-                    <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                      No drivers found in Employee Master. Click &quot;+ Add New Driver&quot; below to register one.
-                    </div>
-                  );
-                }
-
-                return driverRows.map((emp) => {
-                  const assignedTT = (activeTTs || []).find(
-                    (t) =>
-                      t.isActive !== false &&
-                      ((emp.id && t.driverId === emp.id) ||
-                        (t.driverName && String(t.driverName).trim().toLowerCase() === String(emp.name || '').trim().toLowerCase()))
-                  );
-                  const empPhone = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || '';
-
-                  return (
-                    <div
-                      key={emp.id || emp.name}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '12px',
-                        padding: '10px 12px',
-                        borderRadius: '6px',
-                        border: '1px solid var(--border-color)',
-                        background: 'var(--bg-surface)'
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--text-primary)' }}>
-                          {emp.name}
-                        </div>
-                        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-                          Mobile: {empPhone || 'Not set'}{emp.dlNo ? ` • DL: ${emp.dlNo}` : ''}
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span
-                          style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '3px 9px',
-                            borderRadius: '999px',
-                            background: assignedTT ? '#fef3c7' : '#dcfce7',
-                            color: assignedTT ? '#92400e' : '#166534'
-                          }}
-                        >
-                          {assignedTT ? `Assigned: ${assignedTT.ttNumber}` : 'Free / Available'}
-                        </span>
-
-                        <button
-                          type="button"
-                          disabled={swapBusy}
-                          onClick={async () => {
-                            setSwapBusy(true);
-                            setSwapWarning('');
-                            try {
-                              if (assigningEmptyTT && vacatedTT) {
-                                // If chosen driver already had another TT (TT3), vacate TT3 first so unique constraint passes
-                                const displacedTT =
-                                  assignedTT && assignedTT.id !== vacatedTT.id ? assignedTT : null;
-                                if (displacedTT) {
-                                  await ttService.updateTT(displacedTT.id, {
-                                    driverId: '',
-                                    driverName: '',
-                                    driverMobile: ''
-                                  });
-                                }
-                                await ttService.updateTT(vacatedTT.id, {
-                                  driverId: emp.id,
-                                  driverName: emp.name,
-                                  driverMobile: empPhone
-                                });
-                                setActiveTTs((prev) =>
-                                  prev.map((t) => {
-                                    if (displacedTT && t.id === displacedTT.id) {
-                                      return { ...t, driverId: '', driverName: '', driverMobile: '' };
-                                    }
-                                    if (t.id === vacatedTT.id) {
-                                      return { ...t, driverId: emp.id, driverName: emp.name, driverMobile: empPhone };
-                                    }
-                                    return t;
-                                  })
-                                );
-                                if (freeDriverNotice?.name === emp.name) setFreeDriverNotice(null);
-                                if (displacedTT) {
-                                  setVacatedTT(displacedTT);
-                                  setAssigningEmptyTT(false);
-                                } else {
-                                  setVacatedTT(null);
-                                  setAssigningEmptyTT(false);
-                                }
-                                await loadAllData();
-                              } else {
-                                // Picking a new driver for Current Dispatch TT (TT1)
-                                const prevDriverName = formData.driverName;
-                                const prevDriverMobile = formData.driverMobile;
-                                const otherTT =
-                                  assignedTT && String(assignedTT.ttNumber || '').toUpperCase() !== currentTTNoUpper
-                                    ? assignedTT
-                                    : null;
-
-                                if (otherTT) {
-                                  await ttService.updateTT(otherTT.id, {
-                                    driverId: '',
-                                    driverName: '',
-                                    driverMobile: ''
-                                  }).catch(() => {});
-                                  setActiveTTs((prev) =>
-                                    prev.map((t) => (t.id === otherTT.id ? { ...t, driverId: '', driverName: '', driverMobile: '' } : t))
-                                  );
-                                }
-                                if (currentTTObj) {
-                                  await ttService.updateTT(currentTTObj.id, {
-                                    driverId: emp.id,
-                                    driverName: emp.name,
-                                    driverMobile: empPhone
-                                  }).catch(() => {});
-                                  setActiveTTs((prev) =>
-                                    prev.map((t) => (t.id === currentTTObj.id ? { ...t, driverId: emp.id, driverName: emp.name, driverMobile: empPhone } : t))
-                                  );
-                                }
-
-                                setFormData((prev) => ({
-                                  ...prev,
-                                  driverName: emp.name || '',
-                                  driverMobile: empPhone || prev.driverMobile
-                                }));
-
-                                if (prevDriverName && prevDriverName !== emp.name) {
-                                  setFreeDriverNotice({ name: prevDriverName, mobile: prevDriverMobile });
-                                }
-                                if (otherTT) {
-                                  setVacatedTT(otherTT);
-                                  setAssigningEmptyTT(true);
-                                } else {
-                                  setVacatedTT(null);
-                                  setAssigningEmptyTT(false);
-                                }
-                                await loadAllData();
-                              }
-                            } finally {
-                              setSwapBusy(false);
-                            }
-                          }}
-                          style={{
-                            background: assigningEmptyTT ? '#ea580c' : '#16a34a',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: '5px',
-                            padding: '6px 14px',
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {assigningEmptyTT ? 'Assign' : 'Use'}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                });
-              })()}
-            </div>
-
-            <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', background: 'var(--bg-app)' }}>
-              <span style={{ fontSize: '11.5px', color: vacatedTT ? '#b45309' : 'var(--text-muted)', fontWeight: vacatedTT ? 700 : 500 }}>
-                {vacatedTT ? `Resolve Free TT (${vacatedTT.ttNumber}) to enable Done` : 'All TTs accounted for'}
-              </span>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewDriverForm({ name: '', mobile: '', dlNo: '', plNo: '', bankName: '', accountNumber: '', ifscCode: '', address: '', pinCode: '' });
-                    setIsAddDriverModalOpen(true);
-                  }}
-                  className="omlv-btn"
-                  style={{ borderColor: '#0284c7', color: '#0369a1', fontWeight: 700 }}
-                >
-                  + Add New Driver
-                </button>
                 <button
                   type="button"
                   onClick={tryCloseChangeDriver}
-                  className="omlv-btn omlv-btn-primary"
-                  style={vacatedTT ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
                 >
-                  Done
+                  <X size={18} />
                 </button>
+              </div>
+
+              {swapWarning && (
+                <div style={{ padding: '9px 18px', background: '#fef2f2', borderBottom: '1px solid #fecaca', color: '#b91c1c', fontSize: '12.5px', fontWeight: 700 }}>
+                  ⚠️ {swapWarning}
+                </div>
+              )}
+
+              {/* Top Simulation Strip: Current TT | Free Driver | Free TT */}
+              <div style={{ padding: '12px 18px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px', borderBottom: '1px solid var(--border-color)', background: '#f8fafc' }}>
+                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '6px', padding: '10px 12px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>
+                    Current TT ({formData.ttNumber || 'Selected'})
+                  </div>
+                  <div style={{ fontSize: '14px', fontWeight: 800, color: '#0f172a', marginTop: '3px' }}>
+                    {formData.driverName || 'No Driver'}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#475569' }}>
+                    {formData.driverMobile || '-'}
+                  </div>
+                </div>
+
+                <div style={{ background: freeDriverNotice ? '#eff6ff' : '#f1f5f9', border: `1px solid ${freeDriverNotice ? '#bfdbfe' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px' }}>
+                  <div style={{ fontSize: '10.5px', fontWeight: 800, color: freeDriverNotice ? '#1d4ed8' : '#64748b', textTransform: 'uppercase' }}>
+                    Free Driver
+                  </div>
+                  <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a', marginTop: '3px' }}>
+                    {freeDriverNotice ? freeDriverNotice.name : 'None'}
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#475569' }}>
+                    {freeDriverNotice ? 'Unassigned (ready to assign)' : 'No driver displaced'}
+                  </div>
+                </div>
+
+                <div style={{ background: vacatedTT ? '#fffbeb' : '#f1f5f9', border: `1.5px solid ${vacatedTT ? '#f59e0b' : '#cbd5e1'}`, borderRadius: '6px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div>
+                    <div style={{ fontSize: '10.5px', fontWeight: 800, color: vacatedTT ? '#92400e' : '#64748b', textTransform: 'uppercase' }}>
+                      Free TT {vacatedTT ? `(${vacatedTT.ttNumber})` : ''}
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: '#334155', marginTop: '2px' }}>
+                      {vacatedTT
+                        ? (assigningEmptyTT ? 'Pick a driver below...' : 'Must assign or set No Driver')
+                        : 'No empty vehicle'}
+                    </div>
+                  </div>
+                  {vacatedTT && (
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        disabled={swapBusy}
+                        onClick={() => {
+                          setAssigningEmptyTT(true);
+                          setSwapWarning('');
+                        }}
+                        style={{
+                          background: assigningEmptyTT ? '#0f172a' : '#ea580c',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: '4px',
+                          padding: '4px 8px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Assign Driver
+                      </button>
+                      <button
+                        type="button"
+                        disabled={swapBusy}
+                        onClick={async () => {
+                          setSwapBusy(true);
+                          try {
+                            await ttService.updateTT(vacatedTT.id, {
+                              driverId: '',
+                              driverName: '',
+                              driverMobile: ''
+                            }).catch(() => { });
+                            setVacatedTT(null);
+                            setAssigningEmptyTT(false);
+                            setSwapWarning('');
+                            await loadAllData();
+                          } finally {
+                            setSwapBusy(false);
+                          }
+                        }}
+                        style={{
+                          background: '#ffffff',
+                          color: '#dc2626',
+                          border: '1px solid #fecaca',
+                          borderRadius: '4px',
+                          padding: '4px 8px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        No Driver
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Search */}
+              <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-color)' }}>
+                <input
+                  type="text"
+                  className={styles.formInput}
+                  placeholder={assigningEmptyTT ? `Search driver to assign to Free TT ${vacatedTT?.ttNumber}...` : 'Search driver name, mobile, or assigned TT...'}
+                  value={driverSearch}
+                  onChange={(e) => setDriverSearch(e.target.value)}
+                />
+              </div>
+
+              {/* Driver List */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {(() => {
+                  const q = driverSearch.trim().toLowerCase();
+                  const driverRows = (employees || []).filter((emp) => {
+                    const roleStr = String(emp.role || emp.designation || '').toLowerCase();
+                    const isDriver = !roleStr || roleStr.includes('driver');
+                    if (!isDriver) return false;
+                    if (!q) return true;
+                    return (
+                      String(emp.name || '').toLowerCase().includes(q) ||
+                      String(emp.mobile || emp.phone || '').toLowerCase().includes(q) ||
+                      String(emp.ttNumber || '').toLowerCase().includes(q)
+                    );
+                  });
+
+                  if (driverRows.length === 0) {
+                    return (
+                      <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                        No drivers found in Employee Master. Click &quot;+ Add New Driver&quot; below to register one.
+                      </div>
+                    );
+                  }
+
+                  return driverRows.map((emp) => {
+                    const assignedTT = (activeTTs || []).find(
+                      (t) =>
+                        t.isActive !== false &&
+                        ((emp.id && t.driverId === emp.id) ||
+                          (t.driverName && String(t.driverName).trim().toLowerCase() === String(emp.name || '').trim().toLowerCase()))
+                    );
+                    const empPhone = emp.mobile || emp.phone || emp.contactNumber || emp.whatsapp || '';
+
+                    return (
+                      <div
+                        key={emp.id || emp.name}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '12px',
+                          padding: '10px 12px',
+                          borderRadius: '6px',
+                          border: '1px solid var(--border-color)',
+                          background: 'var(--bg-surface)'
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: '13.5px', color: 'var(--text-primary)' }}>
+                            {emp.name}
+                          </div>
+                          <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                            Mobile: {empPhone || 'Not set'}{emp.dlNo ? ` • DL: ${emp.dlNo}` : ''}
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              padding: '3px 9px',
+                              borderRadius: '999px',
+                              background: assignedTT ? '#fef3c7' : '#dcfce7',
+                              color: assignedTT ? '#92400e' : '#166534'
+                            }}
+                          >
+                            {assignedTT ? `Assigned: ${assignedTT.ttNumber}` : 'Free / Available'}
+                          </span>
+
+                          <button
+                            type="button"
+                            disabled={swapBusy}
+                            onClick={async () => {
+                              setSwapBusy(true);
+                              setSwapWarning('');
+                              try {
+                                if (assigningEmptyTT && vacatedTT) {
+                                  // If chosen driver already had another TT (TT3), vacate TT3 first so unique constraint passes
+                                  const displacedTT =
+                                    assignedTT && assignedTT.id !== vacatedTT.id ? assignedTT : null;
+                                  if (displacedTT) {
+                                    await ttService.updateTT(displacedTT.id, {
+                                      driverId: '',
+                                      driverName: '',
+                                      driverMobile: ''
+                                    });
+                                  }
+                                  await ttService.updateTT(vacatedTT.id, {
+                                    driverId: emp.id,
+                                    driverName: emp.name,
+                                    driverMobile: empPhone
+                                  });
+                                  setActiveTTs((prev) =>
+                                    prev.map((t) => {
+                                      if (displacedTT && t.id === displacedTT.id) {
+                                        return { ...t, driverId: '', driverName: '', driverMobile: '' };
+                                      }
+                                      if (t.id === vacatedTT.id) {
+                                        return { ...t, driverId: emp.id, driverName: emp.name, driverMobile: empPhone };
+                                      }
+                                      return t;
+                                    })
+                                  );
+                                  if (freeDriverNotice?.name === emp.name) setFreeDriverNotice(null);
+                                  if (displacedTT) {
+                                    setVacatedTT(displacedTT);
+                                    setAssigningEmptyTT(false);
+                                  } else {
+                                    setVacatedTT(null);
+                                    setAssigningEmptyTT(false);
+                                  }
+                                  await loadAllData();
+                                } else {
+                                  // Picking a new driver for Current Dispatch TT (TT1)
+                                  const prevDriverName = formData.driverName;
+                                  const prevDriverMobile = formData.driverMobile;
+                                  const otherTT =
+                                    assignedTT && String(assignedTT.ttNumber || '').toUpperCase() !== currentTTNoUpper
+                                      ? assignedTT
+                                      : null;
+
+                                  if (otherTT) {
+                                    await ttService.updateTT(otherTT.id, {
+                                      driverId: '',
+                                      driverName: '',
+                                      driverMobile: ''
+                                    }).catch(() => { });
+                                    setActiveTTs((prev) =>
+                                      prev.map((t) => (t.id === otherTT.id ? { ...t, driverId: '', driverName: '', driverMobile: '' } : t))
+                                    );
+                                  }
+                                  if (currentTTObj) {
+                                    await ttService.updateTT(currentTTObj.id, {
+                                      driverId: emp.id,
+                                      driverName: emp.name,
+                                      driverMobile: empPhone
+                                    }).catch(() => { });
+                                    setActiveTTs((prev) =>
+                                      prev.map((t) => (t.id === currentTTObj.id ? { ...t, driverId: emp.id, driverName: emp.name, driverMobile: empPhone } : t))
+                                    );
+                                  }
+
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    driverName: emp.name || '',
+                                    driverMobile: empPhone || prev.driverMobile
+                                  }));
+
+                                  if (prevDriverName && prevDriverName !== emp.name) {
+                                    setFreeDriverNotice({ name: prevDriverName, mobile: prevDriverMobile });
+                                  }
+                                  if (otherTT) {
+                                    setVacatedTT(otherTT);
+                                    setAssigningEmptyTT(true);
+                                  } else {
+                                    setVacatedTT(null);
+                                    setAssigningEmptyTT(false);
+                                  }
+                                  await loadAllData();
+                                }
+                              } finally {
+                                setSwapBusy(false);
+                              }
+                            }}
+                            style={{
+                              background: assigningEmptyTT ? '#ea580c' : '#16a34a',
+                              color: '#fff',
+                              border: 'none',
+                              borderRadius: '5px',
+                              padding: '6px 14px',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            {assigningEmptyTT ? 'Assign' : 'Use'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+
+              <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', background: 'var(--bg-app)' }}>
+                <span style={{ fontSize: '11.5px', color: vacatedTT ? '#b45309' : 'var(--text-muted)', fontWeight: vacatedTT ? 700 : 500 }}>
+                  {vacatedTT ? `Resolve Free TT (${vacatedTT.ttNumber}) to enable Done` : 'All TTs accounted for'}
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewDriverForm({ name: '', mobile: '', dlNo: '', plNo: '', bankName: '', accountNumber: '', ifscCode: '', address: '', pinCode: '' });
+                      setIsAddDriverModalOpen(true);
+                    }}
+                    className="omlv-btn"
+                    style={{ borderColor: '#0284c7', color: '#0369a1', fontWeight: 700 }}
+                  >
+                    + Add New Driver
+                  </button>
+                  <button
+                    type="button"
+                    onClick={tryCloseChangeDriver}
+                    className="omlv-btn omlv-btn-primary"
+                    style={vacatedTT ? { opacity: 0.55, cursor: 'not-allowed' } : undefined}
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
         );
       })()}
 
