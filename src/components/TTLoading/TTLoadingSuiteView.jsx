@@ -3247,28 +3247,104 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                   </div>
                 </div>
 
-                <div className={styles.formGrid2}>
-                  <div className={styles.formGroup}>
-                    <label>Supply Trip RTKM *</label>
-                    <input
-                      type="number"
-                      placeholder="e.g. 250"
-                      className={styles.formInput}
-                      value={supplyFormData.supplyRtkm}
-                      onChange={(e) => setSupplyFormData({ ...supplyFormData, supplyRtkm: sanitizeNumericInput(e.target.value) })}
-                      required
-                    />
+                <div className={styles.formGroup}>
+                  <label>Supply Trip RTKM * (Fixed — Auto-fetched from Reliance RO Master)</label>
+                  <input
+                    type="number"
+                    placeholder="Select destination RO above"
+                    className={styles.formInput}
+                    style={{ background: 'var(--bg-surface-muted)', cursor: 'not-allowed', fontWeight: 700 }}
+                    value={supplyFormData.supplyRtkm}
+                    readOnly
+                    required
+                  />
+                </div>
+
+                {/* HSD Fuel Dispensing Indent (Same 4-column format as New TT Loading) */}
+                <div style={{
+                  background: 'var(--bg-surface-muted)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '14px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--text-primary)' }}>
+                      HSD Fuel Dispensing Indent (Supply Leg)
+                    </span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--info)', background: 'var(--info-light)', padding: '2px 8px', borderRadius: '999px' }}>
+                      Pump Allocation
+                    </span>
                   </div>
 
-                  <div className={styles.formGroup}>
-                    <label>Supply Additional HSD Given (Litres)</label>
-                    <input
-                      type="number"
-                      placeholder="e.g. 60"
-                      className={styles.formInput}
-                      value={supplyFormData.supplyHsdGiven}
-                      onChange={(e) => setSupplyFormData({ ...supplyFormData, supplyHsdGiven: sanitizeNumericInput(e.target.value) })}
-                    />
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', alignItems: 'end' }}>
+                    <div className={styles.formGroup} style={{ margin: 0 }}>
+                      <label>HSD Given (Litres)</label>
+                      <input
+                        type="number"
+                        step="any"
+                        placeholder="e.g. 60"
+                        className={styles.formInput}
+                        value={supplyFormData.supplyHsdGiven}
+                        onChange={(e) => setSupplyFormData({ ...supplyFormData, supplyHsdGiven: sanitizeNumericInput(e.target.value) })}
+                      />
+                    </div>
+
+                    <div className={styles.formGroup} style={{ margin: 0 }}>
+                      <label>Fuel Pump Station</label>
+                      <select
+                        className={styles.formInput}
+                        value={supplyFormData.supplyFuelPumpId || ''}
+                        onChange={(e) => {
+                          const pumpId = e.target.value;
+                          const matchedPump = (petrolPumps || []).find(p => p.id === pumpId);
+                          setSupplyFormData(prev => ({
+                            ...prev,
+                            supplyFuelPumpId: pumpId,
+                            supplyFuelPumpName: matchedPump?.name || '',
+                            supplyPpu: matchedPump?.ppuDiesel ? Number(matchedPump.ppuDiesel) : (prev.supplyPpu || 89.5)
+                          }));
+                        }}
+                      >
+                        <option value="">-- Select Petrol Pump --</option>
+                        {(petrolPumps || []).map(p => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}{p.ppuDiesel ? ` (₹${Number(p.ppuDiesel).toFixed(2)}/L)` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className={styles.formGroup} style={{ margin: 0 }}>
+                      <label>Price Per Unit (₹/L)</label>
+                      <input
+                        type="number"
+                        step="any"
+                        className={styles.formInput}
+                        value={supplyFormData.supplyPpu ?? 89.5}
+                        onChange={(e) => setSupplyFormData({ ...supplyFormData, supplyPpu: sanitizeNumericInput(e.target.value) })}
+                      />
+                    </div>
+
+                    <div className={styles.formGroup} style={{ margin: 0 }}>
+                      <label>Total HSD Fuel Amount</label>
+                      <div style={{
+                        height: '38px',
+                        padding: '0 12px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--success-light)',
+                        border: '1px solid var(--success-border)',
+                        color: 'var(--success)',
+                        fontWeight: 800,
+                        fontSize: '14px',
+                        display: 'flex',
+                        alignItems: 'center'
+                      }}>
+                        ₹ {Math.round(Number(supplyFormData.supplyHsdGiven || 0) * Number(supplyFormData.supplyPpu ?? 89.5)).toLocaleString('en-IN')}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
