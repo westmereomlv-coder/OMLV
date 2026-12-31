@@ -7,7 +7,7 @@ import {
   interpolateWaTemplate
 } from '../../services/whatsappApiMasterService';
 import { RightDetailsDrawer } from '../Common/RightDetailsDrawer';
-import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone, Loader2, RefreshCw, Pencil, Check, X, FileCode2, RotateCcw } from 'lucide-react';
+import { MessageSquare, Plus, Trash2, Send, Save, CheckCircle2, Phone, Loader2, RefreshCw, Pencil, Check, X, FileCode2, RotateCcw, ChevronDown, Settings2 } from 'lucide-react';
 
 export const WhatsAppApiMasterView = () => {
   const [config, setConfig] = useState(DEFAULT_WA_MASTER_CONFIG);
@@ -21,6 +21,16 @@ export const WhatsAppApiMasterView = () => {
   const [templateDraft, setTemplateDraft] = useState({ messageTemplate: '', templateName: '', templateLanguage: 'en' });
   const templateTextareaRef = useRef(null);
   const [statusMsg, setStatusMsg] = useState('');
+  const [activeSenderTab, setActiveSenderTab] = useState('primary'); // 'primary' | 'secondary'
+  const [showApiSettings, setShowApiSettings] = useState(false);
+  const [expandedModules, setExpandedModules] = useState({
+    'tt-loading': true,
+    'daily-maintenance': true
+  });
+
+  const toggleModuleOpen = (key) => {
+    setExpandedModules((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -236,22 +246,45 @@ export const WhatsAppApiMasterView = () => {
     const mod = config.modules[moduleKey];
     const draft = drafts[moduleKey] || {};
     if (!mod) return null;
+    const isOpen = Boolean(expandedModules[moduleKey]);
+    const rxCount = (mod.receivers || []).length;
+    const activeRxCount = (mod.receivers || []).filter((r) => r.active !== false).length;
 
     return (
-      <div key={moduleKey} className={styles.moduleBox}>
-        <div className={styles.moduleTop}>
-          <div>
-            <div className={styles.moduleTitle}>{mod.label}</div>
-            <div className={styles.moduleDesc}>{mod.desc}</div>
+      <div key={moduleKey} className={styles.moduleRow}>
+        <div
+          className={`${styles.moduleHeader} ${isOpen ? styles.moduleHeaderOpen : ''}`}
+          onClick={() => toggleModuleOpen(moduleKey)}
+        >
+          <div className={styles.moduleTitleGroup}>
+            <ChevronDown
+              size={16}
+              style={{
+                color: isOpen ? 'var(--primary)' : 'var(--text-muted)',
+                transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                transition: 'transform 0.18s ease',
+                flexShrink: 0
+              }}
+            />
+            <div style={{ minWidth: 0 }}>
+              <div className={styles.moduleTitle}>
+                <span>{mod.label}</span>
+                <span className={styles.countPill}>
+                  {activeRxCount}/{rxCount} active
+                </span>
+              </div>
+              <div className={styles.moduleDesc}>{mod.desc}</div>
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexShrink: 0 }}>
+
+          <div className={styles.moduleActions} onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className={styles.btnSecondary}
               onClick={() => openTemplateEditor(moduleKey)}
               title="Customize message template & dynamic fields"
             >
-              <FileCode2 size={12} />
+              <FileCode2 size={13} />
               <span>Template</span>
             </button>
             <button
@@ -262,12 +295,12 @@ export const WhatsAppApiMasterView = () => {
             >
               {testingModule === moduleKey ? (
                 <>
-                  <Loader2 size={12} className={styles.spin} />
+                  <Loader2 size={13} className={styles.spin} />
                   <span>Sending...</span>
                 </>
               ) : (
                 <>
-                  <Send size={12} />
+                  <Send size={13} />
                   <span>Test</span>
                 </>
               )}
@@ -275,123 +308,144 @@ export const WhatsAppApiMasterView = () => {
           </div>
         </div>
 
-        <div className={styles.addRow}>
-          <input
-            type="text"
-            className={styles.input}
-            placeholder="Receiver Name (e.g. Fleet Mgr)"
-            value={draft.name || ''}
-            onChange={(e) => setDrafts((p) => ({ ...p, [moduleKey]: { ...p[moduleKey], name: e.target.value } }))}
-          />
-          <input
-            type="text"
-            className={styles.input}
-            placeholder="WhatsApp No. (e.g. 919876543210)"
-            value={draft.phone || ''}
-            onChange={(e) => setDrafts((p) => ({ ...p, [moduleKey]: { ...p[moduleKey], phone: e.target.value } }))}
-          />
-          <button
-            type="button"
-            className={styles.btnPrimary}
-            onClick={() => handleAddReceiver(moduleKey)}
-            disabled={addingModule === moduleKey}
-          >
-            {addingModule === moduleKey ? (
-              <>
-                <Loader2 size={13} className={styles.spin} />
-                <span>Adding...</span>
-              </>
-            ) : (
-              <>
-                <Plus size={13} />
-                <span>Add</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        <div className={styles.receiverList}>
-          {(mod.receivers || []).map((rx) => {
-            const isEditing = editingRx && editingRx.moduleKey === moduleKey && editingRx.id === rx.id;
-            return (
-              <div key={rx.id} className={styles.receiverChip}>
-                {isEditing ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: 1, flexWrap: 'wrap' }}>
-                    <input
-                      type="text"
-                      className={styles.input}
-                      style={{ flex: '1 1 110px', padding: '4px 8px', fontSize: '12px' }}
-                      value={editingRx.name}
-                      onChange={(e) => setEditingRx((p) => ({ ...p, name: e.target.value }))}
-                    />
-                    <input
-                      type="text"
-                      className={styles.input}
-                      style={{ flex: '1 1 120px', padding: '4px 8px', fontSize: '12px' }}
-                      value={editingRx.phone}
-                      onChange={(e) => setEditingRx((p) => ({ ...p, phone: e.target.value }))}
-                    />
-                    <button
-                      type="button"
-                      onClick={handleSaveEditReceiver}
-                      style={{ background: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', padding: '4px 7px', cursor: 'pointer' }}
-                      title="Save"
-                    >
-                      <Check size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingRx(null)}
-                      style={{ background: '#e2e8f0', color: '#334155', border: 'none', borderRadius: '4px', padding: '4px 7px', cursor: 'pointer' }}
-                      title="Cancel"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
+        {isOpen && (
+          <div className={styles.moduleBody}>
+            <div className={styles.addRow}>
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="Receiver Name (e.g. Fleet Manager)"
+                value={draft.name || ''}
+                onChange={(e) => setDrafts((p) => ({ ...p, [moduleKey]: { ...p[moduleKey], name: e.target.value } }))}
+              />
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="WhatsApp Number (e.g. 919876543210)"
+                value={draft.phone || ''}
+                onChange={(e) => setDrafts((p) => ({ ...p, [moduleKey]: { ...p[moduleKey], phone: e.target.value } }))}
+              />
+              <button
+                type="button"
+                className={styles.btnPrimary}
+                onClick={() => handleAddReceiver(moduleKey)}
+                disabled={addingModule === moduleKey}
+              >
+                {addingModule === moduleKey ? (
+                  <>
+                    <Loader2 size={13} className={styles.spin} />
+                    <span>Adding...</span>
+                  </>
                 ) : (
                   <>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flex: 1, minWidth: 0 }}>
-                      <input
-                        type="checkbox"
-                        checked={rx.active !== false}
-                        onChange={() => handleToggleReceiver(moduleKey, rx.id)}
-                      />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <strong>{rx.name}</strong> &bull; <code>{rx.phone}</code>
-                        {rx.source && (
-                          <span style={{ marginLeft: '6px', fontSize: '10px', fontWeight: 700, padding: '1px 5px', borderRadius: '3px', background: '#e0f2fe', color: '#0369a1' }}>
-                            {rx.source}
-                          </span>
-                        )}
-                      </span>
-                    </label>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <button
-                        type="button"
-                        onClick={() => setEditingRx({ moduleKey, id: rx.id, name: rx.name, phone: rx.phone })}
-                        style={{ background: 'transparent', border: 'none', color: '#475569', cursor: 'pointer', padding: 0 }}
-                        title="Edit number"
-                      >
-                        <Pencil size={12} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveReceiver(moduleKey, rx.id)}
-                        style={{ background: 'transparent', border: 'none', color: '#dc2626', cursor: 'pointer', padding: 0 }}
-                        title="Remove number"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
+                    <Plus size={14} />
+                    <span>Add Receiver</span>
                   </>
                 )}
+              </button>
+            </div>
+
+            {rxCount === 0 ? (
+              <div style={{ padding: '14px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-muted)', background: 'var(--bg-surface)', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border-subtle)' }}>
+                No receiver numbers added yet. Enter a name and WhatsApp number above.
               </div>
-            );
-          })}
-          {(!mod.receivers || mod.receivers.length === 0) && (
-            <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>No receiver numbers added yet.</div>
-          )}
-        </div>
+            ) : (
+              <div className={styles.receiverList}>
+                {(mod.receivers || []).map((rx) => {
+                  const isEditing = editingRx && editingRx.moduleKey === moduleKey && editingRx.id === rx.id;
+                  return (
+                    <div key={rx.id} className={styles.receiverChip}>
+                      {isEditing ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, flexWrap: 'wrap' }}>
+                          <input
+                            type="text"
+                            className={styles.input}
+                            style={{ flex: '1 1 130px', height: '32px' }}
+                            value={editingRx.name}
+                            onChange={(e) => setEditingRx((p) => ({ ...p, name: e.target.value }))}
+                          />
+                          <input
+                            type="text"
+                            className={styles.input}
+                            style={{ flex: '1 1 140px', height: '32px' }}
+                            value={editingRx.phone}
+                            onChange={(e) => setEditingRx((p) => ({ ...p, phone: e.target.value }))}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleSaveEditReceiver}
+                            className="omlv-btn omlv-btn-primary"
+                            style={{ height: '30px', padding: '0 10px' }}
+                            title="Save"
+                          >
+                            <Check size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingRx(null)}
+                            className="omlv-btn"
+                            style={{ height: '30px', padding: '0 10px' }}
+                            title="Cancel"
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}>
+                            <input
+                              type="checkbox"
+                              checked={rx.active !== false}
+                              onChange={() => handleToggleReceiver(moduleKey, rx.id)}
+                              style={{ width: '15px', height: '15px', accentColor: 'var(--primary)' }}
+                            />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                              <strong style={{ color: 'var(--text-primary)' }}>{rx.name}</strong>
+                              <code style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>{rx.phone}</code>
+                              {rx.source && (
+                                <span style={{
+                                  fontSize: '10px',
+                                  fontWeight: 700,
+                                  padding: '2px 7px',
+                                  borderRadius: '999px',
+                                  background: 'var(--primary-light)',
+                                  color: 'var(--primary)',
+                                  border: '1px solid var(--primary-border)'
+                                }}>
+                                  {rx.source}
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setEditingRx({ moduleKey, id: rx.id, name: rx.name, phone: rx.phone })}
+                              className={styles.btnSecondary}
+                              style={{ height: '28px', padding: '0 8px' }}
+                              title="Edit number"
+                            >
+                              <Pencil size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveReceiver(moduleKey, rx.id)}
+                              className={styles.btnSecondary}
+                              style={{ height: '28px', padding: '0 8px', color: 'var(--danger)' }}
+                              title="Remove number"
+                            >
+                              <Trash2 size={12} />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -427,77 +481,55 @@ export const WhatsAppApiMasterView = () => {
         </div>
       )}
 
-      {/* First-Time Delivery Template Config */}
-      <div className={styles.moduleBox} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '4px' }}>
-        <div style={{ flex: '1 1 280px' }}>
-          <div className={styles.moduleTitle}>Meta Approved Template (First-Time Delivery without &quot;Hi&quot;)</div>
-          <div className={styles.moduleDesc}>
-            Enter an approved Meta template name (e.g. <code>hello_world</code> to test, or your Utility template with <code>{'{{1}}'}</code> body variable). Leave blank for 24h free-form text.
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <input
-            type="text"
-            className={styles.input}
-            style={{ width: '210px' }}
-            placeholder="Template (e.g. hello_world)"
-            value={config.defaultTemplateName || ''}
-            onChange={(e) => setConfig((prev) => ({ ...prev, defaultTemplateName: e.target.value }))}
-          />
-          <input
-            type="text"
-            className={styles.input}
-            style={{ width: '95px' }}
-            placeholder="en_US"
-            value={config.defaultTemplateLanguage || 'en_US'}
-            onChange={(e) => setConfig((prev) => ({ ...prev, defaultTemplateLanguage: e.target.value }))}
-          />
-        </div>
-      </div>
-
-      <div className={styles.channelGrid}>
-        {/* SENDER 1 */}
-        <div className={styles.channelCard}>
-          <div className={styles.channelHeader}>
+      {/* Collapsible Meta API Settings Strip */}
+      <div className={styles.settingsCard}>
+        <button
+          type="button"
+          className={styles.settingsToggle}
+          onClick={() => setShowApiSettings((v) => !v)}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <Settings2 size={16} color="var(--primary)" />
             <div>
-              <div style={{ fontSize: '15px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Phone size={15} />
-                <span>{config.senders.primary.phone}</span>
-              </div>
-              <div style={{ fontSize: '11.5px', opacity: 0.9 }}>{config.senders.primary.label}</div>
-            </div>
-            <span style={{ fontSize: '11px', background: 'rgba(255,255,255,0.18)', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>
-              Fixed Sender 1
-            </span>
-          </div>
-          <div className={styles.channelBody}>
-            {primaryModules.map(renderModuleCard)}
-          </div>
-        </div>
-
-        {/* SENDER 2 */}
-        <div className={styles.channelCard}>
-          <div className={`${styles.channelHeader} ${styles.channelHeaderSecondary}`}>
-            <div>
-              <div style={{ fontSize: '15px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Phone size={15} />
-                <span>{config.senders.secondary.phone}</span>
-              </div>
-              <div style={{ fontSize: '11.5px', opacity: 0.9 }}>
-                {config.senders.secondary.label} &bull; ID: {config.senders.secondary.phoneNumberId}
+              <div style={{ fontSize: '13.5px', fontWeight: 700 }}>Meta API &amp; Template Settings</div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                Default Template: <code>{config.defaultTemplateName || 'None'}</code> ({config.defaultTemplateLanguage || 'en'}) &bull; Sender 2 ID: <code>{config.senders.secondary.phoneNumberId || 'Not set'}</code>
               </div>
             </div>
-            <span style={{ fontSize: '11px', background: 'rgba(255,255,255,0.18)', padding: '3px 8px', borderRadius: '4px', fontWeight: 700 }}>
-              Fixed Sender 2
-            </span>
           </div>
-          <div className={styles.channelBody}>
-            <div className={styles.moduleBox} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '12px', fontWeight: 700 }}>Meta Phone Number ID (Sender 2):</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+            <span>{showApiSettings ? 'Hide' : 'Configure'}</span>
+            <ChevronDown size={15} style={{ transform: showApiSettings ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.18s ease' }} />
+          </span>
+        </button>
+
+        {showApiSettings && (
+          <div className={styles.settingsBody}>
+            <div className={styles.settingField}>
+              <label className={styles.settingLabel}>Default Meta Template Name</label>
               <input
                 type="text"
                 className={styles.input}
-                style={{ maxWidth: '210px' }}
+                placeholder="e.g. omlv_alert or hello_world"
+                value={config.defaultTemplateName || ''}
+                onChange={(e) => setConfig((prev) => ({ ...prev, defaultTemplateName: e.target.value }))}
+              />
+            </div>
+            <div className={styles.settingField}>
+              <label className={styles.settingLabel}>Template Language</label>
+              <input
+                type="text"
+                className={styles.input}
+                placeholder="en or en_US"
+                value={config.defaultTemplateLanguage || 'en_US'}
+                onChange={(e) => setConfig((prev) => ({ ...prev, defaultTemplateLanguage: e.target.value }))}
+              />
+            </div>
+            <div className={styles.settingField}>
+              <label className={styles.settingLabel}>Sender 2 Phone Number ID</label>
+              <input
+                type="text"
+                className={styles.input}
                 value={config.senders.secondary.phoneNumberId || ''}
                 onChange={(e) =>
                   setConfig((prev) => ({
@@ -510,9 +542,46 @@ export const WhatsAppApiMasterView = () => {
                 }
               />
             </div>
-            {secondaryModules.map(renderModuleCard)}
           </div>
-        </div>
+        )}
+      </div>
+
+      {/* Segmented Sender Switcher */}
+      <div className={styles.senderTabs}>
+        <button
+          type="button"
+          className={`${styles.senderTab} ${activeSenderTab === 'primary' ? styles.senderTabActive : ''}`}
+          onClick={() => setActiveSenderTab('primary')}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className={styles.senderIcon}><Phone size={18} /></div>
+            <div>
+              <div className={styles.senderPhone}>{config.senders.primary.phone}</div>
+              <div className={styles.senderMeta}>{config.senders.primary.label}</div>
+            </div>
+          </div>
+          <span className={styles.countPill}>{primaryModules.length} Modules</span>
+        </button>
+
+        <button
+          type="button"
+          className={`${styles.senderTab} ${activeSenderTab === 'secondary' ? styles.senderTabActive : ''}`}
+          onClick={() => setActiveSenderTab('secondary')}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className={styles.senderIcon}><Phone size={18} /></div>
+            <div>
+              <div className={styles.senderPhone}>{config.senders.secondary.phone}</div>
+              <div className={styles.senderMeta}>{config.senders.secondary.label}</div>
+            </div>
+          </div>
+          <span className={styles.countPill}>{secondaryModules.length} Modules</span>
+        </button>
+      </div>
+
+      {/* Clean Single-Surface Collapsible Module List */}
+      <div className={styles.accordionCard}>
+        {(activeSenderTab === 'primary' ? primaryModules : secondaryModules).map(renderModuleCard)}
       </div>
 
       {/* Right-Side Split Template Builder Drawer */}
