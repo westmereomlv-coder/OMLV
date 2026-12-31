@@ -1033,7 +1033,13 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
   const handlePumpChange = (pumpIdOrName) => {
     const matched = petrolPumps.find(p => p.id === pumpIdOrName || p.name === pumpIdOrName);
     if (matched) {
-      const ppu = Number(matched.ppuDiesel || 89.50);
+      const ppu = Number(
+        matched.dieselRate ||
+        matched.dieselPrice ||
+        matched.rateDiesel ||
+        matched.ppuDiesel ||
+        0
+      );
       setFormData(prev => ({
         ...prev,
         fuelPumpId: matched.id,
@@ -2976,11 +2982,14 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                       >
                         <option value="">-- Select Registered Petrol Pump --</option>
                         {petrolPumps.length > 0 ? (
-                          petrolPumps.map(p => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}{p.ppuDiesel ? ` (Diesel: ₹${Number(p.ppuDiesel).toFixed(2)}/L)` : ''}{(p.city || p.address) ? ` • ${p.city || p.address}` : ''}
-                            </option>
-                          ))
+                          petrolPumps.map(p => {
+                            const rateVal = Number(p.dieselRate || p.dieselPrice || p.rateDiesel || p.ppuDiesel || 0);
+                            return (
+                              <option key={p.id} value={p.id}>
+                                {p.name}{rateVal > 0 ? ` (Diesel: ₹${rateVal.toFixed(2)}/L)` : ''}{(p.city || p.address) ? ` • ${p.city || p.address}` : ''}
+                              </option>
+                            );
+                          })
                         ) : (
                           <option value="" disabled>No petrol pumps found — add in Vendor Master or Petrol Pump Outlets</option>
                         )}
@@ -3324,7 +3333,14 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                             ...prev,
                             supplyFuelPumpId: pumpId,
                             supplyFuelPumpName: matchedPump?.name || '',
-                            supplyPpu: matchedPump?.ppuDiesel ? Number(matchedPump.ppuDiesel) : (prev.supplyPpu || 89.5)
+                            supplyPpu: Number(
+                              matchedPump?.dieselRate ||
+                              matchedPump?.dieselPrice ||
+                              matchedPump?.rateDiesel ||
+                              matchedPump?.ppuDiesel ||
+                              prev.supplyPpu ||
+                              0
+                            )
                           }));
                         }}
                       >

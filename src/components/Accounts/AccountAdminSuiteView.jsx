@@ -5220,7 +5220,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                       type="number"
                       step="0.01"
                       placeholder="e.g. 89.50"
-                      value={pumpForm.ppu || (allPumps[0]?.ppuDiesel || 89.50)}
+                      value={pumpForm.ppu !== undefined && pumpForm.ppu !== null && pumpForm.ppu !== '' ? pumpForm.ppu : ''}
                       disabled={true}
                       readOnly={true}
                       style={{ background: '#f1f5f9', cursor: 'not-allowed', color: '#0f172a', fontWeight: '800' }}
