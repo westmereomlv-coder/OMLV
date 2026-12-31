@@ -143,152 +143,223 @@ export const SoftwareWhatsAppChatView = () => {
 
   if (!activeAccount) {
     return (
-      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface)', padding: '14px 18px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+      <div style={{ padding: '4px 0 20px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          background: 'var(--bg-surface)',
+          padding: '16px 20px',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--border-color)',
+          boxShadow: 'var(--shadow-card)'
+        }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800 }}>Software WhatsApp Accounts</h2>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Select a WhatsApp Business number to open its dedicated chatbox</div>
+            <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.015em' }}>
+              WhatsApp Messaging Studio
+            </h2>
+            <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
+              Choose a connected Meta Business number to view logs and send messages
+            </div>
           </div>
           <button type="button" onClick={loadLogs} className="omlv-btn">
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            <span>Refresh</span>
+            <RefreshCw size={14} className={loading ? 'omlv-spin' : ''} />
+            <span>Refresh Logs</span>
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveAccount('primary');
-              setSenderKey('primary');
-              setSelectedContact('');
-            }}
-            style={{
-              textAlign: 'left',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-color)',
-              borderTop: '4px solid #00a884',
-              borderRadius: '8px',
-              padding: '20px',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              boxShadow: 'var(--shadow-sm)'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '16px', fontWeight: 800, color: '#075e54', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <Phone size={17} /> +91 97775 12555
-              </span>
-              <span style={{ background: '#dcfce7', color: '#166534', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
-                {primaryCount} Msgs
-              </span>
-            </div>
-            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Account 1 — Operations &amp; Alerts
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              TT Loading, OTP - HSD Fueling, HSD Pump Requests, TT Document Expiry
-            </div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#00a884', marginTop: '4px' }}>
-              Open WhatsApp Chatbox &rarr;
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveAccount('secondary');
-              setSenderKey('secondary');
-              setSelectedContact('');
-            }}
-            style={{
-              textAlign: 'left',
-              background: 'var(--bg-surface)',
-              border: '1px solid var(--border-color)',
-              borderTop: '4px solid #0b2545',
-              borderRadius: '8px',
-              padding: '20px',
-              cursor: 'pointer',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              boxShadow: 'var(--shadow-sm)'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '16px', fontWeight: 800, color: '#0b2545', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                <Phone size={17} /> +91 81148 84777
-              </span>
-              <span style={{ background: '#e0f2fe', color: '#0369a1', fontSize: '11px', fontWeight: 800, padding: '3px 9px', borderRadius: '999px' }}>
-                {secondaryCount} Msgs
-              </span>
-            </div>
-            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Account 2 — Maintenance, Spare, Garage &amp; RO Master
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              Daily Maintenance, Spare Parts Bills, Garage Bills, RO Master (TO) Dispatch
-            </div>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#0b2545', marginTop: '4px' }}>
-              Open WhatsApp Chatbox &rarr;
-            </div>
-          </button>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '16px' }}>
+          {[
+            {
+              key: 'primary',
+              phone: '+91 97775 12555',
+              title: 'Operations & Fleet Alerts',
+              desc: 'TT Loading, OTP HSD Fueling, Pump Requests, Document Expiry alerts',
+              count: primaryCount,
+              accent: 'var(--success)',
+              accentBg: 'var(--success-light)',
+              accentBorder: 'var(--success-border)'
+            },
+            {
+              key: 'secondary',
+              phone: '+91 81148 84777',
+              title: 'Maintenance, Vendors & RO Dispatch',
+              desc: 'Daily Maintenance, Spare Parts Bills, Garage Bills & RO Master (TO)',
+              count: secondaryCount,
+              accent: 'var(--primary)',
+              accentBg: 'var(--primary-light)',
+              accentBorder: 'var(--primary-border)'
+            }
+          ].map((acc) => (
+            <button
+              key={acc.key}
+              type="button"
+              onClick={() => {
+                setActiveAccount(acc.key);
+                setSenderKey(acc.key);
+                setSelectedContact('');
+              }}
+              style={{
+                textAlign: 'left',
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-xl)',
+                padding: '22px',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                boxShadow: 'var(--shadow-card)',
+                position: 'relative',
+                overflow: 'hidden'
+              }}
+            >
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '3px', background: acc.accent }} />
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '12px',
+                    background: acc.accentBg,
+                    border: `1px solid ${acc.accentBorder}`,
+                    color: acc.accent,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}>
+                    <Phone size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '15.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{acc.phone}</div>
+                    <div style={{ fontSize: '11.5px', fontWeight: 600, color: acc.accent }}>{acc.title}</div>
+                  </div>
+                </div>
+                <span style={{
+                  background: acc.accentBg,
+                  color: acc.accent,
+                  border: `1px solid ${acc.accentBorder}`,
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                  whiteSpace: 'nowrap'
+                }}>
+                  {acc.count} msgs
+                </span>
+              </div>
+              <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', lineHeight: 1.5 }}>{acc.desc}</div>
+              <div style={{ fontSize: '12.5px', fontWeight: 700, color: acc.accent }}>Open Inbox &rarr;</div>
+            </button>
+          ))}
         </div>
       </div>
     );
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 320px) 1fr', height: 'calc(100vh - 82px)', background: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
-      {/* Left: WhatsApp Contacts / Modules List */}
-      <div style={{ background: '#075e54', color: '#fff', display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--border-color)', minHeight: 0 }}>
-        <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(255,255,255,0.14)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: 'minmax(260px, 320px) 1fr',
+      height: 'calc(100vh - 96px)',
+      minHeight: '520px',
+      background: 'var(--bg-surface)',
+      borderRadius: 'var(--radius-xl)',
+      border: '1px solid var(--border-color)',
+      boxShadow: 'var(--shadow-card)',
+      overflow: 'hidden'
+    }}>
+      {/* Left: Clean Thread List (Theme-Aware, Zero Harsh Green Wall) */}
+      <div style={{
+        background: 'var(--bg-surface-muted)',
+        display: 'flex',
+        flexDirection: 'column',
+        borderRight: '1px solid var(--border-color)',
+        minHeight: 0
+      }}>
+        <div style={{
+          padding: '12px 14px',
+          borderBottom: '1px solid var(--border-color)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '8px',
+          background: 'var(--bg-surface)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
             <button
               type="button"
               onClick={() => setActiveAccount(null)}
-              style={{ background: 'rgba(255,255,255,0.18)', border: 'none', color: '#fff', borderRadius: '6px', padding: '5px 7px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}
+              style={{
+                background: 'var(--bg-surface-muted)',
+                border: '1px solid var(--border-color)',
+                color: 'var(--text-primary)',
+                borderRadius: 'var(--radius-sm)',
+                width: '30px',
+                height: '30px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center'
+              }}
               title="Back to WhatsApp Accounts"
             >
-              <ArrowLeft size={14} />
+              <ArrowLeft size={15} />
             </button>
             <div>
-              <div style={{ fontSize: '13.5px', fontWeight: 800 }}>
+              <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {activeAccount === 'secondary' ? '+91 81148 84777' : '+91 97775 12555'}
               </div>
-              <div style={{ fontSize: '10.5px', opacity: 0.85 }}>{accountLogs.length} outgoing log(s)</div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{accountLogs.length} outgoing log(s)</div>
             </div>
           </div>
           <button
             type="button"
             onClick={loadLogs}
-            style={{ background: 'rgba(255,255,255,0.16)', border: 'none', color: '#fff', borderRadius: '6px', padding: '6px', cursor: 'pointer' }}
+            className="omlv-btn"
+            style={{ height: '30px', width: '30px', padding: 0 }}
             title="Refresh Logs"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+            <RefreshCw size={13} className={loading ? 'omlv-spin' : ''} />
           </button>
         </div>
 
-        <div style={{ padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '8px', borderBottom: '1px solid var(--border-color)' }}>
           <div style={{ position: 'relative' }}>
-            <Search size={13} style={{ position: 'absolute', left: '10px', top: '9px', color: '#64748b' }} />
+            <Search size={13} style={{ position: 'absolute', left: '10px', top: '10px', color: 'var(--text-muted)' }} />
             <input
               type="text"
               placeholder="Search phone or module..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ width: '100%', padding: '7px 10px 7px 30px', borderRadius: '6px', border: 'none', fontSize: '12px', outline: 'none', background: '#fff', color: '#0f172a' }}
+              style={{
+                width: '100%',
+                padding: '8px 10px 8px 31px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border-color)',
+                fontSize: '12px',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-primary)'
+              }}
             />
           </div>
           <div style={{ display: 'flex', gap: '6px' }}>
             <input
               type="text"
-              placeholder="New no. (e.g. 919876543210)"
+              placeholder="New no. (9198...)"
               value={newPhoneInput}
               onChange={(e) => setNewPhoneInput(e.target.value)}
-              style={{ flex: 1, padding: '6px 9px', borderRadius: '6px', border: 'none', fontSize: '11.5px', outline: 'none', background: 'rgba(255,255,255,0.92)', color: '#0f172a' }}
+              style={{
+                flex: 1,
+                padding: '7px 10px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-color)',
+                fontSize: '11.5px',
+                background: 'var(--bg-surface)',
+                color: 'var(--text-primary)'
+              }}
             />
             <button
               type="button"
@@ -299,7 +370,8 @@ export const SoftwareWhatsAppChatView = () => {
                   setNewPhoneInput('');
                 }
               }}
-              style={{ background: '#25d366', border: 'none', color: '#fff', borderRadius: '6px', padding: '6px 9px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              className="omlv-btn omlv-btn-primary"
+              style={{ height: '31px', padding: '0 10px', fontSize: '11.5px' }}
               title="Start chat with this number"
             >
               <Plus size={13} />
@@ -308,10 +380,10 @@ export const SoftwareWhatsAppChatView = () => {
           </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '4px 8px 10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '8px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
           {threads.length === 0 ? (
-            <div style={{ padding: '20px 10px', textAlign: 'center', fontSize: '12px', opacity: 0.85 }}>
-              No software WhatsApp messages logged yet.
+            <div style={{ padding: '28px 12px', textAlign: 'center', fontSize: '12.5px', color: 'var(--text-muted)' }}>
+              No WhatsApp messages logged yet.
             </div>
           ) : (
             threads.map((t) => {
@@ -323,11 +395,11 @@ export const SoftwareWhatsAppChatView = () => {
                   onClick={() => setSelectedContact(t.key)}
                   style={{
                     textAlign: 'left',
-                    padding: '9px 10px',
-                    borderRadius: '6px',
-                    border: isSel ? '2px solid #25d366' : '1px solid rgba(255,255,255,0.12)',
-                    background: isSel ? '#ffffff' : 'rgba(255,255,255,0.92)',
-                    color: '#0f172a',
+                    padding: '10px 11px',
+                    borderRadius: 'var(--radius-md)',
+                    border: isSel ? '1px solid var(--primary-border)' : '1px solid transparent',
+                    background: isSel ? 'var(--primary-light)' : 'transparent',
+                    color: 'var(--text-primary)',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
@@ -335,16 +407,22 @@ export const SoftwareWhatsAppChatView = () => {
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '12.5px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <Phone size={12} color="#075e54" />
+                    <span style={{ fontWeight: 700, fontSize: '12.5px', color: isSel ? 'var(--primary)' : 'var(--text-primary)' }}>
                       {t.to}
                     </span>
-                    <span style={{ fontSize: '10px', fontWeight: 700, background: '#dcfce7', color: '#166534', padding: '1px 6px', borderRadius: '999px' }}>
+                    <span style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      background: isSel ? 'var(--primary)' : 'var(--bg-surface-elevated)',
+                      color: isSel ? '#fff' : 'var(--text-muted)',
+                      padding: '1px 6px',
+                      borderRadius: '999px'
+                    }}>
                       {t.count}
                     </span>
                   </div>
-                  <div style={{ fontSize: '11px', fontWeight: 700, color: '#0369a1' }}>{t.moduleLabel}</div>
-                  <div style={{ fontSize: '11px', color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--success)' }}>{t.moduleLabel}</div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {t.lastText}
                   </div>
                 </button>
@@ -354,26 +432,57 @@ export const SoftwareWhatsAppChatView = () => {
         </div>
       </div>
 
-      {/* Right: WhatsApp Chat Bubbles */}
-      <div style={{ display: 'flex', flexDirection: 'column', background: '#efeae2', minHeight: 0 }}>
-        <div style={{ background: '#075e54', color: '#fff', padding: '11px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Right: Clean Modern Message Canvas */}
+      <div style={{ display: 'flex', flexDirection: 'column', background: 'var(--bg-app)', minHeight: 0 }}>
+        <div style={{
+          background: 'var(--bg-surface)',
+          padding: '12px 18px',
+          borderBottom: '1px solid var(--border-color)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: '#25d366', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <MessageSquare size={16} color="#fff" />
+            <div style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '11px',
+              background: 'var(--success-light)',
+              border: '1px solid var(--success-border)',
+              color: 'var(--success)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <MessageSquare size={17} />
             </div>
             <div>
-              <div style={{ fontWeight: 800, fontSize: '14px' }}>{activeThread ? activeThread.to : 'Select a contact'}</div>
-              <div style={{ fontSize: '11px', opacity: 0.85 }}>
-                {activeThread ? `${activeThread.moduleLabel} • ${activeMessages.length} message(s)` : 'Software outgoing WhatsApp history'}
+              <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
+                {activeThread ? activeThread.to : 'Select a conversation'}
+              </div>
+              <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                {activeThread ? `${activeThread.moduleLabel} • ${activeMessages.length} message(s)` : 'Software outgoing WhatsApp logs'}
               </div>
             </div>
           </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ flex: 1, overflowY: 'auto', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {activeMessages.length === 0 ? (
-            <div style={{ margin: 'auto', background: '#fff', padding: '18px 24px', borderRadius: '8px', textAlign: 'center', color: '#475569', fontSize: '13px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
-              When the software sends any automatic WhatsApp message (TT Loading, RO Master, OTP-HSD, Pump, Spare, Garage), it will appear here in WhatsApp format.
+            <div style={{
+              margin: 'auto',
+              maxWidth: '380px',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-color)',
+              padding: '22px 24px',
+              borderRadius: 'var(--radius-lg)',
+              textAlign: 'center',
+              color: 'var(--text-muted)',
+              fontSize: '13px',
+              lineHeight: 1.5,
+              boxShadow: 'var(--shadow-sm)'
+            }}>
+              Outgoing WhatsApp messages from TT Loading, RO Master, Fuel Requests, Garage &amp; Spare modules will appear cleanly here.
             </div>
           ) : (
             activeMessages.map((m) => (
@@ -381,52 +490,62 @@ export const SoftwareWhatsAppChatView = () => {
                 key={m.id}
                 style={{
                   alignSelf: 'flex-end',
-                  maxWidth: '78%',
-                  background: m.status === 'failed' ? '#fef2f2' : '#d9fdd3',
-                  border: m.status === 'failed' ? '1px solid #fecaca' : '1px solid #bbf7d0',
-                  borderRadius: '8px',
-                  padding: '8px 12px',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.08)',
-                  color: '#0f172a'
+                  maxWidth: '76%',
+                  background: m.status === 'failed' ? 'var(--danger-light)' : 'var(--bg-surface)',
+                  border: `1px solid ${m.status === 'failed' ? 'var(--danger-border)' : 'var(--border-color)'}`,
+                  borderRight: `3px solid ${m.status === 'failed' ? 'var(--danger)' : 'var(--success)'}`,
+                  borderRadius: '14px 14px 4px 14px',
+                  padding: '10px 14px',
+                  boxShadow: 'var(--shadow-sm)',
+                  color: 'var(--text-primary)'
                 }}
               >
-                <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#075e54', marginBottom: '4px', display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 700, color: m.status === 'failed' ? 'var(--danger)' : 'var(--success)', marginBottom: '5px', display: 'flex', justifyContent: 'space-between', gap: '14px' }}>
                   <span>{m.moduleLabel || m.moduleKey}</span>
-                  <span style={{ color: '#475569', fontWeight: 600 }}>From: {m.senderPhone || 'API'}</span>
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>From: {m.senderPhone || 'API'}</span>
                 </div>
-                <div style={{ fontSize: '12.5px', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>{m.text}</div>
+                <div style={{ fontSize: '13px', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{m.text}</div>
                 {m.status === 'failed' && m.error && (
-                  <div style={{ marginTop: '5px', fontSize: '11px', color: '#dc2626', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--danger)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <AlertCircle size={12} />
                     <span>{m.error}</span>
                   </div>
                 )}
-                <div style={{ marginTop: '4px', fontSize: '10px', color: '#64748b', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '5px' }}>
+                <div style={{ marginTop: '6px', fontSize: '10.5px', color: 'var(--text-muted)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '5px' }}>
                   {m.templateUsed && <span>Template: {m.templateUsed} &bull;</span>}
-                  <span>{formatLogTime(m.createdAt)}</span>
-                  {m.status !== 'failed' && <CheckCheck size={13} color="#0284c7" />}
+                  <span>{formatLogTime(m.createdAt) || 'Just now'}</span>
+                  {m.status !== 'failed' && <CheckCheck size={13} color="var(--info)" />}
                 </div>
               </div>
             ))
           )}
         </div>
 
-        {/* Manual WhatsApp Composer */}
+        {/* Sleek Sticky Composer */}
         <form
           onSubmit={handleSendManual}
           style={{
-            background: '#f0f2f5',
-            padding: '10px 14px',
-            borderTop: '1px solid #d1d5db',
+            background: 'var(--bg-surface)',
+            padding: '12px 16px',
+            borderTop: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
-            gap: '8px'
+            gap: '8px',
+            flexWrap: 'wrap'
           }}
         >
           <select
             value={senderKey}
             onChange={(e) => setSenderKey(e.target.value)}
-            style={{ padding: '8px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 700, background: '#fff', color: '#0f172a' }}
+            style={{
+              padding: '8px 10px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border-color)',
+              fontSize: '12px',
+              fontWeight: 600,
+              background: 'var(--bg-surface-muted)',
+              color: 'var(--text-primary)'
+            }}
             title="Select Sender Number"
           >
             <option value="primary">+91 97775 12555</option>
@@ -434,30 +553,27 @@ export const SoftwareWhatsAppChatView = () => {
           </select>
           <input
             type="text"
-            placeholder={activeThread ? `Type a WhatsApp message to ${activeThread.to}...` : 'Select or enter a number to send WhatsApp...'}
+            placeholder={activeThread ? `Message ${activeThread.to}...` : 'Select or enter a number to send...'}
             value={manualText}
             onChange={(e) => setManualText(e.target.value)}
-            style={{ flex: 1, padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '13px', outline: 'none', background: '#fff', color: '#0f172a' }}
+            style={{
+              flex: 1,
+              minWidth: '180px',
+              padding: '9px 13px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px solid var(--border-color)',
+              fontSize: '13px',
+              background: 'var(--bg-surface-muted)',
+              color: 'var(--text-primary)'
+            }}
           />
           <button
             type="submit"
             disabled={sending || !manualText.trim() || (!selectedContact && !newPhoneInput.trim())}
-            style={{
-              background: '#00a884',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '8px',
-              padding: '9px 16px',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              cursor: sending ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              opacity: sending || !manualText.trim() ? 0.65 : 1
-            }}
+            className="omlv-btn omlv-btn-primary"
+            style={{ height: '38px', padding: '0 16px', opacity: sending || !manualText.trim() ? 0.6 : 1 }}
           >
-            {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+            {sending ? <Loader2 size={14} className="omlv-spin" /> : <Send size={14} />}
             <span>{sending ? 'Sending...' : 'Send'}</span>
           </button>
         </form>

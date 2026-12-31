@@ -3,7 +3,16 @@ import styles from './MobileAppHome.module.css';
 import { NAVIGATION_ITEMS } from '../../data/navigation';
 import { Folder, Search, ArrowLeft, Sun, Moon, LogOut } from 'lucide-react';
 
-const APP_COLORS = ['#ea580c', '#0b2545', '#15803d', '#b45309', '#7c3aed', '#0f766e'];
+const APP_COLORS = [
+  'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)',
+  'linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%)',
+  'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+  'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+  'linear-gradient(135deg, #f43f5e 0%, #be123c 100%)',
+  'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
+  'linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)',
+  'linear-gradient(135deg, #475569 0%, #1e293b 100%)'
+];
 
 export const MobileAppHome = ({
   currentUser,

@@ -28,10 +28,9 @@ export const VehicleKhataView = () => {
   const [khataFromDate, setKhataFromDate] = useState('');
   const [khataToDate, setKhataToDate] = useState('');
 
-  // 2 Type UI Modes: 'book' (Traditional Khata Book) vs 'table' (Spreadsheet Table)
-  const [viewMode, setViewMode] = useState(() => sessionStorage.getItem('omlv_khata_view_mode') || 'book');
-  // Khata Book spread: 'two-page' (Open book 2 pages) vs 'single' (1 page)
-  const [spreadMode, setSpreadMode] = useState(() => sessionStorage.getItem('omlv_khata_spread_mode') || 'two-page');
+  // Single clean modern page view (removed double-page open book layout)
+  const [viewMode, setViewMode] = useState(() => sessionStorage.getItem('omlv_khata_view_mode') || 'table');
+  const [spreadMode, setSpreadMode] = useState('single');
   const [khataSearchTerm, setKhataSearchTerm] = useState('');
   const [currentBookPage, setCurrentBookPage] = useState(1);
 
@@ -512,21 +511,9 @@ export const VehicleKhataView = () => {
               onClick={() => setViewMode('book')}
             >
               <BookOpen size={15} />
-              <span>2. Traditional Ledger Book</span>
+              <span>2. Ledger Card View</span>
             </button>
           </div>
-
-          {viewMode === 'book' && (
-            <button
-              type="button"
-              className={styles.spreadToggleBtn}
-              onClick={() => setSpreadMode(m => m === 'two-page' ? 'single' : 'two-page')}
-              title="Toggle between Two-Page Open Book spread or Single Page"
-            >
-              <Columns size={14} />
-              <span>{isTwoPage ? '2-Page Spread' : 'Single Page'}</span>
-            </button>
-          )}
         </div>
 
         {/* Quick Search across all fields */}
