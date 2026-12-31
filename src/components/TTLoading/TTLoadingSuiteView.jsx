@@ -13,6 +13,7 @@ import { hsdBalanceService, normalizeTTKey } from '../../services/hsdBalanceServ
 import { PageLoader, ButtonSpinner } from '../Common/PageLoader';
 import { sanitizeNumericInput } from '../../utils/numberInput';
 import { DateRangeFilter } from '../Common/DateRangeFilter';
+import { RightDetailsDrawer } from '../Common/RightDetailsDrawer';
 import { isDateInRange } from '../../utils/dateFilter';
 import {
   Truck,
@@ -39,7 +40,8 @@ import {
   Check,
   Send,
   CornerDownRight,
-  RotateCcw
+  RotateCcw,
+  Eye
 } from 'lucide-react';
 
 export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', initialTab = 'loading', onNavigateToDashboard }) => {
@@ -219,6 +221,102 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
 
   // Printable Trip Manifest Modal
   const [viewingManifest, setViewingManifest] = useState(null);
+
+  // Per-Trip Add Extra Fuel Modal & Fuel History Right Drawer
+  const [addFuelTrip, setAddFuelTrip] = useState(null);
+  const [historyTrip, setHistoryTrip] = useState(null);
+  const [addFuelForm, setAddFuelForm] = useState({
+    date: new Date().toISOString().slice(0, 10),
+    pumpId: '',
+    pumpName: '',
+    litres: '',
+    ppu: '',
+    reason: ''
+  });
+
+  const handleOpenAddFuelModal = (load) => {
+    const matchedPump = (petrolPumps || []).find(
+      (p) => p.id === load.fuelPumpId || String(p.name || '').toLowerCase() === String(load.fuelPumpName || '').toLowerCase()
+    );
+    const livePpu = Number(
+      matchedPump?.dieselRate ||
+      matchedPump?.dieselPrice ||
+      matchedPump?.rateDiesel ||
+      matchedPump?.ppuDiesel ||
+      load.ppu ||
+      0
+    );
+    setAddFuelTrip(load);
+    setAddFuelForm({
+      date: new Date().toISOString().slice(0, 10),
+      pumpId: matchedPump?.id || load.fuelPumpId || '',
+      pumpName: matchedPump?.name || load.fuelPumpName || '',
+      litres: '',
+      ppu: livePpu > 0 ? livePpu : '',
+      reason: 'En-route top-up'
+    });
+  };
+
+  const handleAddFuelSubmit = async (e) => {
+    e.preventDefault();
+    if (!addFuelTrip) return;
+    const addedLtr = Number(addFuelForm.litres || 0);
+    const addedPpu = Number(addFuelForm.ppu || 0);
+    if (addedLtr <= 0) {
+      alert('Please enter additional fuel litres greater than 0.');
+      return;
+    }
+    const addedAmt = Math.round(addedLtr * addedPpu);
+    setIsSubmitting(true);
+    try {
+      const existingHistory = Array.isArray(addFuelTrip.fuelHistory) && addFuelTrip.fuelHistory.length > 0
+        ? addFuelTrip.fuelHistory
+        : (Number(addFuelTrip.hsdGiven || 0) > 0
+          ? [{
+              id: 'initial',
+              label: 'Initial Dispatch Fill',
+              date: addFuelTrip.loadingDate || new Date().toISOString().slice(0, 10),
+              pumpName: addFuelTrip.fuelPumpName || '-',
+              litres: Number(addFuelTrip.hsdGiven || 0),
+              ppu: Number(addFuelTrip.ppu || 0),
+              amount: Number(addFuelTrip.hsdAmt || Math.round(Number(addFuelTrip.hsdGiven || 0) * Number(addFuelTrip.ppu || 0))),
+              reason: addFuelTrip.hsdReason || 'Initial loading supply'
+            }]
+          : []);
+
+      const newEntry = {
+        id: `fill_${Date.now()}`,
+        label: `Additional Fill #${existingHistory.length + 1}`,
+        date: addFuelForm.date || new Date().toISOString().slice(0, 10),
+        pumpId: addFuelForm.pumpId || '',
+        pumpName: addFuelForm.pumpName || '-',
+        litres: addedLtr,
+        ppu: addedPpu,
+        amount: addedAmt,
+        reason: addFuelForm.reason || 'En-route top-up'
+      };
+
+      const nextHistory = [...existingHistory, newEntry];
+      const totalLitres = Number(nextHistory.reduce((s, h) => s + Number(h.litres || 0), 0).toFixed(2));
+      const totalAmt = Math.round(nextHistory.reduce((s, h) => s + Number(h.amount || 0), 0));
+
+      await loadingService.updateLoading(addFuelTrip.id, {
+        fuelHistory: nextHistory,
+        hsdGiven: totalLitres,
+        hsdAmt: totalAmt,
+        ppu: addedPpu || addFuelTrip.ppu,
+        fuelPumpId: addFuelForm.pumpId || addFuelTrip.fuelPumpId,
+        fuelPumpName: addFuelForm.pumpName || addFuelTrip.fuelPumpName
+      });
+
+      setAddFuelTrip(null);
+      await loadDispatches();
+    } catch (err) {
+      alert(`Failed to add fuel: ${err.message}`);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     loadAllMasterData();
@@ -1852,6 +1950,26 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                                     <span>+ Supply</span>
                                   </button>
                                 )}
+
+                                <button
+                                  type="button"
+                                  className={styles.actionBtn}
+                                  style={{ background: '#16a34a', borderColor: '#16a34a', color: '#ffffff', fontWeight: 700 }}
+                                  onClick={() => handleOpenAddFuelModal(load)}
+                                  title="Add Extra Fuel to This Trip"
+                                >
+                                  <Plus size={13} />
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className={styles.actionBtn}
+                                  style={{ color: 'var(--primary)', borderColor: 'var(--primary-border)', background: 'var(--primary-light)' }}
+                                  onClick={() => setHistoryTrip(load)}
+                                  title="View Fuel Fill History"
+                                >
+                                  <Eye size={13} />
+                                </button>
 
                                 {!load.shortageBooked ? (
                                   <button
@@ -4355,6 +4473,224 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
           </form>
         </div>
       )}
+
+      {/* Add Extra Fuel to Trip Modal (Green + Button) */}
+      {addFuelTrip && (
+        <div className={styles.modalOverlay} onClick={() => !isSubmitting && setAddFuelTrip(null)}>
+          <div className={styles.modalCard} style={{ maxWidth: '540px' }} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <h2>Add Fuel to Trip — {addFuelTrip.ttNumber}</h2>
+              <button type="button" onClick={() => setAddFuelTrip(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddFuelSubmit}>
+              <div className={styles.modalBody} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-surface-muted)', border: '1px solid var(--border-color)', fontSize: '12.5px' }}>
+                  <strong>Invoice:</strong> {addFuelTrip.invoiceNo || '-'} &bull; <strong>Route:</strong> {addFuelTrip.fromPlantName || addFuelTrip.fromPlantCode} &rarr; {addFuelTrip.toRoName || addFuelTrip.toRoCode}
+                  <div style={{ marginTop: '3px', color: 'var(--success)', fontWeight: 700 }}>
+                    Current Total HSD Given: {Number(addFuelTrip.hsdGiven || 0)} L (₹ {Number(addFuelTrip.hsdAmt || 0).toLocaleString('en-IN')})
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className={styles.formGroup}>
+                    <label>Date *</label>
+                    <input
+                      type="date"
+                      className={styles.formInput}
+                      value={addFuelForm.date}
+                      onChange={(e) => setAddFuelForm((p) => ({ ...p, date: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className={styles.formGroup}>
+                    <label>Fuel Pump Station *</label>
+                    <select
+                      className={styles.formInput}
+                      value={addFuelForm.pumpId}
+                      onChange={(e) => {
+                        const pumpId = e.target.value;
+                        const matched = (petrolPumps || []).find((p) => p.id === pumpId);
+                        const livePpu = Number(
+                          matched?.dieselRate ||
+                          matched?.dieselPrice ||
+                          matched?.rateDiesel ||
+                          matched?.ppuDiesel ||
+                          0
+                        );
+                        setAddFuelForm((p) => ({
+                          ...p,
+                          pumpId,
+                          pumpName: matched?.name || '',
+                          ppu: livePpu > 0 ? livePpu : p.ppu
+                        }));
+                      }}
+                      required
+                    >
+                      <option value="">-- Select Petrol Pump --</option>
+                      {(petrolPumps || []).map((p) => {
+                        const r = Number(p.dieselRate || p.dieselPrice || p.rateDiesel || p.ppuDiesel || 0);
+                        return (
+                          <option key={p.id} value={p.id}>
+                            {p.name}{r > 0 ? ` (₹${r.toFixed(2)}/L)` : ''}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                  <div className={styles.formGroup}>
+                    <label>Add HSD (Litres) *</label>
+                    <input
+                      type="number"
+                      step="any"
+                      className={styles.formInput}
+                      placeholder="e.g. 50"
+                      value={addFuelForm.litres}
+                      onChange={(e) => setAddFuelForm((p) => ({ ...p, litres: sanitizeNumericInput(e.target.value) }))}
+                      required
+                    />
+                  </div>
+                  <div className={styles.formGroup}>
+                    <label>PPU (₹ / L) *</label>
+                    <input
+                      type="number"
+                      step="any"
+                      className={styles.formInput}
+                      value={addFuelForm.ppu}
+                      onChange={(e) => setAddFuelForm((p) => ({ ...p, ppu: sanitizeNumericInput(e.target.value) }))}
+                      required
+                    />
+                  </div>
+                  <div className={styles.formGroup}>
+                    <label>Total Amount</label>
+                    <div style={{
+                      height: '38px',
+                      padding: '0 10px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--success-light)',
+                      border: '1px solid var(--success-border)',
+                      color: 'var(--success)',
+                      fontWeight: 800,
+                      display: 'flex',
+                      alignItems: 'center'
+                    }}>
+                      ₹ {Math.round(Number(addFuelForm.litres || 0) * Number(addFuelForm.ppu || 0)).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>Reason / Remarks</label>
+                  <input
+                    type="text"
+                    className={styles.formInput}
+                    placeholder="e.g. En-route diesel top-up"
+                    value={addFuelForm.reason}
+                    onChange={(e) => setAddFuelForm((p) => ({ ...p, reason: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.modalFooter}>
+                <button type="button" className={styles.actionBtn} onClick={() => setAddFuelTrip(null)} disabled={isSubmitting}>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className={styles.primaryActionBtn}
+                  style={{ background: '#16a34a' }}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? <><ButtonSpinner /><span>Saving...</span></> : 'Add Fuel to Trip'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Right-Side Fuel Fill History Drawer (Eye Icon) */}
+      <RightDetailsDrawer
+        open={Boolean(historyTrip)}
+        onClose={() => setHistoryTrip(null)}
+        title={`Trip Fuel History — ${historyTrip?.ttNumber || ''}`}
+        subtitle={historyTrip ? `Invoice: ${historyTrip.invoiceNo || '-'} • ${historyTrip.fromPlantName || historyTrip.fromPlantCode} → ${historyTrip.toRoName || historyTrip.toRoCode}` : ''}
+      >
+        {historyTrip && (() => {
+          const hist = Array.isArray(historyTrip.fuelHistory) && historyTrip.fuelHistory.length > 0
+            ? historyTrip.fuelHistory
+            : (Number(historyTrip.hsdGiven || 0) > 0
+              ? [{
+                  id: 'initial',
+                  label: 'Initial Dispatch Fill',
+                  date: historyTrip.loadingDate || '-',
+                  pumpName: historyTrip.fuelPumpName || '-',
+                  litres: Number(historyTrip.hsdGiven || 0),
+                  ppu: Number(historyTrip.ppu || 0),
+                  amount: Number(historyTrip.hsdAmt || Math.round(Number(historyTrip.hsdGiven || 0) * Number(historyTrip.ppu || 0))),
+                  reason: historyTrip.hsdReason || 'Initial loading supply'
+                }]
+              : []);
+          const totalLtr = hist.reduce((s, h) => s + Number(h.litres || 0), 0);
+          const totalAmt = hist.reduce((s, h) => s + Number(h.amount || 0), 0);
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--primary-light)', border: '1px solid var(--primary-border)' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase' }}>Total HSD Given</div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>{totalLtr} L</div>
+                </div>
+                <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--success-light)', border: '1px solid var(--success-border)' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--success)', textTransform: 'uppercase' }}>Total Fuel Cost</div>
+                  <div style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', marginTop: '2px' }}>₹ {Math.round(totalAmt).toLocaleString('en-IN')}</div>
+                </div>
+              </div>
+
+              {hist.length === 0 ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', background: 'var(--bg-surface-muted)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+                  No fuel fills recorded for this trip yet. Click the green <strong>+</strong> button on the trip row to add fuel.
+                </div>
+              ) : (
+                <div style={{ background: 'var(--bg-surface-muted)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
+                  {hist.map((h, idx) => (
+                    <div
+                      key={h.id || idx}
+                      style={{
+                        padding: '12px 14px',
+                        borderBottom: idx < hist.length - 1 ? '1px solid var(--border-color)' : 'none',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--text-primary)' }}>
+                          {h.label || `Fill #${idx + 1}`}
+                        </span>
+                        <span style={{ fontWeight: 800, fontSize: '13px', color: 'var(--success)' }}>
+                          {h.litres} L &bull; ₹ {Number(h.amount || 0).toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                        {h.date} &bull; Pump: <strong>{h.pumpName || '-'}</strong> &bull; Rate: ₹{Number(h.ppu || 0).toFixed(2)}/L
+                      </div>
+                      {h.reason && (
+                        <div style={{ fontSize: '11.5px', color: 'var(--text-secondary)' }}>Note: {h.reason}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+      </RightDetailsDrawer>
     </div>
   );
 };
