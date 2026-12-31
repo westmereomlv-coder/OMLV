@@ -5124,18 +5124,21 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                 <div className={styles.formGrid}>
                   <div className={styles.formGroup}>
                     <label>01. TT No (Vehicle Plate) *</label>
-                    <select
-                      value={pumpForm.ttNo}
-                      onChange={(e) => setPumpForm({ ...pumpForm, ttNo: e.target.value })}
-                    >
-                      {activeTTList.length > 0 ? (
-                        activeTTList.map(t => (
-                          <option key={t.id} value={t.ttNumber || t.id}>{t.ttNumber || t.id}</option>
-                        ))
-                      ) : (
-                        <option value="">-- No Vehicles in TT Master --</option>
-                      )}
-                    </select>
+                    <input
+                      type="text"
+                      list="logPumpTTList"
+                      placeholder="Search or type TT No..."
+                      value={pumpForm.ttNo || ''}
+                      onChange={(e) => setPumpForm({ ...pumpForm, ttNo: e.target.value.toUpperCase() })}
+                      required
+                    />
+                    <datalist id="logPumpTTList">
+                      {activeTTList.map(t => (
+                        <option key={t.id} value={t.ttNumber || t.id}>
+                          {t.ttNumber || t.id}{t.companyName ? ` — ${t.companyName}` : ''}
+                        </option>
+                      ))}
+                    </datalist>
                   </div>
 
                   <div className={styles.formGroup}>
@@ -5145,7 +5148,13 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                       onChange={(e) => {
                         const selectedVal = e.target.value;
                         const matched = allPumps.find(p => p.name === selectedVal || p.id === selectedVal);
-                        const autoPpu = matched?.ppuDiesel !== undefined && matched?.ppuDiesel !== null ? matched.ppuDiesel : (matched?.rateDiesel || 89.50);
+                        const autoPpu = Number(
+                          matched?.dieselRate ||
+                          matched?.dieselPrice ||
+                          matched?.rateDiesel ||
+                          matched?.ppuDiesel ||
+                          0
+                        );
                         setPumpForm({
                           ...pumpForm,
                           pumpVendor: selectedVal,
@@ -5155,11 +5164,14 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                       }}
                     >
                       <option value="">-- Select Petrol Pump --</option>
-                      {allPumps.map(p => (
-                        <option key={p.id} value={p.name}>
-                          {p.name} {p.code ? `(${p.code})` : ''}{p.ppuDiesel || p.rateDiesel ? ` — Diesel ₹${p.ppuDiesel || p.rateDiesel}/L` : ''}
-                        </option>
-                      ))}
+                      {allPumps.map(p => {
+                        const rateVal = Number(p.dieselRate || p.dieselPrice || p.rateDiesel || p.ppuDiesel || 0);
+                        return (
+                          <option key={p.id} value={p.name}>
+                            {p.name} {p.code ? `(${p.code})` : ''}{rateVal > 0 ? ` — Diesel ₹${rateVal}/L` : ''}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>

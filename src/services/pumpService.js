@@ -75,15 +75,28 @@ export const pumpService = {
         name: v.name || v.vendorName || v.pumpName || 'Petrol Pump',
         city: v.city || v.address || v.location || '',
         mobile: v.mobile || v.phone || v.contactNumber || '',
-        ppuDiesel: Number(v.ppuDiesel ?? v.dieselPrice ?? v.rateDiesel ?? v.dieselRate ?? 0),
+        ppuDiesel: Number(v.dieselRate ?? v.dieselPrice ?? v.rateDiesel ?? v.ppuDiesel ?? 0),
         ureaPrice: Number(v.ureaPrice ?? v.ureaRate ?? 0),
         status: v.status || (v.isActive === false ? 'Inactive' : 'Active')
       }));
 
-    // Merge deduplicated by id or normalized name
-    const merged = [...realPumps];
-    const seenIds = new Set(realPumps.map((p) => p.id));
-    const seenNames = new Set(realPumps.map((p) => String(p.name || '').trim().toLowerCase()).filter(Boolean));
+    // Merge deduplicated by id or normalized name — Vendor Master's live dieselRate always wins!
+    const vendorByName = new Map(vendorPumps.map((vp) => [String(vp.name || '').trim().toLowerCase(), vp]));
+    const merged = realPumps.map((rp) => {
+      const nameKey = String(rp.name || '').trim().toLowerCase();
+      const matchedVendor = vendorByName.get(nameKey);
+      if (matchedVendor && matchedVendor.ppuDiesel > 0) {
+        return {
+          ...rp,
+          dieselRate: matchedVendor.ppuDiesel,
+          ppuDiesel: matchedVendor.ppuDiesel,
+          ureaPrice: matchedVendor.ureaPrice || rp.ureaPrice
+        };
+      }
+      return rp;
+    });
+    const seenIds = new Set(merged.map((p) => p.id));
+    const seenNames = new Set(merged.map((p) => String(p.name || '').trim().toLowerCase()).filter(Boolean));
     for (const vp of vendorPumps) {
       const nameKey = String(vp.name || '').trim().toLowerCase();
       if (!seenIds.has(vp.id) && (!nameKey || !seenNames.has(nameKey))) {
