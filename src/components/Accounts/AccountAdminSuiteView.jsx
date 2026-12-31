@@ -359,7 +359,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
   });
 
   const [priceForm, setPriceForm] = useState({
-    pumpVendor: 'IOCL Paradip Terminal Pump',
+    pumpVendor: '',
     fuelType: 'Diesel (HSD)',
     oldPpu: '',
     newPpu: '',
@@ -485,7 +485,7 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
               ureaBuckets: Number(load.ureaBuckets || 0),
               manager: load.driverName ? `Driver: ${load.driverName}` : 'TT Loading Dispatch',
               pumpId: load.fuelPumpId || '',
-              pumpVendor: load.fuelPumpName || 'IOCL Paradip Terminal Pump',
+              pumpVendor: load.fuelPumpName || '',
               adminPassed: true,
               passedAt: load.createdAt || new Date().toISOString(),
               ureaDriverPassed: true,
@@ -5154,19 +5154,12 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                         });
                       }}
                     >
-                      {allPumps.length > 0 ? (
-                        allPumps.map(p => (
-                          <option key={p.id} value={p.name}>
-                            {p.name} {p.code ? `(${p.code})` : ''} — Diesel ₹{p.ppuDiesel || p.rateDiesel || 89.50}/L
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="IOCL Paradip Terminal Pump">IOCL Paradip Terminal Pump (₹89.50/L)</option>
-                          <option value="BPCL Highway Oasis - Chandikhole">BPCL Highway Oasis - Chandikhole (₹89.20/L)</option>
-                          <option value="Reliance Fleet Petroleum Outlet">Reliance Fleet Petroleum Outlet (₹91.10/L)</option>
-                        </>
-                      )}
+                      <option value="">-- Select Petrol Pump --</option>
+                      {allPumps.map(p => (
+                        <option key={p.id} value={p.name}>
+                          {p.name} {p.code ? `(${p.code})` : ''}{p.ppuDiesel || p.rateDiesel ? ` — Diesel ₹${p.ppuDiesel || p.rateDiesel}/L` : ''}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -6321,9 +6314,10 @@ export const AccountAdminSuiteView = ({ pageId = 'account-admin-suite', initialT
                     value={priceForm.pumpVendor}
                     onChange={(e) => setPriceForm({ ...priceForm, pumpVendor: e.target.value })}
                   >
-                    <option value="IOCL Paradip Terminal Pump">IOCL Paradip Terminal Pump</option>
-                    <option value="BPCL Highway Oasis - Chandikhole">BPCL Highway Oasis - Chandikhole</option>
-                    <option value="Reliance Fleet Petroleum Outlet">Reliance Fleet Petroleum Outlet</option>
+                    <option value="">-- Select Petrol Pump --</option>
+                    {allPumps.map(p => (
+                      <option key={p.id} value={p.name}>{p.name}</option>
+                    ))}
                   </select>
                 </div>
 

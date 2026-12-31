@@ -147,7 +147,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
     vehicleMileage: 3.8,
     hsdReq: 26.3, // RTKM / mileage
     hsdGiven: 30,
-    fuelPumpName: 'IOCL Paradip Terminal Pump',
+    fuelPumpName: '',
     fuelPumpId: 'usr_pump_paradip',
     fuelGivenType: 'Diesel (HSD)',
     fuelReason: 'Routine highway trip supply',
@@ -1011,7 +1011,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
       vehicleMileage: Number(load.vehicleMileage || 3.8),
       hsdReq: Number(load.hsdReq || 0),
       hsdGiven: Number(load.hsdGiven || 0),
-      fuelPumpName: load.fuelPumpName || 'IOCL Paradip Terminal Pump',
+      fuelPumpName: load.fuelPumpName || '',
       fuelPumpId: load.fuelPumpId || 'usr_pump_paradip',
       fuelGivenType: load.fuelGivenType || 'Diesel (HSD)',
       fuelReason: load.fuelReason || 'Routine highway trip supply',
@@ -1680,7 +1680,7 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                         </td>
                         <td>
                           <div style={{ fontWeight: '600', fontSize: '12px', color: 'var(--text-primary)' }}>
-                            {load.fuelPumpName || 'IOCL Paradip Terminal Pump'}
+                            {load.fuelPumpName || '-'}
                           </div>
                           <div style={{ fontSize: '11px', color: '#b45309', marginTop: '2px' }}>
                             Rate: ₹ {Number(load.ppu || 89.50).toFixed(2)}/L
@@ -2958,16 +2958,11 @@ export const TTLoadingSuiteView = ({ pageId = null, initialCompany = 'ALL', init
                         {petrolPumps.length > 0 ? (
                           petrolPumps.map(p => (
                             <option key={p.id} value={p.id}>
-                              {p.name} (Diesel: ₹{Number(p.ppuDiesel || 89.50).toFixed(2)}/L) &bull; {p.city || p.address}
+                              {p.name}{p.ppuDiesel ? ` (Diesel: ₹${Number(p.ppuDiesel).toFixed(2)}/L)` : ''}{(p.city || p.address) ? ` • ${p.city || p.address}` : ''}
                             </option>
                           ))
                         ) : (
-                          <>
-                            <option value="usr_pump_paradip">IOCL Paradip Terminal Pump (Diesel: ₹89.50/L)</option>
-                            <option value="usr_pump_chandikhole">BPCL Highway Oasis - Chandikhole (Diesel: ₹89.75/L)</option>
-                            <option value="usr_pump_reliance">Reliance Fleet Petroleum Outlet (Diesel: ₹89.20/L)</option>
-                            <option value="usr_pump_solapur">Solapur Depot Terminal Pump (Diesel: ₹90.10/L)</option>
-                          </>
+                          <option value="" disabled>No petrol pumps found — add in Vendor Master or Petrol Pump Outlets</option>
                         )}
                       </select>
                     </div>

@@ -53,9 +53,48 @@ export const pumpService = {
   },
 
   listPumps: async (includeInactive = false) => {
-    const list = (await dbHelper.list('petrolPumps')) || [];
-    if (includeInactive) return list;
-    return list.filter(p => p.status !== 'Inactive' && p.isActive !== false);
+    const [pumpList, vendorList] = await Promise.all([
+      dbHelper.list('petrolPumps').catch(() => []),
+      dbHelper.list('vendors').catch(() => [])
+    ]);
+
+    const realPumps = (pumpList || []).map((p) => ({
+      ...p,
+      name: p.name || p.pumpName || 'Petrol Pump',
+      ppuDiesel: Number(p.ppuDiesel ?? p.dieselPrice ?? p.rateDiesel ?? p.dieselRate ?? 0),
+      ureaPrice: Number(p.ureaPrice ?? p.ureaRate ?? 0)
+    }));
+
+    const vendorPumps = (vendorList || [])
+      .filter((v) => {
+        const cat = String(v.vendorCategory || v.category || v.type || '').toLowerCase();
+        return cat.includes('pump') || cat.includes('petrol') || cat.includes('fuel') || cat.includes('diesel');
+      })
+      .map((v) => ({
+        ...v,
+        name: v.name || v.vendorName || v.pumpName || 'Petrol Pump',
+        city: v.city || v.address || v.location || '',
+        mobile: v.mobile || v.phone || v.contactNumber || '',
+        ppuDiesel: Number(v.ppuDiesel ?? v.dieselPrice ?? v.rateDiesel ?? v.dieselRate ?? 0),
+        ureaPrice: Number(v.ureaPrice ?? v.ureaRate ?? 0),
+        status: v.status || (v.isActive === false ? 'Inactive' : 'Active')
+      }));
+
+    // Merge deduplicated by id or normalized name
+    const merged = [...realPumps];
+    const seenIds = new Set(realPumps.map((p) => p.id));
+    const seenNames = new Set(realPumps.map((p) => String(p.name || '').trim().toLowerCase()).filter(Boolean));
+    for (const vp of vendorPumps) {
+      const nameKey = String(vp.name || '').trim().toLowerCase();
+      if (!seenIds.has(vp.id) && (!nameKey || !seenNames.has(nameKey))) {
+        merged.push(vp);
+        seenIds.add(vp.id);
+        if (nameKey) seenNames.add(nameKey);
+      }
+    }
+
+    if (includeInactive) return merged;
+    return merged.filter((p) => p.status !== 'Inactive' && p.isActive !== false);
   },
 
   getPump: async (id) => {

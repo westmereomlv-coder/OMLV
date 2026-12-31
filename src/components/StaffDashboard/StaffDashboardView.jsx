@@ -82,7 +82,7 @@ export const StaffDashboardView = ({ onNavigate }) => {
     setFuelForm({
       ttNo: firstTT?.ttNumber || firstTT?.id || '',
       pumpId: firstPump?.id || '',
-      pumpVendor: firstPump?.name || 'IOCL Paradip Terminal Pump',
+      pumpVendor: firstPump?.name || '',
       ltrType: 'by_ltr',
       ltr: '200',
       ppu: Number(firstPump?.ppuDiesel || 89.50),
@@ -466,18 +466,12 @@ export const StaffDashboardView = ({ onNavigate }) => {
                       }}
                       required
                     >
-                      {petrolPumps.length > 0 ? (
-                        petrolPumps.map(p => (
-                          <option key={p.id} value={p.name}>
-                            {p.name} — Diesel ₹{p.ppuDiesel}/L
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="IOCL Paradip Terminal Pump">IOCL Paradip Terminal Pump (₹89.50/L)</option>
-                          <option value="BPCL Highway Oasis - Chandikhole">BPCL Highway Oasis - Chandikhole (₹89.75/L)</option>
-                        </>
-                      )}
+                      <option value="">-- Select Petrol Pump --</option>
+                      {petrolPumps.map(p => (
+                        <option key={p.id} value={p.name}>
+                          {p.name}{p.ppuDiesel ? ` — Diesel ₹${p.ppuDiesel}/L` : ''}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
